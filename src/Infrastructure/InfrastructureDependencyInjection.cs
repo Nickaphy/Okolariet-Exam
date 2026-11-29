@@ -6,6 +6,7 @@ using Application.OutBoundPort.AuthRepository.Tokens;
 using Application.OutBoundPort.IPasswordHash;
 using Application.OutBoundPort.ISessionRepository;
 using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.IQuizResultRepository;
 using Application.OutBoundPort.IUserRepository;
 using Application.OutBoundPort.IAssetRepository;
 using Application.OutBoundPort.IFileStorage;
@@ -14,6 +15,7 @@ using Application.OutBoundPort.IQuestionRepository;
 using Application.OutBoundPort.IQuizResultRepository;
 using Application.OutBoundPort.ITemplateRepository;
 using Infrastructure.Adapters.Auth;
+using Infrastructure.Adapters.QuizResults;
 using Infrastructure.Adapters.Sessions;
 using Infrastructure.Adapters.Staff;
 using Infrastructure.Adapters.Users;
@@ -133,6 +135,11 @@ namespace Infrastructure
             services.AddScoped<IDeleteUserAsync, DeleteUserAdapter>();
             services.AddScoped<IGetUserByIdAsync, GetUserByIdAdapter>();
             services.AddScoped<IListUsersAsync, ListUsersAdapter>();
+            services.AddScoped<ICreateUserAsync, CreateUserAdapter>();
+
+            // QuizResult DI
+            services.AddScoped<ITryAddQuizResultAsync, TryQuizResultAdapter>();
+            services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
 
             // Version DI
             services.AddScoped<IAddVersionAsync, AddVersionAdapter>();
