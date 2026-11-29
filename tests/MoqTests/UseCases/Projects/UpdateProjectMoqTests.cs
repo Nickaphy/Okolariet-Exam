@@ -1,5 +1,6 @@
 using Application.Commands.ProjectCommands;            // UpdateProjectCommand
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError
+using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, Precondition*Error
+using Application.Helpers;                             // ProjectETag
 using Application.OutBoundPort.IProjectRepository;     // IGetProjectByIdAsync, IModdedTemplateBelongsToProjectAsync, IUpdateProjectAsync
 using Application.UseCases.Projects;                   // UpdateProjectUseCase
 using Domain.Entities;                                 // Project
@@ -37,7 +38,7 @@ namespace MoqTests.UseCases.Projects
             var startScreen = Guid.NewGuid();
             belongs.Setup(b => b.BelongsToProjectAsync(startScreen, project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, " Nyt navn ", startScreen, null), Ct);
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, " Nyt navn ", startScreen, null, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal("Nyt navn", project.Name);
@@ -48,7 +49,7 @@ namespace MoqTests.UseCases.Projects
         [Fact]
         public async Task Start_screen_from_another_project_is_BusinessRuleError()
         {
-            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", Guid.NewGuid(), null), Ct);
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", Guid.NewGuid(), null, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertUnchanged();
@@ -57,7 +58,7 @@ namespace MoqTests.UseCases.Projects
         [Fact]
         public async Task Without_a_start_screen_nothing_is_checked()
         {
-            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null), Ct);
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             belongs.Verify(b => b.BelongsToProjectAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -66,7 +67,7 @@ namespace MoqTests.UseCases.Projects
         [Fact]
         public async Task Unknown_project_is_NotFound()
         {
-            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(Guid.NewGuid(), "Nyt navn", null, null), Ct);
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(Guid.NewGuid(), "Nyt navn", null, null, "*"), Ct);
 
             Assert.True(result.HasError<NotFoundError>());
             update.Verify(u => u.UpdateAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -75,10 +76,39 @@ namespace MoqTests.UseCases.Projects
         [Fact]
         public async Task Empty_name_is_BusinessRuleError_and_nothing_changes()
         {
-            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "  ", null, null), Ct);
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "  ", null, null, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Missing_IfMatch_is_PreconditionRequired_and_nothing_changes()
+        {
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null, null), Ct);
+
+            Assert.True(result.HasError<PreconditionRequiredError>());
+            AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Stale_IfMatch_is_PreconditionFailed_and_nothing_changes()
+        {
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null, "\"forældet\""), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+            AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Current_ETag_is_accepted()
+        {
+            var etag = ProjectETag.For(project);
+
+            var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null, etag), Ct);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotEqual(etag, ProjectETag.For(project)); // the new content has a new tag
         }
     }
 }

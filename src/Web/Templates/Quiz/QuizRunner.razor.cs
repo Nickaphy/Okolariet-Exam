@@ -61,8 +61,21 @@ namespace Web.Templates.Quiz
 
         protected override void OnParametersSet()
         {
-            // In a preview (the editor) the first question is shown straight away, and nothing can be tapped.
-            if (Scope.Preview && phase == Phase.Start && Questions.Count > 0) phase = Phase.Question;
+            // In a preview (editor, gallery) nothing can be tapped. It shows the step the page asks for
+            // (PageContent.PreviewQuestion): normally the first question, -1 = the start screen.
+            if (!Scope.Preview) return;
+
+            var wanted = Scope.Page.PreviewQuestion;
+            if (wanted < 0 || Questions.Count == 0)
+            {
+                phase = Phase.Start;
+                index = 0;
+            }
+            else
+            {
+                phase = Phase.Question;
+                index = Math.Min(wanted, Questions.Count - 1);
+            }
         }
 
         // "Start quiz". Live: first get a session from the server; every answer is recorded against it.

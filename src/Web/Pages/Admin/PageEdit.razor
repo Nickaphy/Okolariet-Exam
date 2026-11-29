@@ -1,0 +1,207 @@
+@page "/admin/projects/{ProjectId:guid}/pages/{PageId:guid}"
+@layout AdminLayout
+@attribute [Authorize]
+@inject PageEditor Editing
+
+@* The content of ONE page in an exhibition ("Indhold" in the editor). From the top:
+   1. the page's name (only staff see it);
+   2. one field per slot of the template: text, image, video or sound. Each field saves when it is left
+      (or when a file is chosen), like the texts on the main menu;
+   3. for quizzes: the questions, each with its answers and the right answer (QuestionCard, saved with a button);
+   4. on the right: a live preview of the page, the way the kiosk draws it.
+   Buttons and the order of pages are NOT edited here, but in the exhibition overview (ProjectEdit).
+   The page reloads the page's data after every change, so the preview always shows what is saved. *@
+
+<PageTitle>@(model?.Page.Title ?? "Indhold") · Økolariet</PageTitle>
+
+<a class="back" href="@($"admin/projects/{ProjectId}")">
+    <Icon Name="arrow_back" /> @(model?.Project.Name ?? "Tilbage til udstillingen")
+</a>
+
+@if (model is null)
+{
+    if (loadError is null)
+    {
+        <p class="page-loading" aria-busy="true"><Icon Name="hourglass_top" /> Indlæser siden…</p>
+    }
+    else
+    {
+        <LoadError Title="Siden kunne ikke hentes" Message="@loadError" OnRetry="LoadAsync" />
+    }
+}
+else
+{
+    <header class="page-head">
+        <div class="title-block">
+            <h1 tabindex="-1">@model.Page.Title</h1>
+            <div class="title-meta">
+                <span class="template-tag"><Icon Name="@TemplateIcon" /> @(model.Template?.DisplayName ?? model.Page.TemplateType)</span>
+                <span class="field-hint">Ændringer gemmes med det samme. Gæsterne ser dem, når udstillingen udgives.</span>
+            </div>
+        </div>
+    </header>
+
+    <NoticeBar Notice="notice" OnClose="() => notice = null" />
+
+    @if (model.Template is null)
+    {
+        <p class="callout callout-warn">
+            Serveren kender ikke skabelonen «@model.Page.TemplateType», så felterne kan ikke vises.
+        </p>
+    }
+
+    <div class="editor-grid">
+        <div class="editor-column">
+            <section class="panel" aria-labelledby="content-heading">
+                <PanelHead IconName="edit_note" Title="Indhold" Id="content-heading">
+                    Udfyld de felter, siden skal vise. Tomme felter bliver ikke vist på skærmen.
+                </PanelHead>
+
+                <div class="fields">
+                    <div>
+                        <label for="page-title" class="field-label">Sidens navn</label>
+                        <input id="page-title" class="input" value="@model.Page.Title" maxlength="120" autocomplete="off"
+                               disabled="@busy" @onchange="e => RenameAsync(e.Value?.ToString() ?? string.Empty)" />
+                        <p class="field-hint">Kun til jer: navnet står i oversigten, ikke på skærmen.</p>
+                    </div>
+
+                    @foreach (var slot in model.ContentSlots)
+                    {
+                        <div @key="slot.Key">
+                            @if (slot.Kind == SlotDefinitionKind.Text)
+                            {
+                                <label for="@FieldId(slot)" class="field-label">@slot.Label</label>
+                                @if (IsLong(slot))
+                                {
+                                    <textarea id="@FieldId(slot)" class="input" rows="4" maxlength="@MaxOf(slot)" disabled="@busy" value="@TextOf(slot)"
+                                              @onchange="e => SaveTextAsync(slot, e.Value?.ToString() ?? string.Empty)"></textarea>
+                                }
+                                else
+                                {
+                                    <input id="@FieldId(slot)" class="input" value="@TextOf(slot)" maxlength="@MaxOf(slot)"
+                                           autocomplete="off" disabled="@busy"
+                                           @onchange="e => SaveTextAsync(slot, e.Value?.ToString() ?? string.Empty)" />
+                                }
+                                <p class="field-hint">Højst @MaxOf(slot) tegn.</p>
+                            }
+                            else if (KindOf(slot) is AssetKind kind)
+                            {
+                                <AssetField Id="@FieldId(slot)" Label="@slot.Label" Kind="kind"
+                                            Value="model.ItemOf(slot.Key)?.AssetId" Assets="model.AssetsOf(kind)"
+                                            Busy="busy" Upload="UploadAsync"
+                                            OnChange="id => SaveFileAsync(slot, id)" />
+                            }
+                        </div>
+                    }
+
+                    @if (model.ContentSlots.Count == 0 && model.Template is not null)
+                    {
+                        <p class="section-lead">Skabelonen har ingen felter at udfylde.</p>
+                    }
+                </div>
+
+                @if (model.IsMenu)
+                {
+                    <p class="callout">
+                        <Icon Name="info" /> Knapperne og siderne bag dem redigeres i
+                        <a href="@($"admin/projects/{ProjectId}")">udstillingens oversigt</a>.
+                    </p>
+                }
+            </section>
+
+            @if (model.IsQuiz && model.Template?.QuestionRules is { } rules)
+            {
+                <section class="panel" aria-labelledby="questions-heading">
+                    <PanelHead IconName="quiz" Title="Spørgsmål" Id="questions-heading">
+                        <ChildContent>
+                            Højst @rules.MaxQuestions spørgsmål med @rules.AnswersPerQuestion svarmuligheder hver.
+                            Hvert spørgsmål skal have ét rigtigt svar.
+                        </ChildContent>
+                        <Aside>
+                            <span class="template-tag">@model.Questions.Count / @rules.MaxQuestions</span>
+                        </Aside>
+                    </PanelHead>
+
+                    <div class="questions">
+                        @for (var i = 0; i < model.Questions.Count; i++)
+                        {
+                            var index = i;
+                            var question = model.Questions[index];
+                            <QuestionCard @key="question.Id" Id="@($"q-{question.Id:N}")" Saved="question" Number="index + 1"
+                                          AnswersPerQuestion="rules.AnswersPerQuestion" Media="model.Entry?.Quiz"
+                                          Assets="model.Assets" Busy="busy" Selected="previewQuestion == index"
+                                          CanMoveUp="index > 0" CanMoveDown="index < model.Questions.Count - 1"
+                                          Save="draft => Editing.SaveQuestionAsync(question, draft)" Upload="UploadAsync"
+                                          OnSaved="() => AfterQuestionSavedAsync(index)"
+                                          OnPreview="() => previewQuestion = index"
+                                          OnMove="direction => MoveQuestionAsync(index, direction)"
+                                          OnDelete="() => deleting = question" />
+                        }
+
+                        @if (adding)
+                        {
+                            <QuestionCard Id="q-new" Saved="null" Number="model.Questions.Count + 1"
+                                          AnswersPerQuestion="rules.AnswersPerQuestion" Media="model.Entry?.Quiz"
+                                          Assets="model.Assets" Busy="busy"
+                                          Save="draft => Editing.CreateQuestionAsync(model!, draft)" Upload="UploadAsync"
+                                          OnSaved="AfterQuestionCreatedAsync"
+                                          OnCancel="() => adding = false" />
+                        }
+                        else if (model.Questions.Count < rules.MaxQuestions)
+                        {
+                            <button type="button" class="btn btn-secondary add-question" disabled="@busy" @onclick="() => adding = true">
+                                <Icon Name="add" /> Tilføj spørgsmål
+                            </button>
+                        }
+                        else
+                        {
+                            <p class="field-hint">Quizzen har det højeste antal spørgsmål, skabelonen tillader.</p>
+                        }
+
+                        @if (model.Questions.Count == 0 && !adding)
+                        {
+                            <p class="section-lead">Quizzen har ingen spørgsmål endnu. Den kan ikke spilles, før der er mindst ét.</p>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside class="panel preview-panel" aria-labelledby="preview-heading">
+            <PanelHead IconName="visibility" Title="Forhåndsvisning" Id="preview-heading">
+                Sådan ser siden ud på skærmen. Tomme felter vises med stiplet kant.
+            </PanelHead>
+
+            @if (model.IsQuiz && model.Questions.Count > 0)
+            {
+                <div class="preview-steps" role="group" aria-label="Vis i forhåndsvisningen">
+                    <button type="button" class="chip"
+                            aria-pressed="@(previewQuestion < 0 ? "true" : "false")" @onclick="() => previewQuestion = -1">Startskærm</button>
+                    @for (var i = 0; i < model.Questions.Count; i++)
+                    {
+                        var index = i;
+                        <button type="button" class="chip" @key="index"
+                                aria-pressed="@(previewQuestion == index ? "true" : "false")" aria-label="@($"Spørgsmål {index + 1}")"
+                                @onclick="() => previewQuestion = index">@(index + 1)</button>
+                    }
+                </div>
+            }
+
+            <div class="preview-stage">
+                <TemplateHost Page="PreviewPage" Inherited="model.Project.Appearance"
+                              Definition="model.Template" Preview="true" Placeholders="true" />
+            </div>
+        </aside>
+    </div>
+
+    @if (deleting is not null)
+    {
+        <ConfirmDialog Title="Slet spørgsmålet?"
+                       Tone="DialogTone.Danger" ConfirmText="Slet spørgsmålet" BusyText="Sletter…"
+                       Run="() => Editing.DeleteQuestionAsync(deleting!)"
+                       OnDone="OnQuestionDeletedAsync" OnCancel="() => deleting = null">
+            <p>«@deleting.Text» og dets svar bliver fjernet fra quizzen.</p>
+            <p>Statistikken for spørgsmålet bliver gemt.</p>
+        </ConfirmDialog>
+    }
+}

@@ -82,6 +82,10 @@ else
                     <Aside>
                         <div class="menu-template">
                             <span class="template-tag"><Icon Name="dashboard" /> @model.DisplayNameOf(model.Menu.TemplateType)</span>
+                            <a class="btn btn-secondary btn-sm" href="@ContentHref(model.Menu)"
+                               title="Rediger hovedmenuens tekster og baggrundsbillede">
+                                <Icon Name="edit_note" /> Indhold
+                            </a>
                             <button type="button" class="btn btn-secondary btn-sm" disabled="@busy" @onclick="() => AskChangeTemplate(model.Menu)">
                                 <Icon Name="swap_horiz" /> Skift skabelon
                             </button>
@@ -155,6 +159,10 @@ else
                             <small>@model.DisplayNameOf(moddedTemplate.TemplateType)</small>
                         </div>
                         <div class="step-actions">
+                            <a class="btn btn-secondary btn-sm" href="@ContentHref(moddedTemplate)"
+                               aria-label="@($"Rediger indholdet af {moddedTemplate.Title}")">
+                                <Icon Name="edit_note" /> Indhold
+                            </a>
                             <button type="button" class="btn btn-secondary btn-sm" disabled="@(busy || model.Menu is null)"
                                     aria-label="@($"Sæt {moddedTemplate.Title} ind under en knap")" @onclick="() => AskAttach(moddedTemplate)">
                                 <Icon Name="add_link" /> Sæt ind

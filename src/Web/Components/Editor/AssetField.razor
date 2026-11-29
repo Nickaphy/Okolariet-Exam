@@ -1,0 +1,134 @@
+@namespace Web.Components.Editor
+@inject AssetUrls Urls
+
+@* One image, video or sound field in the page editor.
+   Shows the chosen file (a small preview and its name), lets staff pick another file from Medier,
+   upload a new one, or remove it from the field. The file itself is never deleted here: that is done in Medier.
+
+   The component only reports the choice (OnChange with the file's id, or null for "no file").
+   The page saves it and reloads. Uploading goes through Upload, so the page decides how. *@
+
+<div class="asset-field">
+    <span class="field-label" id="@($"{Id}-label")">@Label</span>
+
+    <div class="asset-row">
+        <div class="asset-thumb" aria-hidden="true">
+            @if (Value is Guid chosen)
+            {
+                switch (Kind)
+                {
+                    case AssetKind.Image:
+                        <img src="@Urls.For(chosen)" alt="" />
+                        break;
+                    case AssetKind.Video:
+                        <video src="@(Urls.For(chosen) + "#t=0.1")" preload="metadata" muted></video>
+                        break;
+                    default:
+                        <Icon Name="graphic_eq" />
+                        break;
+                }
+            }
+            else
+            {
+                <Icon Name="@EmptyIcon" />
+            }
+        </div>
+
+        <div class="asset-controls">
+            <label for="@($"{Id}-select")" class="visually-hidden">Vælg fil til @Label</label>
+            <select id="@($"{Id}-select")" class="input" disabled="@(Busy || uploading)"
+                    value="@(Value?.ToString() ?? string.Empty)" @onchange="OnSelectedAsync">
+                <option value="">@(Assets.Count == 0 ? $"Ingen filer af typen {KindWord} i Medier" : "Ingen fil")</option>
+                @foreach (var asset in Assets)
+                {
+                    <option value="@asset.Id" @key="asset.Id">@asset.OriginalName</option>
+                }
+                @if (Value is Guid missing && Assets.All(a => a.Id != missing))
+                {
+                    <option value="@missing">Ukendt fil</option>
+                }
+            </select>
+
+            <div class="asset-actions">
+                @* An InputFile inside a <label>: the label is styled as a button and opens the file picker. *@
+                <label class="btn btn-secondary btn-sm upload-button @(Busy || uploading ? "is-disabled" : null)">
+                    <Icon Name="upload" /> @(uploading ? "Uploader…" : "Upload ny")
+                    <InputFile @key="inputKey" class="visually-hidden" accept="@UploadRules.AcceptFor(Kind)"
+                               OnChange="OnFileAsync" disabled="@(Busy || uploading)" />
+                </label>
+
+                @if (Value is not null)
+                {
+                    <button type="button" class="btn btn-ghost btn-sm" disabled="@(Busy || uploading)"
+                            @onclick="() => OnChange.InvokeAsync(null)">
+                        <Icon Name="close" /> Fjern
+                    </button>
+                }
+            </div>
+
+            @if (error is not null)
+            {
+                <p class="form-error" role="alert">@error</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public AssetKind Kind { get; set; }
+
+    // The chosen file, or null.
+    [Parameter] public Guid? Value { get; set; }
+
+    // The files in Medier of this kind (the choices in the list).
+    [Parameter] public IReadOnlyList<Asset> Assets { get; set; } = [];
+
+    // A unique start for the element ids on the page (two fields must never share one).
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    [Parameter] public bool Busy { get; set; }
+
+    // A file was chosen (its id) or removed (null).
+    [Parameter] public EventCallback<Guid?> OnChange { get; set; }
+
+    // Uploads a new file and gives it back (or a Danish error message).
+    [Parameter, EditorRequired] public Func<IBrowserFile, AssetKind, Task<(Asset? Asset, string? Error)>> Upload { get; set; } = default!;
+
+    private bool uploading;
+    private string? error;
+    private int inputKey;   // a fresh <InputFile> after each upload, so the same file can be picked again
+
+    private string KindWord => UploadRules.KindName(Kind).ToLowerInvariant();
+
+    private string EmptyIcon => Kind switch
+    {
+        AssetKind.Image => "image",
+        AssetKind.Video => "movie",
+        _ => "music_note"
+    };
+
+    private Task OnSelectedAsync(ChangeEventArgs e)
+    {
+        error = null;
+        var value = e.Value?.ToString();
+        return OnChange.InvokeAsync(Guid.TryParse(value, out var id) ? id : null);
+    }
+
+    private async Task OnFileAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+        uploading = true;
+        try
+        {
+            var (asset, uploadError) = await Upload(e.File, Kind);
+            if (asset is not null) await OnChange.InvokeAsync(asset.Id);
+            else error = uploadError;
+        }
+        finally
+        {
+            uploading = false;
+            inputKey++;
+        }
+    }
+}

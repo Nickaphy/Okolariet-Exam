@@ -58,10 +58,11 @@
                                             <Icon Name="arrow_downward" />
                                         </button>
 
-                                        @* Editing the contents of a page is the next step of the project. *@
-                                        <button type="button" class="btn btn-secondary btn-sm" disabled title="Kommer i næste trin">
+                                        @* The page's texts, files and (for a quiz) questions are edited on a page of their own (PageEdit). *@
+                                        <a class="btn btn-secondary btn-sm" href="@ContentHref(node.Page)"
+                                           title="Rediger tekster, billeder og spørgsmål på siden">
                                             <Icon Name="edit_note" /> Indhold
-                                        </button>
+                                        </a>
                                         <button type="button" class="btn btn-secondary btn-sm" disabled="@Busy"
                                                 title="Vælg en anden skabelon. Indholdet flytter med."
                                                 @onclick="() => OnChangeTemplate.InvokeAsync((button, index))">
@@ -136,6 +137,9 @@
 
     // The user wants page number Index to use another template.
     [Parameter] public EventCallback<(ButtonPath Button, int Index)> OnChangeTemplate { get; set; }
+
+    // The page editor for one page (Pages/Admin/PageEdit).
+    private string ContentHref(ModdedTemplate page) => $"admin/projects/{Model.Project.Id}/pages/{page.Id}";
 
     // Unique per menu and button, so the <label> finds its <input> also when sub-menus have the same slot keys.
     private static string LabelId(ButtonPath button) => $"label-{button.OwnerId:N}-{button.Slot.Key}";

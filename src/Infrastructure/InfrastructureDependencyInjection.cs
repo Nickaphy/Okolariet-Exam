@@ -23,6 +23,8 @@ using Infrastructure.Adapters.Assets;
 using Infrastructure.Adapters.ModdedTemplates;
 using Infrastructure.Adapters.Questions;
 using Infrastructure.Adapters.QuizResults;
+using Infrastructure.Adapters.Statistics;
+using Application.OutBoundPort.IStatisticsRepository;
 using Infrastructure.Adapters.Templates;
 using Infrastructure.Database;
 using Infrastructure.Security;
@@ -91,6 +93,12 @@ namespace Infrastructure
             services.AddScoped<IListQuestionsByTemplateAsync, ListQuestionsByTemplateAdapter>();
             services.AddScoped<IUpdateQuestionAsync, UpdateQuestionAdapter>();
 
+            // Statistics DI
+            services.AddScoped<IGetProjectResultCountsAsync, GetProjectResultCountsAdapter>();
+            services.AddScoped<IGetQuestionResultCountsAsync, GetQuestionResultCountsAdapter>();
+            services.AddScoped<IDeleteProjectResultsAsync, DeleteProjectResultsAdapter>();
+            services.AddScoped<IDeleteQuestionResultsAsync, DeleteQuestionResultsAdapter>();
+
             // QuizResult DI
             services.AddScoped<ITryAddQuizResultAsync, TryAddQuizResultAdapter>();
             services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
@@ -112,6 +120,8 @@ namespace Infrastructure
             services.AddScoped<NicknamePorts.IGetAsync, GetNicknameWordAdapter>();
             services.AddScoped<NicknamePorts.IRemoveAsync, RemoveNicknameWordAdapter>();
             services.AddScoped<NicknamePorts.ICountActiveAsync, CountActiveNicknameWordsAdapter>();
+            services.AddScoped<NicknamePorts.IListPagedAsync, ListNicknameWordsAdapter>();
+            services.AddScoped<NicknamePorts.IGetRandomActiveAsync, GetRandomActiveNicknameWordsAdapter>();
 
             // Project DI
             services.AddScoped<IAddProjectAsync, AddProjectAdapter>();
