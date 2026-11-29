@@ -8,14 +8,24 @@ using Application.OutBoundPort.ISessionRepository;
 using Application.OutBoundPort.IStaffRepository;
 using Application.OutBoundPort.IQuizResultRepository;
 using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.IFileStorage;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.IQuizResultRepository;
+using Application.OutBoundPort.ITemplateRepository;
 using Infrastructure.Adapters.Auth;
 using Infrastructure.Adapters.QuizResults;
 using Infrastructure.Adapters.Sessions;
 using Infrastructure.Adapters.Staff;
 using Infrastructure.Adapters.Users;
+using Infrastructure.Adapters.Assets;
+using Infrastructure.Adapters.ModdedTemplates;
+using Infrastructure.Adapters.Questions;
+using Infrastructure.Adapters.QuizResults;
+using Infrastructure.Adapters.Templates;
 using Infrastructure.Database;
 using Infrastructure.Security;
-using Infrastructure.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +54,46 @@ namespace Infrastructure
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<IGenerateRefreshToken, GenerateRefreshTokenAdapter>();
             services.AddSingleton<IHashToken, HashTokenAdapter>();
+
+            // Asset DI
+            services.AddScoped<IAddAssetAsync, AddAssetAdapter>();
+            services.AddScoped<IAssetExistsAsync, AssetExistsAdapter>();
+            services.AddScoped<IAssetInUseAsync, AssetInUseAdapter>();
+            services.AddScoped<IDeleteAssetAsync, DeleteAssetAdapter>();
+            services.AddScoped<IGetAssetByIdAsync, GetAssetByIdAdapter>();
+            services.AddScoped<IListAssetsAsync, ListAssetsAdapter>();
+
+            // File storage DI (one shared instance behind all three ports)
+            services.AddSingleton<LocalFileStorageAdapter>();
+            services.AddSingleton<ISaveFileAsync>(sp => sp.GetRequiredService<LocalFileStorageAdapter>());
+            services.AddSingleton<IOpenFileAsync>(sp => sp.GetRequiredService<LocalFileStorageAdapter>());
+            services.AddSingleton<IDeleteFileAsync>(sp => sp.GetRequiredService<LocalFileStorageAdapter>());
+
+            // Template DI (catalog in code)
+            services.AddSingleton<TemplateCatalogAdapter>();
+            services.AddSingleton<IGetTemplateByTypeAsync>(sp => sp.GetRequiredService<TemplateCatalogAdapter>());
+            services.AddSingleton<IListTemplatesAsync>(sp => sp.GetRequiredService<TemplateCatalogAdapter>());
+
+            // ModdedTemplate DI
+            services.AddScoped<IAddModdedTemplateAsync, AddModdedTemplateAdapter>();
+            services.AddScoped<IDeleteModdedTemplateAsync, DeleteModdedTemplateAdapter>();
+            services.AddScoped<IGetModdedTemplateByIdAsync, GetModdedTemplateByIdAdapter>();
+            services.AddScoped<IIsLinkedFromButtonAsync, IsLinkedFromButtonAdapter>();
+            services.AddScoped<IListModdedTemplatesByProjectAsync, ListModdedTemplatesByProjectAdapter>();
+            services.AddScoped<ITemplateSupportsQuestionsAsync, TemplateSupportsQuestionsAdapter>();
+            services.AddScoped<IUpdateModdedTemplateAsync, UpdateModdedTemplateAdapter>();
+            services.AddScoped<ITemplateBelongsToProjectAsync, ModdedTemplateBelongsToProjectAdapter>();
+
+            // Question DI (answers are saved through their question)
+            services.AddScoped<IAddQuestionAsync, AddQuestionAdapter>();
+            services.AddScoped<IGetQuestionByIdAsync, GetQuestionByIdAdapter>();
+            services.AddScoped<IGetQuestionByAnswerIdAsync, GetQuestionByAnswerIdAdapter>();
+            services.AddScoped<IListQuestionsByTemplateAsync, ListQuestionsByTemplateAdapter>();
+            services.AddScoped<IUpdateQuestionAsync, UpdateQuestionAdapter>();
+
+            // QuizResult DI
+            services.AddScoped<ITryAddQuizResultAsync, TryAddQuizResultAdapter>();
+            services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
 
             // Staff DI
             services.AddScoped<IAddAsync, AddStaffAdapter>();
@@ -80,6 +130,7 @@ namespace Infrastructure
             services.AddScoped<IGetSessionSummaryAsync, GetSessionSummaryAdapter>();
 
             // User DI
+            services.AddScoped<ICreateUserAsync, CreateUserAdapter>();
             services.AddScoped<IClearQuizLeaderboardAsync, ClearQuizLeaderboardAdapter>();
             services.AddScoped<IDeleteUserAsync, DeleteUserAdapter>();
             services.AddScoped<IGetUserByIdAsync, GetUserByIdAdapter>();
@@ -96,17 +147,17 @@ namespace Infrastructure
             services.AddScoped<IGetLatestVersionAsync, GetLatestVersionAdapter>();
             services.AddScoped<IBuildSnapshotAsync, BuildSnapshotAdapter>();
 
-            // TEMPORARY: one shared instance behind all nine ports (singleton, so data survives between requests)
-            services.AddSingleton<InMemoryAuthStore>();
-            services.AddSingleton<IGetLoginLockoutAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<ISaveLoginLockoutAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IAddLoginAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IGetLoginByIdAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IUpdateLoginAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IRevokeAllLoginsForStaffAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IAddRefreshTokenAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IGetRefreshTokenByHashAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IUpdateRefreshTokenAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
+            // Auth storage DI: logins, refresh tokens and lockouts in the database (StaffLogins, RefreshTokens,
+            // LoginLockouts), so a restart of the Host doesn't log everyone out or forget a lockout.
+            services.AddScoped<IGetLoginLockoutAsync, GetLoginLockoutAdapter>();
+            services.AddScoped<ISaveLoginLockoutAsync, SaveLoginLockoutAdapter>();
+            services.AddScoped<IAddLoginAsync, AddLoginAdapter>();
+            services.AddScoped<IGetLoginByIdAsync, GetLoginByIdAdapter>();
+            services.AddScoped<IUpdateLoginAsync, UpdateLoginAdapter>();
+            services.AddScoped<IRevokeAllLoginsForStaffAsync, RevokeAllLoginsForStaffAdapter>();
+            services.AddScoped<IAddRefreshTokenAsync, AddRefreshTokenAdapter>();
+            services.AddScoped<IGetRefreshTokenByHashAsync, GetRefreshTokenByHashAdapter>();
+            services.AddScoped<IUpdateRefreshTokenAsync, UpdateRefreshTokenAdapter>();
 
             // File storage DI
             // The adapter that reads and writes the files belongs to the Asset feature.
