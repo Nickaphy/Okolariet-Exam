@@ -22,6 +22,10 @@ namespace Web.Templates
         // The questions of a quiz page, in order. Empty for every other kind of page.
         public IReadOnlyList<QuizQuestion> Questions { get; init; } = [];
 
+        // Previews only (Preview = true): which step of a quiz to show. 0-based question number,
+        // or -1 for the start screen. The page editor uses it to show the question being edited.
+        public int PreviewQuestion { get; init; }
+
         // From the published snapshot (kiosk). The answers have no IsCorrect here, on purpose (see QuizAnswer).
         public static PageContent From(PublishedModdedTemplate p) => new(
             p.Id, p.TemplateType, p.Title, p.Appearance,

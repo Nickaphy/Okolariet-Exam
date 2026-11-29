@@ -1,3 +1,4 @@
+using Web.Api.Contracts;
 using Web.Templates.Facts;
 using Web.Templates.Menus.MenuTemplates;
 using Web.Templates.Quiz;
@@ -11,7 +12,14 @@ namespace Web.Templates
     //
     // There is no name here on purpose: the name staff see ("Fakta – tre tal") is the server's DisplayName,
     // so it is written in exactly one place (TemplateCatalog). The gallery shows it from there.
-    public sealed record TemplateEntry(string Type, Type Component, Func<PageContent> Sample);
+    //   Quiz      = only for quizzes: which media the questions and answers use (see QuizMedia). The page editor
+    //               reads it, so it only offers an image or video where the template actually shows one.
+    public sealed record TemplateEntry(string Type, Type Component, Func<PageContent> Sample, QuizMedia? Quiz = null);
+
+    // What a quiz template draws besides the texts.
+    //   QuestionMedia = the kind of file each question can have (its own picture or video), null = none;
+    //   AnswerImages  = every answer has a picture (the picture quiz).
+    public sealed record QuizMedia(AssetKind? QuestionMedia, bool AnswerImages = false);
 
     // Which Blazor component draws which template. One line per template.
     //
@@ -43,11 +51,11 @@ namespace Web.Templates
             new("fact-video-only",    typeof(FactVideoOnly),    FactVideoOnly.Sample),
 
             // Quizzes (they share the game in Templates/Quiz/QuizRunner)
-            new("quiz-classic",       typeof(QuizClassic),      QuizClassic.Sample),
-            new("quiz-factbox",       typeof(QuizFactBox),      QuizFactBox.Sample),
-            new("quiz-image-answers", typeof(QuizImageAnswers), QuizImageAnswers.Sample),
-            new("quiz-video",         typeof(QuizVideo),        QuizVideo.Sample),
-            new("quiz-true-false",    typeof(QuizTrueFalse),    QuizTrueFalse.Sample),
+            new("quiz-classic",       typeof(QuizClassic),      QuizClassic.Sample,      new QuizMedia(AssetKind.Image)),
+            new("quiz-factbox",       typeof(QuizFactBox),      QuizFactBox.Sample,      new QuizMedia(null)),
+            new("quiz-image-answers", typeof(QuizImageAnswers), QuizImageAnswers.Sample, new QuizMedia(null, AnswerImages: true)),
+            new("quiz-video",         typeof(QuizVideo),        QuizVideo.Sample,        new QuizMedia(AssetKind.Video)),
+            new("quiz-true-false",    typeof(QuizTrueFalse),    QuizTrueFalse.Sample,    new QuizMedia(AssetKind.Image)),
         ];
 
         public static TemplateEntry? Find(string? templateType) =>

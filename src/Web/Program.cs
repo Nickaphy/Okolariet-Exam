@@ -95,6 +95,7 @@ AddGateway<ISessionsApi, ISessionGateway, SessionGateway>();
 // ---- Services built on the gateways
 builder.Services.AddScoped<ExhibitionLoader>();     // loads an exhibition for the editor
 builder.Services.AddScoped<ExhibitionEditor>();     // every change the editor makes
+builder.Services.AddScoped<PageEditor>();           // the content of one page (Indhold)
 builder.Services.AddSingleton(new AssetUrls(apiBaseUrl));   // where uploaded files are loaded from
 
 // Radzen UI components (colour picker, drop-downs, icons).

@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Application.Commands.ProjectCommands;
 using Application.ErrorMessages;
+using Application.Helpers;
 using Application.InBoundPort.IProjectUseCases;
 using Application.OutBoundPort.IProjectRepository;
 using Domain.Entities;
@@ -23,6 +24,13 @@ namespace Application.UseCases.Projects
                 // Projektet skal findes. Ellers HTTP 404.
                 var project = await getById.GetByIdAsync(cmd.Id, ct);
                 if (project is null) return Result.Fail<Project>(new NotFoundError("Project not found."));
+
+                // Optimistic concurrency: klienten skal sende den ETag, den fik ved sit seneste GET.
+                // Mangler den: HTTP 428. Passer den ikke (en anden har gemt imens): HTTP 412.
+                if (string.IsNullOrWhiteSpace(cmd.IfMatch))
+                    return Result.Fail<Project>(new PreconditionRequiredError("The If-Match header is required."));
+                if (!ProjectETag.Matches(project, cmd.IfMatch))
+                    return Result.Fail<Project>(new PreconditionFailedError("The project was changed by someone else. Reload and retry."));
 
                 // Er der valgt en startskærm, skal den tilhøre dette projekt. Ellers kunne man vælge en
                 // skærm fra en anden udstilling. Fejl giver HTTP 422.

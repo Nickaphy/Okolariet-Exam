@@ -52,6 +52,9 @@ namespace Web.Pages.Admin
         private IReadOnlyList<SlotDefinition> MenuTextSlots =>
             model?.MenuTemplate?.Slots?.Where(s => s.Kind == SlotDefinitionKind.Text).ToList() ?? [];
 
+        // The page editor for one page (Pages/Admin/PageEdit): its texts, files and quiz questions.
+        private string ContentHref(ModdedTemplate page) => $"admin/projects/{ProjectId}/pages/{page.Id}";
+
         private string MenuText(string slotKey) =>
             model?.Menu?.Items?.FirstOrDefault(i => i.SlotKey == slotKey)?.Text ?? string.Empty;
 

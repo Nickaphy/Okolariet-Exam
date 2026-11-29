@@ -3,6 +3,7 @@ using Api.Helpers;
 using Api.Requests.ProjectRequests;
 using Api.Responses.ProjectResponses;
 using Application.Commands.ProjectCommands;
+using Application.Helpers;
 using Application.InBoundPort.IProjectUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,7 +42,11 @@ public class ProjectsController(
     public async Task<ActionResult<ProjectResponse>> Get(Guid projectId, CancellationToken ct)
     {
         var result = await getUseCase.GetAsync(projectId, ct);
-        return result.IsFailed ? this.ToProblem(result) : Ok(ProjectResponse.From(result.Value));
+        if (result.IsFailed) return this.ToProblem(result);
+
+        // ETag'en sendes med, så editoren kan sende den tilbage i If-Match, når den gemmer (PUT).
+        Response.Headers.ETag = ProjectETag.For(result.Value);
+        return Ok(ProjectResponse.From(result.Value));
     }
 
     [HttpPost]
@@ -61,11 +66,20 @@ public class ProjectsController(
     }
 
     [HttpPut("{projectId:guid}")]
-    public async Task<ActionResult<ProjectResponse>> Update(Guid projectId, [FromBody] ProjectRequest request, CancellationToken ct)
+    public async Task<ActionResult<ProjectResponse>> Update(
+        Guid projectId,
+        [FromBody] ProjectRequest request,
+        // If-Match er valgfri her, så en manglende header giver 428 (kontrakten) i stedet for 400.
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken ct)
     {
-        var cmd = new UpdateProjectCommand(projectId, request.Name, request.MainModdedTemplateId, request.Appearance?.ToDomain());
+        var cmd = new UpdateProjectCommand(projectId, request.Name, request.MainModdedTemplateId, request.Appearance?.ToDomain(), ifMatch);
         var result = await updateUseCase.UpdateAsync(cmd, ct);
-        return result.IsFailed ? this.ToProblem(result) : Ok(ProjectResponse.From(result.Value));
+        if (result.IsFailed) return this.ToProblem(result);
+
+        // Den nye ETag, så klienten kan gemme igen uden først at hente projektet.
+        Response.Headers.ETag = ProjectETag.For(result.Value);
+        return Ok(ProjectResponse.From(result.Value));
     }
 
     [HttpDelete("{projectId:guid}")]

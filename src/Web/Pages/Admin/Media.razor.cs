@@ -12,14 +12,8 @@ namespace Web.Pages.Admin
         private const int PageSize = 24;
         private const int MaxFilesAtOnce = 20;
 
-        // Suggested limits from the API spec. The server has the last word (413 if a file is too big),
-        // but checking here saves a long upload that is going to fail anyway.
-        private const long ImageLimit = 10L * 1024 * 1024;
-        private const long AudioLimit = 50L * 1024 * 1024;
-        private const long VideoLimit = 500L * 1024 * 1024;
-
-        private const string AcceptTypes =
-            "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/x-matroska,.mkv,audio/mpeg,audio/wav,audio/mp4,.mp3,.wav,.m4a";
+        // Accepted file types and size limits are shared with the page editor (Helpers/UploadRules).
+        private const string AcceptTypes = UploadRules.AcceptAll;
 
         private static readonly (string Label, AssetKind? Kind)[] Filters =
         [
@@ -45,12 +39,7 @@ namespace Web.Pages.Admin
         private Notice? notice;
         private Asset? assetToDelete;
 
-        private static string KindName(AssetKind assetKind) => assetKind switch
-        {
-            AssetKind.Image => "Billede",
-            AssetKind.Video => "Video",
-            _ => "Lyd"
-        };
+        private static string KindName(AssetKind assetKind) => UploadRules.KindName(assetKind);
 
         protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -129,7 +118,7 @@ namespace Web.Pages.Admin
                     uploadStatus = $"Uploader {i + 1} af {files.Count}: {file.Name}";
                     StateHasChanged();
 
-                    var limit = LimitFor(file);
+                    var limit = UploadRules.LimitFor(file);
                     if (limit is null)
                     {
                         uploadErrors.Add($"{file.Name}: Filtypen understøttes ikke.");
@@ -144,7 +133,7 @@ namespace Web.Pages.Admin
 
                     // Without the limit argument Blazor only allows 500 KB.
                     await using var stream = file.OpenReadStream(limit.Value);
-                    var contentType = string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType;
+                    var contentType = UploadRules.ContentTypeOf(file);
 
                     var error = await ApiCall.Run(() => AssetGateway.UploadAsset(stream, file.Name, contentType), false,
                         (HttpStatusCode.BadRequest, "Filtypen understøttes ikke, eller filen er ødelagt."),
@@ -172,18 +161,6 @@ namespace Web.Pages.Admin
                 notice = Notice.Success(uploaded == 1 ? "1 fil er uploadet." : $"{uploaded} filer er uploadet.");
                 await LoadAsync();
             }
-        }
-
-        // The size limit depends on what kind of file it is. Null means "not something we accept".
-        private static long? LimitFor(IBrowserFile file)
-        {
-            var type = file.ContentType ?? string.Empty;
-            var name = file.Name.ToLowerInvariant();
-
-            if (type.StartsWith("image/")) return ImageLimit;
-            if (type.StartsWith("audio/") || name.EndsWith(".mp3") || name.EndsWith(".wav") || name.EndsWith(".m4a")) return AudioLimit;
-            if (type.StartsWith("video/") || name.EndsWith(".mkv")) return VideoLimit;
-            return null;
         }
 
         // ---- delete

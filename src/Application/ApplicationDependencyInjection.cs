@@ -31,6 +31,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Application.InBoundPort.IVersionUseCases;
 using Application.UseCases.Versions;
+using Application.InBoundPort.IStatisticsUseCases;
+using Application.UseCases.Statistics;
 namespace Application
 {
     // Dependency Injection specifically for the applications layers Use Cases
@@ -41,9 +43,17 @@ namespace Application
             //General purpose:
             services.TryAddSingleton(TimeProvider.System);
 
+            // Statistics use cases
+            services.AddScoped<IGetProjectStatisticsUseCase, GetProjectStatisticsUseCase>();
+            services.AddScoped<IGetQuestionStatisticsUseCase, GetQuestionStatisticsUseCase>();
+            services.AddScoped<IDeleteProjectResultsUseCase, DeleteProjectResultsUseCase>();
+            services.AddScoped<IDeleteQuestionResultsUseCase, DeleteQuestionResultsUseCase>();
+
             // Nickname use cases
             services.AddScoped<IAddWordAsync, AddWordUseCase>();
             services.AddScoped<IDeleteWordAsync, DeleteWordUseCase>();
+            services.AddScoped<IListWordsAsync, ListWordsUseCase>();
+            services.AddScoped<IGetSuggestionsAsync, GetSuggestionsUseCase>();
 
             // Staff use cases
             services.AddScoped<IListStaffUseCase, ListStaffUseCase>();

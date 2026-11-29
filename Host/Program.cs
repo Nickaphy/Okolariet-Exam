@@ -24,7 +24,11 @@ var app = builder.Build();
 
 await app.Services.InitializeInfrastructureAsync(builder.Configuration);
 
-app.UseHttpsRedirection();
+// Only redirect to https outside Development. Locally the Web calls the Host over http, and a redirect
+// on a CORS preflight (OPTIONS) is not allowed by the browser, so every API call would fail.
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
+
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
