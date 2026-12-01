@@ -79,19 +79,22 @@ namespace Web.Pages.Admin
             var (projectStats, statsError) = await statsTask;
             var (templates, templatesError) = await templatesTask;
             var (pages, pagesError) = await pagesTask;
-            if ((statsError ?? templatesError ?? pagesError) is { } error1)
+            var error1 = statsError ?? templatesError ?? pagesError;   // the first error, if any
+            if (error1 is not null)
             {
                 ShowDataError(projectId, error1);
                 return;
             }
 
-            // Only quiz pages have highscores. The template definitions say which template types are quizzes.
-            var quizTypes = templates!.Where(t => t.Category == TemplateCategory.Quiz).Select(t => t.Type).ToHashSet();
+            // Only quiz pages with questions have highscores (not a quiz's start or result page).
+            // The template definitions say which template types those are.
+            var quizTypes = templates!.Where(t => t.QuestionRules is not null).Select(t => t.Type).ToHashSet();
             var quizIds = pages!.Where(p => quizTypes.Contains(p.TemplateType)).OrderBy(p => p.SortOrder).Select(p => p.Id);
 
             // 2.
             var quizResults = await Task.WhenAll(quizIds.Select(id => ApiCall.Get(() => ModdedTemplateGateway.GetModdedTemplate(id))));
-            if (FirstError(quizResults.Select(r => r.Error)) is { } error2)
+            var error2 = FirstError(quizResults.Select(r => r.Error));
+            if (error2 is not null)
             {
                 ShowDataError(projectId, error2);
                 return;
@@ -100,7 +103,8 @@ namespace Web.Pages.Admin
 
             // 3.
             var userResults = await Task.WhenAll(quizzes.Select(q => ApiCall.Get(() => UserGateway.ListUsers(q.Id, Sort.BestScore, 1, 10))));
-            if (FirstError(userResults.Select(r => r.Error)) is { } error3)
+            var error3 = FirstError(userResults.Select(r => r.Error));
+            if (error3 is not null)
             {
                 ShowDataError(projectId, error3);
                 return;

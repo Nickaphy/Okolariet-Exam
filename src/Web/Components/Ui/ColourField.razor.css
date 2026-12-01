@@ -14,6 +14,17 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    /* A little room below, so the picker's bottom border and focus ring are never cut off by the row. */
+    padding-bottom: 2px;
+}
+
+/* Radzen's colour picker sizes itself from --rz-input-height (44px in app.css) but its inner swatch and arrow
+   are taller than that with our padding, which cut off the bottom border. Let it grow to fit instead. */
+.colour-row ::deep .rz-colorpicker {
+    box-sizing: border-box;
+    height: auto;
+    min-height: var(--rz-input-height, 44px);
+    overflow: visible;
 }
 
 .colour-hex {

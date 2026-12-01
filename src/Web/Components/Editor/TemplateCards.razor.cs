@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Web.Api.Contracts;
 using Web.Templates;
 
@@ -18,10 +19,30 @@ namespace Web.Components.Editor
         [Parameter] public string Legend { get; set; } = "Vælg skabelon";
         [Parameter] public bool ShowGroupHeadings { get; set; } = true;
 
-        // The radio buttons of one group share a name. A new Guid makes it unique, also with two pickers on one page.
-        private readonly string groupName = $"cards-{Guid.NewGuid():N}";
+        // The card drawn as chosen. Kept here (not only read from Selected), so the outline appears the moment a card
+        // is clicked: this component re-renders after its own click, whatever the page around it does.
+        private string? current;
 
-        private Task SelectAsync(string type) => SelectedChanged.InvokeAsync(type);
+        // The last Selected value the page handed in. When the page changes it (e.g. pre-selects a card), follow it.
+        private string? lastSelected;
+
+        protected override void OnParametersSet()
+        {
+            if (Selected == lastSelected) return;
+            lastSelected = Selected;
+            current = Selected;
+        }
+
+        private async Task SelectAsync(string type)
+        {
+            if (type == current) return;
+            current = type;                          // show it straight away
+            await SelectedChanged.InvokeAsync(type); // and tell the page
+        }
+
+        // Enter or Space on a focused card chooses it, like a radio button.
+        private Task OnKeyDownAsync(KeyboardEventArgs e, string type) =>
+            e.Key is "Enter" or " " ? SelectAsync(type) : Task.CompletedTask;
 
         private List<string> NotesOf(Template template) => Notes?.Invoke(template).ToList() ?? [];
 

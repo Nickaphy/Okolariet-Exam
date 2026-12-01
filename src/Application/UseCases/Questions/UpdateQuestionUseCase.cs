@@ -6,6 +6,7 @@ using Domain.Entities;
 using FluentResults;
 using Application.Commands.QuestionCommands;
 using Application.ErrorMessages;
+using Application.Helpers;
 
 namespace Application.UseCases.Questions
 {
@@ -27,8 +28,11 @@ namespace Application.UseCases.Questions
             if (cmd.AssetId is { } assetId && !await assetExists.AssetExistsAsync(assetId, ct))
                 return Result.Fail(new NotFoundError("Asset not found."));
 
-            // TODO: check cmd.IfMatch against the question's version once Infrastructure has RowVersion
-            
+            // Optimistic concurrency: If-Match must carry the ETag from the client's last GET (see ETags).
+            // Missing → 428, someone else saved meanwhile → 412.
+            if (ETags.Check(ETags.For(question), cmd.IfMatch) is { } stale)
+                return Result.Fail(stale);
+
             // domain validation
             question.Update(cmd.Text, cmd.AssetId, cmd.SortOrder);
             await update.UpdateQuestionAsync(question, ct);

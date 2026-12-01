@@ -8,6 +8,8 @@ using Application.InBoundPort.IProjectUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+namespace Api.Controllers;
+
 // Controlleren modtager HTTP-kald, kalder det rette use case og oversætter resultatet til et HTTP-svar.
 // Den indeholder ingen forretningsregler.
 [ApiController]                // aktiverer automatisk validering af Request-klasserne (HTTP 400 ved fejl)
@@ -45,7 +47,7 @@ public class ProjectsController(
         if (result.IsFailed) return this.ToProblem(result);
 
         // ETag'en sendes med, så editoren kan sende den tilbage i If-Match, når den gemmer (PUT).
-        Response.Headers.ETag = ProjectETag.For(result.Value);
+        Response.Headers.ETag = ETags.For(result.Value);
         return Ok(ProjectResponse.From(result.Value));
     }
 
@@ -60,6 +62,7 @@ public class ProjectsController(
         if (result.IsFailed) return this.ToProblem(result);
 
         var response = ProjectResponse.From(result.Value);
+        Response.Headers.ETag = ETags.For(result.Value);   // så projektet kan gemmes uden først at blive hentet igen
 
         // HTTP 201 Created med adressen på det nye projekt.
         return Created($"/api/v1/projects/{response.Id}", response);
@@ -78,7 +81,7 @@ public class ProjectsController(
         if (result.IsFailed) return this.ToProblem(result);
 
         // Den nye ETag, så klienten kan gemme igen uden først at hente projektet.
-        Response.Headers.ETag = ProjectETag.For(result.Value);
+        Response.Headers.ETag = ETags.For(result.Value);
         return Ok(ProjectResponse.From(result.Value));
     }
 

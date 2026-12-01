@@ -1,8 +1,15 @@
-﻿
-@* "Choose a template" dialog. Shows every fixed template as a card; the chosen one is handed to Submit (which returns null on success or an error message, like the other dialogs). *@
+
+@* "Choose a template" dialog. Shows every fixed template as a card; the choice is handed to Submit (which returns
+   null on success or an error message, like the other dialogs).
+   OfferQuizParts: when a quiz is chosen, two ticked boxes offer to also add its start screen before it and its
+   result page (score and highscore name) after it. Staff can untick them. *@
 
 <DialogShell Title="@Title" Wide="true" Busy="busy" OnClose="CancelAsync">
     <ChildContent>
+        @if (Warning is not null)
+        {
+            <p class="callout callout-warn" role="note"><strong>Bemærk:</strong> @Warning</p>
+        }
         <TemplateCards Templates="Templates" Selected="selected" SelectedChanged="Select" Notes="Notes" />
 
         @if (error is not null)
@@ -11,6 +18,26 @@
         }
     </ChildContent>
     <Actions>
+        @if (ShowQuizParts)
+        {
+            <fieldset class="quiz-parts">
+                <legend class="visually-hidden">Sider rundt om quizzen</legend>
+                @if (HasTemplate(QuizParts.StartType))
+                {
+                    <label class="quiz-part">
+                        <input type="checkbox" @bind="addStart" disabled="@busy" />
+                        Tilføj startskærm før quizzen
+                    </label>
+                }
+                @if (HasTemplate(QuizParts.ResultType))
+                {
+                    <label class="quiz-part">
+                        <input type="checkbox" @bind="addResult" disabled="@busy" />
+                        Tilføj resultat og highscore efter quizzen
+                    </label>
+                }
+            </fieldset>
+        }
         <button type="button" class="btn btn-secondary" disabled="@busy" @onclick="CancelAsync">Annuller</button>
         <button type="button" class="btn btn-primary" disabled="@(!CanSubmit)" @onclick="SubmitAsync">
             <Icon Name="add" /> @(busy ? BusyText : SubmitText)

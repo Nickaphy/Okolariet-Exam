@@ -477,3 +477,44 @@ select.input { padding-right: 2rem; }
     from { background-position: 100% 0; }
     to { background-position: -100% 0; }
 }
+
+/* ---- template buttons
+   The button look for every template: menu buttons (SlotButton) and the quiz's own buttons ("Start quiz",
+   "Næste spørgsmål", "Spil igen", "Gem"). Global on purpose: isolated CSS (SlotButton.razor.css) only reaches the
+   component's own elements, so the quiz's buttons were drawn as plain browser buttons. Kept at low specificity
+   (one class), so a template's own rules (size, font) always win. Sizes use cqw/cqh: % of the template's stage. */
+.slot-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1cqh 2cqw;
+    border: 0;
+    border-radius: 1.6cqw;
+    background: var(--tpl-button);
+    color: var(--tpl-button-ink);
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    box-shadow: 0 0.5cqh 1.6cqh rgba(0, 0, 0, 0.18);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .slot-button:active:not(:disabled) {
+        transform: scale(0.97);
+        box-shadow: 0 0.2cqh 0.6cqh rgba(0, 0, 0, 0.18);
+    }
+
+    .slot-button:disabled {
+        cursor: default;
+        opacity: 0.6;
+    }
+
+/* A button with text but nowhere to go yet (no page behind it). */
+.slot-button-dead {
+    cursor: default;
+    opacity: 0.75;
+}

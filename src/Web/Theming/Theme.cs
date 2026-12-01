@@ -61,8 +61,9 @@ namespace Web.Theming
         // WCAG contrast ratio, 1 to 21. 4.5 or more is comfortable for normal text.
         public static double Contrast(string a, string b)
         {
-            var (hi, lo) = Luminance(a) >= Luminance(b) ? (Luminance(a), Luminance(b)) : (Luminance(b), Luminance(a));
-            return (hi + 0.05) / (lo + 0.05);
+            var lighter = Math.Max(Luminance(a), Luminance(b));
+            var darker = Math.Min(Luminance(a), Luminance(b));
+            return (lighter + 0.05) / (darker + 0.05);
         }
 
         public static bool IsColour(string? value) => value is not null && ColourPattern.IsMatch(value);
@@ -88,20 +89,32 @@ namespace Web.Theming
             return $"#{Channel(m.Groups[1].Value):X2}{Channel(m.Groups[2].Value):X2}{Channel(m.Groups[3].Value):X2}";
         }
 
-        private static string PickColour(string? page, string? project, string fallback) =>
-            IsColour(page) ? page! : IsColour(project) ? project! : fallback;
+        // The page's own colour if it has a valid one, else the project's, else the default.
+        private static string PickColour(string? page, string? project, string fallback)
+        {
+            if (IsColour(page)) return page!;
+            if (IsColour(project)) return project!;
+            return fallback;
+        }
 
         private static string? PickFont(string? font) =>
             font is not null && FontPattern.IsMatch(font) ? font : null;
 
+        // How light a colour looks to the eye, 0 (black) to 1 (white). The WCAG formula: green counts most, blue least.
+        // hex is "#RRGGBB": red is characters 1-2, green 3-4, blue 5-6.
         private static double Luminance(string hex)
         {
-            double Channel(int start)
-            {
-                var c = int.Parse(hex.AsSpan(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0;
-                return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
-            }
-            return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
+            var red = ChannelLight(hex.Substring(1, 2));
+            var green = ChannelLight(hex.Substring(3, 2));
+            var blue = ChannelLight(hex.Substring(5, 2));
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        }
+
+        // One colour channel, e.g. "AF", as a light value 0-1 (screens are not linear, hence the curve).
+        private static double ChannelLight(string twoHexDigits)
+        {
+            var c = Convert.ToInt32(twoHexDigits, 16) / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
         }
     }
 }

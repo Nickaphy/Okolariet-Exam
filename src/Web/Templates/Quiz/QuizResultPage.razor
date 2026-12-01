@@ -1,0 +1,66 @@
+@namespace Web.Templates.Quiz
+@inject QuizOutcomeStore Outcomes
+
+@* Template "quiz-result": the score, the highscore name and "Dine svar" after a quiz.
+   It is a page of its own, placed right after the quiz (the quiz sends the guest here when it is done).
+   The guest's answers come from QuizOutcomeStore, where the quiz left them.
+
+   Without a finished quiz (a guest pressed "Videre" past the quiz, or the page is opened on its own)
+   it asks the guest to play the quiz first. Outside the kiosk (editor, gallery) it shows an example game.
+   Slot key: title (optional heading; empty = words that fit the score). *@
+
+@if (outcome is not null)
+{
+    <QuizResultScreen History="outcome.History" PointsPerAnswer="QuizRunner.PointsPerAnswer" Demo="outcome.Demo"
+                      SessionId="outcome.SessionId" QuizPageId="outcome.QuizPageId" Title="@(Scope.Slot("title")?.Text)"
+                      OnPlayAgain="PlayAgainAsync" OnSaved="Outcomes.Clear" />
+}
+else
+{
+    <div class="qres-empty">
+        <p class="qres-empty-title">Spil quizzen først</p>
+        <p class="qres-empty-text">Her ser du dit resultat, når du har svaret på alle spørgsmål.</p>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public TemplateScope Scope { get; set; } = default!;
+
+    private QuizOutcome? outcome;
+
+    protected override void OnInitialized()
+    {
+        // Read once, when the page is shown. Outside the kiosk (editor preview, template gallery: no ProjectId)
+        // it always shows the example, never a guest's real game.
+        outcome = Scope.Preview || Scope.ProjectId is null ? Example : Outcomes.Last;
+    }
+
+    // "Spil igen": back to the quiz page (a new component, so a fresh game with a new session).
+    private async Task PlayAgainAsync()
+    {
+        // The example game (Guid.Empty) has no quiz page to go back to.
+        if (!Scope.Preview && outcome is not null && outcome.QuizPageId != Guid.Empty)
+            await Scope.Navigate.InvokeAsync(outcome.QuizPageId);
+    }
+
+    // An example game for previews: the first sample question right, the second wrong.
+    private static QuizOutcome Example
+    {
+        get
+        {
+            var first = QuizSamples.FourAnswers[0];
+            var second = QuizSamples.FourAnswers[1];
+            var history = new List<AnsweredQuestion>
+            {
+                new(first, ChosenId: RightAnswer(first), CorrectId: RightAnswer(first)),    // answered right
+                new(second, ChosenId: WrongAnswer(second), CorrectId: RightAnswer(second)), // answered wrong
+            };
+            return new QuizOutcome(Guid.Empty, history, SessionId: null, Demo: true);
+        }
+    }
+
+    private static Guid RightAnswer(QuizQuestion q) => q.Answers.First(a => a.IsCorrect == true).Id;
+    private static Guid WrongAnswer(QuizQuestion q) => q.Answers.First(a => a.IsCorrect != true).Id;
+
+    public static PageContent Sample() => PageContent.Empty("quiz-result");
+}

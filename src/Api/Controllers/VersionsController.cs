@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
+namespace Api.Controllers;
+
 // Controlleren modtager HTTP-kald, kalder det rette use case og oversætter resultatet til et HTTP-svar.
 // Den indeholder ingen forretningsregler.
 [ApiController]

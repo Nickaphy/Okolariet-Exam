@@ -94,22 +94,22 @@ namespace MoqTests.UseCases.Staff
             AssertPasswordNotChanged();
         }
 
-        // Minimum length follows PasswordPolicy.MinLength (8). Note: openapi.yaml says 12.
+        // Minimum length follows PasswordPolicy.MinLength (12), the same as openapi.yaml.
         [Fact]
-        public async Task New_password_of_8_characters_is_allowed()
+        public async Task New_password_of_12_characters_is_allowed()
         {
-            // 8 characters that meet every other rule
-            var result = await CreateUseCase().SetPasswordAsync(new SetStaffPasswordCommand(member.Id, otherAdmin, null, "Ab#1xyzw"), Ct);
+            // 12 characters that meet every other rule
+            var result = await CreateUseCase().SetPasswordAsync(new SetStaffPasswordCommand(member.Id, otherAdmin, null, "Ab#1xyzwvuts"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal("new-hash", member.PasswordHash);
         }
 
         [Fact]
-        public async Task New_password_of_7_characters_is_rejected()
+        public async Task New_password_of_11_characters_is_rejected()
         {
-            // 7 characters that meet every other rule
-            var result = await CreateUseCase().SetPasswordAsync(new SetStaffPasswordCommand(member.Id, otherAdmin, null, "Ab#1xyz"), Ct);
+            // 11 characters that meet every other rule
+            var result = await CreateUseCase().SetPasswordAsync(new SetStaffPasswordCommand(member.Id, otherAdmin, null, "Ab#1xyzwvut"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertPasswordNotChanged();

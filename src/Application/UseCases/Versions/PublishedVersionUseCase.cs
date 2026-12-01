@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Application.ErrorMessages;
 using Application.InBoundPort.IVersionUseCases;
 using Application.OutBoundPort.IProjectRepository;
@@ -23,8 +24,13 @@ namespace Application.UseCases.Versions
         IGetLatestVersionAsync getLatest,
         IAddVersionAsync add,
         IUpdateProjectAsync updateProject,
-        TimeProvider time) : IPublishVersionUseCase
+        TimeProvider time,
+        ILogger<PublishVersionUseCase>? logger = null) : IPublishVersionUseCase
     {
+        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log = logger ?? NullLogger<PublishVersionUseCase>.Instance;
+
         public async Task<Result<PublishedVersion>> PublishAsync(Guid projectId, CancellationToken ct)
         {
             try
@@ -58,7 +64,7 @@ namespace Application.UseCases.Versions
             catch (Exception ex)
             {
                 // Uventede fejl (fx databasen er utilgængelig) logges, men detaljerne vises ikke for brugeren.
-                Debug.WriteLine($"Infrastructure Failure: {ex.Message}");
+                log.LogError(ex, "Unexpected error in PublishVersionUseCase.");
                 return Result.Fail<PublishedVersion>(new UnexpectedError("An unexpected error occurred while publishing."));
             }
         }

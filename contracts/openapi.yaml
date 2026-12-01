@@ -1354,6 +1354,8 @@ paths:
       description: |
         Blocked with 409 if a button on another modded template links to it, or if it
         is the project's start modded template. Remove the link first.
+        Deleting a quiz also deletes its saved scores (users) and the guests' answers
+        to its questions (statistics). This cannot be undone.
       responses:
         '204':
           description: Modded template deleted

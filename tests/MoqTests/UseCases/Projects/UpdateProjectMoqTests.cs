@@ -1,6 +1,6 @@
 using Application.Commands.ProjectCommands;            // UpdateProjectCommand
 using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, Precondition*Error
-using Application.Helpers;                             // ProjectETag
+using Application.Helpers;                             // ETags
 using Application.OutBoundPort.IProjectRepository;     // IGetProjectByIdAsync, IModdedTemplateBelongsToProjectAsync, IUpdateProjectAsync
 using Application.UseCases.Projects;                   // UpdateProjectUseCase
 using Domain.Entities;                                 // Project
@@ -103,12 +103,12 @@ namespace MoqTests.UseCases.Projects
         [Fact]
         public async Task Current_ETag_is_accepted()
         {
-            var etag = ProjectETag.For(project);
+            var etag = ETags.For(project);
 
             var result = await CreateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Nyt navn", null, null, etag), Ct);
 
             Assert.True(result.IsSuccess);
-            Assert.NotEqual(etag, ProjectETag.For(project)); // the new content has a new tag
+            Assert.NotEqual(etag, ETags.For(project)); // the new content has a new tag
         }
     }
 }

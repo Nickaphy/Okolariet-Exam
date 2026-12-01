@@ -1,0 +1,52 @@
+.qs {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8cqh 8cqw;
+}
+
+    .qs ::deep .qs-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+/* A see-through layer in the background colour over a photo, so the text stays readable. */
+.qs-shade {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--tpl-bg) 60%, transparent);
+}
+
+.qs-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3.5cqh;
+    max-width: 80cqw;
+}
+
+    .qs-content ::deep .qs-title {
+        margin: 0;
+        font-size: 6cqw;
+        font-weight: 800;
+        line-height: 1.05;
+    }
+
+    .qs-content ::deep .qs-intro {
+        margin: 0;
+        font-size: 2.4cqw;
+        opacity: 0.9;
+    }
+
+.qs-button {
+    min-width: 28cqw;
+    min-height: 14cqh;
+    margin-top: 1cqh;
+    font-size: 3cqw;
+}

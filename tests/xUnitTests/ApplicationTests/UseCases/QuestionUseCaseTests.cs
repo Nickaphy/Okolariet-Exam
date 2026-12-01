@@ -112,7 +112,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             questions.Questions.Add(question);
             var useCase = new UpdateQuestionUseCase(questions, assets, questions);
 
-            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Ny tekst", null, 4, "\"1\""), Ct);
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Ny tekst", null, 4, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal("Ny tekst", question.Text);
@@ -124,7 +124,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         {
             var useCase = new UpdateQuestionUseCase(questions, assets, questions);
 
-            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(Guid.NewGuid(), "Tekst", null, 0, "\"1\""), Ct);
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(Guid.NewGuid(), "Tekst", null, 0, "*"), Ct);
 
             Assert.True(result.HasError<NotFoundError>());
         }
@@ -136,7 +136,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             questions.Questions.Add(question);
             var useCase = new UpdateQuestionUseCase(questions, assets, questions);
 
-            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, new string('a', 501), null, 0, "\"1\""), Ct);
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, new string('a', 501), null, 0, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal(0, questions.UpdateCount);

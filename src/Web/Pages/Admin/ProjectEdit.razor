@@ -190,7 +190,8 @@ else
         case DialogKind.AddPage when activeButton is not null:
             <TemplatePickerDialog Title="@($"Vælg skabelon til side {activeButton.Pages.Count + 1}")"
                                   Templates="model.Templates" Notes="NotesFor"
-                                  Submit="type => Editing.AddPageAsync(model!, activeButton!, type)"
+                                  OfferQuizParts="true"
+                                  Submit="choice => Editing.AddPageAsync(model!, activeButton!, choice)"
                                   OnDone="OnPageAdded" OnCancel="CloseDialog" />
             break;
 
@@ -205,6 +206,10 @@ else
                     <strong>Det kan ikke fortrydes.</strong>
                     Siden bliver slettet med alt, der står på den.
                 </p>
+                @if (removing.WithSubPages().Any(IsQuiz))
+                {
+                    <p class="callout callout-danger">@QuizDataWarning</p>
+                }
                 @if (below > 0)
                 {
                     <p class="callout callout-danger">
@@ -227,14 +232,19 @@ else
                     <strong>Det kan ikke fortrydes.</strong>
                     Siden bliver slettet med alt, der står på den.
                 </p>
+                @if (IsQuiz(orphan))
+                {
+                    <p class="callout callout-danger">@QuizDataWarning</p>
+                }
             </ConfirmDialog>
             break;
 
         case DialogKind.ChangeTemplate when changing is not null:
             <TemplatePickerDialog Title="@($"Vælg en ny skabelon til «{changing.Title}»")"
                                   Templates="SameKindTemplates" Notes="ChangeNotesFor"
+                                  Warning="@(IsQuiz(changing) ? ChangeQuizWarning : null)"
                                   SubmitText="Skift skabelon" BusyText="Skifter…"
-                                  Submit="type => Editing.ChangeTemplateAsync(model!, changing!, type)"
+                                  Submit="choice => Editing.ChangeTemplateAsync(model!, changing!, choice.TemplateType)"
                                   OnDone="OnTemplateChanged" OnCancel="CloseDialog" />
             break;
 

@@ -1,0 +1,22 @@
+.qres-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqh;
+    padding: 8cqh 8cqw;
+}
+
+.qres-empty-title {
+    margin: 0;
+    font-size: 4.6cqw;
+    font-weight: 800;
+}
+
+.qres-empty-text {
+    margin: 0;
+    font-size: 2.2cqw;
+    opacity: 0.85;
+}

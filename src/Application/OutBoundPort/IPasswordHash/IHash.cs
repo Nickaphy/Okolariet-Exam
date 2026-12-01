@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Application.OutBoundPort.IPasswordHash
+﻿namespace Application.OutBoundPort.IPasswordHash
 {
     public interface IHash
     {

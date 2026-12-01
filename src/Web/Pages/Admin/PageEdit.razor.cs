@@ -22,7 +22,7 @@ namespace Web.Pages.Admin
         private bool busy;
 
         // Quiz: is the "new question" form open, which question is about to be deleted,
-        // and which step the preview shows (0-based question, -1 = the start screen).
+        // and which question the preview shows (0-based).
         private bool adding;
         private Question? deleting;
         private int previewQuestion;
@@ -88,10 +88,10 @@ namespace Web.Pages.Admin
             var (page, error) = await Editing.ReloadPageAsync(PageId);
             if (page is not null && model is not null)
             {
-                model = new PageEditModel { Project = model.Project, Page = page, Template = model.Template, Assets = model.Assets };
+                model = model with { Loaded = page };   // the reloaded page, with fresh ETags
 
                 // Keep the preview on an existing step (a question may have been deleted).
-                if (previewQuestion >= model.Questions.Count) previewQuestion = model.Questions.Count - 1;
+                if (previewQuestion >= model.Questions.Count) previewQuestion = Math.Max(0, model.Questions.Count - 1);
             }
             else if (error is not null)
             {
@@ -125,7 +125,7 @@ namespace Web.Pages.Admin
                 notice = Notice.Error("Siden skal have et navn.");
                 return ReloadPageAsync();   // puts the old name back in the field
             }
-            return SaveAsync(() => Editing.RenameAsync(model.Page, title));
+            return SaveAsync(() => Editing.RenameAsync(model, title));
         }
 
         private Task SaveTextAsync(SlotDefinition slot, string text) =>
@@ -145,18 +145,26 @@ namespace Web.Pages.Admin
             var (asset, error) = await Editing.UploadAsync(file, kind);
             if (asset is not null && model is not null)
             {
-                model = new PageEditModel
-                {
-                    Project = model.Project,
-                    Page = model.Page,
-                    Template = model.Template,
-                    Assets = model.Assets.Append(asset).ToList()
-                };
+                model = model with { Assets = model.Assets.Append(asset).ToList() };
             }
             return (asset, error);
         }
 
         // ---- quiz questions ----
+
+        // Handed to a QuestionCard as Save. When the save fails (e.g. 412: someone else changed the question),
+        // the page is fetched again, so the next try is made with the question's current ETag.
+        // The card keeps the user's unsaved text, so nothing typed is lost.
+        private async Task<string?> SaveQuestionAsync(Question question, QuestionDraft draft)
+        {
+            var error = await Editing.SaveQuestionAsync(model!, question, draft);
+            if (error is null) return null;
+
+            await ReloadPageAsync();
+            return error == ApiErrors.Describe(System.Net.HttpStatusCode.PreconditionFailed)
+                ? "En anden har ændret spørgsmålet imens. Det nyeste er hentet. Tryk «Gem spørgsmål» igen for at gemme dine ændringer oven i."
+                : error;
+        }
 
         private async Task AfterQuestionSavedAsync(int index)
         {

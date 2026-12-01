@@ -49,7 +49,7 @@ var apiBaseUrl = new Uri(builder.Configuration["Api:BaseUrl"]
     ?? throw new InvalidOperationException("Api:BaseUrl is missing in wwwroot/appsettings.json."));
 
 // The shared JSON settings (enums as camelCase text, see ApiJson), plus: leave null values out of requests
-// (Prism rejects null for fields that aren't nullable).
+// (optional fields are left out, as the contract describes them; the Prism mock also rejects null for them).
 var jsonOptions = new JsonSerializerOptions(ApiJson.Options)
 {
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
@@ -96,6 +96,7 @@ AddGateway<ISessionsApi, ISessionGateway, SessionGateway>();
 builder.Services.AddScoped<ExhibitionLoader>();     // loads an exhibition for the editor
 builder.Services.AddScoped<ExhibitionEditor>();     // every change the editor makes
 builder.Services.AddScoped<PageEditor>();           // the content of one page (Indhold)
+builder.Services.AddScoped<Web.Templates.Quiz.QuizOutcomeStore>();   // hands a finished quiz to its result page (kiosk)
 builder.Services.AddSingleton(new AssetUrls(apiBaseUrl));   // where uploaded files are loaded from
 
 // Radzen UI components (colour picker, drop-downs, icons).

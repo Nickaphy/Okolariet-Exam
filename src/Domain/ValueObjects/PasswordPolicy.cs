@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Domain.ValueObjects
+﻿namespace Domain.ValueObjects
 {
     public class PasswordPolicy
     {
-        public int MinLength { get; init; } = 8;
+        // 12, the same as the API (MinLength(12) on the requests) and openapi.yaml.
+        public int MinLength { get; init; } = 12;
         public int MaxLength { get; init; } = 128;
         public bool RequireUppercase { get; init; } = true;
         public bool RequireLowercase { get; init; } = true;

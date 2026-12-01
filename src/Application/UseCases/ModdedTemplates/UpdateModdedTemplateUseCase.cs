@@ -1,5 +1,6 @@
 using Application.Commands.ModdedTemplateCommands;          // UpdateModdedTemplateCommand
 using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
+using Application.Helpers;                                  // ETags
 using Application.InBoundPort.IModdedTemplateUseCases;      // IUpdateModdedTemplateUseCase
 using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
 using Domain.Entities;                                      // ModdedTemplate
@@ -20,7 +21,10 @@ namespace Application.UseCases.ModdedTemplates
                     return Result.Fail(new NotFoundError("Modded template not found."));
                     // 404
 
-                // TODO: check cmd.IfMatch against the RowVersion once Infrastructure has it (same as UpdateQuestion)
+                // Optimistic concurrency: If-Match must carry the ETag from the client's last GET (see ETags).
+                // Missing → 428, someone else saved meanwhile → 412.
+                if (ETags.Check(ETags.For(moddedTemplate), cmd.IfMatch) is { } stale)
+                    return Result.Fail(stale);
 
                 moddedTemplate.Update(cmd.Title, cmd.Appearance?.ToDomain(), cmd.SortOrder);
                 await updateModdedTemplate.UpdateModdedTemplateAsync(moddedTemplate, ct);

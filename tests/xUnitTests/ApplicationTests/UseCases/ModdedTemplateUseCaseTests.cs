@@ -163,7 +163,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
 
             var result = await useCase.UpdateAsync(
-                new UpdateModdedTemplateCommand(mt.Id, "Ny titel", new AppearanceInput(null, "#FF0000", null, null), 3, "\"1\""), Ct);
+                new UpdateModdedTemplateCommand(mt.Id, "Ny titel", new AppearanceInput(null, "#FF0000", null, null), 3, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal("Ny titel", mt.Title);
@@ -177,7 +177,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         {
             var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
 
-            var result = await useCase.UpdateAsync(new UpdateModdedTemplateCommand(Guid.NewGuid(), "Titel", null, 0, "\"1\""), Ct);
+            var result = await useCase.UpdateAsync(new UpdateModdedTemplateCommand(Guid.NewGuid(), "Titel", null, 0, "*"), Ct);
 
             Assert.True(result.HasError<NotFoundError>());
         }
@@ -190,7 +190,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
 
             var result = await useCase.UpdateAsync(
-                new UpdateModdedTemplateCommand(mt.Id, "Ny titel", new AppearanceInput("nope", null, null, null), 0, "\"1\""), Ct);
+                new UpdateModdedTemplateCommand(mt.Id, "Ny titel", new AppearanceInput("nope", null, null, null), 0, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal("Forside", mt.Title);

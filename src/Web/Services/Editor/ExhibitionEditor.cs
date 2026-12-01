@@ -8,10 +8,15 @@ using Web.Ports.ModdedTemplates;
 using Web.Ports.Projects;
 using Web.Ports.Questions;
 using Web.Ports.Versions;
+using Web.Templates;
 
 namespace Web.Services.Editor
 {
     public sealed record PublishResult(int? Version, string? Error);
+
+    // What staff chose in the template picker: the template, and for a quiz whether its start screen
+    // (before it) and its result page (after it) should be added too. See TemplatePickerDialog.
+    public sealed record TemplateChoice(string TemplateType, bool AddQuizStart = false, bool AddQuizResult = false);
 
     // Every change the editor page can make to an exhibition.
     //
@@ -85,25 +90,44 @@ namespace Web.Services.Editor
 
         // Creates a page from a fixed template and puts it last in the button's path.
         // Any template can be used, also a menu template (the page then becomes a sub-menu).
-        public Task<string?> AddPageAsync(ExhibitionModel m, ButtonPath button, string templateType) => ApiCall.Try(async () =>
+        // For a quiz the choice can add its start screen before it and its result page after it, so up to
+        // three pages are created and linked in this order: start → quiz → result.
+        public Task<string?> AddPageAsync(ExhibitionModel m, ButtonPath button, TemplateChoice choice) => ApiCall.Try(async () =>
         {
             if (m.Menu is null) return "Opret hovedmenuen, før du tilføjer sider.";
             if (button.EndsInMenu)
                 return "Forløbet slutter i en undermenu. Tilføj siden på en af undermenuens knapper i stedet.";
 
-            var page = await pages.CreateModdedTemplate(m.Project.Id, new ModdedTemplateCreate
+            var types = new List<string>();
+            if (choice.AddQuizStart) types.Add(QuizParts.StartType);
+            types.Add(choice.TemplateType);
+            if (choice.AddQuizResult) types.Add(QuizParts.ResultType);
+
+            var created = new List<Guid>();
+            foreach (var type in types)
             {
-                TemplateType = templateType,
-                Title = TitleFor(m, templateType),
-                SortOrder = m.Pages.Count
+                var page = await pages.CreateModdedTemplate(m.Project.Id, new ModdedTemplateCreate
+                {
+                    TemplateType = type,
+                    Title = TitleFor(m, type),
+                    SortOrder = m.Pages.Count + created.Count
+                });
+                created.Add(page.Id);
+            }
+
+            // Link them in at the end of the path: the last page so far points at the first new page,
+            // and each new page points at the one after it.
+            var linkError = await ApiCall.Run(async () =>
+            {
+                await PointAtAsync(button, button.Pages.Count, created[0]);
+                for (var i = 0; i + 1 < created.Count; i++)
+                    await WriteNextAsync(created[i], created[i + 1]);
             });
 
-            // Link it in at the end of the path.
-            var linkError = await ApiCall.Run(() => PointAtAsync(button, button.Pages.Count, page.Id));
-
+            var what = created.Count == 1 ? "Siden blev oprettet" : "Siderne blev oprettet";
             return linkError is null
                 ? null
-                : $"Siden blev oprettet, men kunne ikke sættes ind i forløbet (den står under «Sider uden knap»). {linkError}";
+                : $"{what}, men kunne ikke sættes ind i forløbet (se «Sider uden knap»). {linkError}";
         });
 
         // Takes page number "index" out of a path, joins the pages on each side of it, and deletes it.
@@ -185,12 +209,14 @@ namespace Web.Services.Editor
         // button1-4 when a 4-button menu becomes a 6-button menu, including where the buttons lead), and for a
         // quiz the questions and answers (as many as the new template allows). Only templates of the same kind
         // (menu, fact or quiz) can be swapped, so the fields have something in common.
+        // What is NOT kept: a quiz's highscores and statistics. They belong to the old page and its questions,
+        // and are deleted with it (the dialog warns about this, see ProjectEdit.ChangeQuizWarning).
         public Task<string?> ChangeTemplateAsync(ExhibitionModel m, ModdedTemplate old, string newType) => ApiCall.Try(async () =>
         {
             if (newType == old.TemplateType) return null;
             if (m.TemplateOf(newType) is not { } newTemplate) return "Skabelonen findes ikke på serveren.";
             var oldTemplate = m.TemplateOf(old.TemplateType);
-            if (oldTemplate is not null && oldTemplate.Category != newTemplate.Category)
+            if (oldTemplate is not null && !SameKind(oldTemplate, newTemplate))
                 return "En side kan kun skifte til en skabelon af samme slags (menu, fakta eller quiz).";
 
             // 1. The new page: same title, colours and order as the old one.
@@ -214,11 +240,19 @@ namespace Web.Services.Editor
             if (copyError is not null) return await Undo(copyError);
 
             // 3. Switch: whatever led to the old page now leads to the new one.
-            var switchError = m.Menu?.Id == old.Id
-                ? await SaveProjectAsync(m, m.Project.Name, created.Id, m.Project.Appearance)                       // the main menu
-                : m.FindSpot(old.Id) is { } spot
-                    ? await ApiCall.Run(() => PointAtAsync(spot.Button, spot.Index, created.Id))                    // a page in a path
-                    : null;                                                                                          // a page no button leads to
+            string? switchError = null;
+            var spot = m.FindSpot(old.Id);
+            if (m.Menu?.Id == old.Id)
+            {
+                // The main menu: the project points at it.
+                switchError = await SaveProjectAsync(m, m.Project.Name, created.Id, m.Project.Appearance);
+            }
+            else if (spot is not null)
+            {
+                // A page in a path: the button or the page before it points at it.
+                switchError = await ApiCall.Run(() => PointAtAsync(spot.Value.Button, spot.Value.Index, created.Id));
+            }
+            // Otherwise it is a page no button leads to: nothing points at it.
             if (switchError is not null) return await Undo(switchError);
 
             // 4. The old page is no longer used.
@@ -274,10 +308,18 @@ namespace Web.Services.Editor
                 .Take(limit)
                 .OrderBy(a => a.SortOrder);
 
-        private static string? Shorten(string? text, int? maxLength) =>
-            text is not null && maxLength is int max && text.Length > max ? text[..max] : text;
+        private static string? Shorten(string? text, int? maxLength)
+        {
+            if (text is null || maxLength is null || text.Length <= maxLength) return text;
+            return text.Substring(0, maxLength.Value);
+        }
 
         // ---- helpers ----
+
+        // Two templates a page can switch between: same category, and for quizzes both with questions
+        // (a quiz can't become its own start or result page, which have no questions).
+        public static bool SameKind(Template a, Template b) =>
+            a.Category == b.Category && (a.QuestionRules is null) == (b.QuestionRules is null);
 
         // The link INTO position "position" of a path:
         //   position 0  → the button itself (on its menu) points at the page;

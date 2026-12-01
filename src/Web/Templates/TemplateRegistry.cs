@@ -21,6 +21,17 @@ namespace Web.Templates
     //   AnswerImages  = every answer has a picture (the picture quiz).
     public sealed record QuizMedia(AssetKind? QuestionMedia, bool AnswerImages = false);
 
+    // The two pages that can go around a quiz: a start screen before it and the result (score + highscore name)
+    // after it. They are normal templates in the Quiz category, but without questions (no QuestionRules).
+    public static class QuizParts
+    {
+        public const string StartType = "quiz-start";
+        public const string ResultType = "quiz-result";
+
+        // A quiz that holds questions (the game itself), as opposed to its start and result pages.
+        public static bool IsGame(Template template) => template.QuestionRules is not null;
+    }
+
     // Which Blazor component draws which template. One line per template.
     //
     // Adding a template = 1) a Razor component in Templates/, 2) one line here, 3) one entry in TemplateCatalog
@@ -56,6 +67,11 @@ namespace Web.Templates
             new("quiz-image-answers", typeof(QuizImageAnswers), QuizImageAnswers.Sample, new QuizMedia(null, AnswerImages: true)),
             new("quiz-video",         typeof(QuizVideo),        QuizVideo.Sample,        new QuizMedia(AssetKind.Video)),
             new("quiz-true-false",    typeof(QuizTrueFalse),    QuizTrueFalse.Sample,    new QuizMedia(AssetKind.Image)),
+
+            // The pages around a quiz (no questions of their own). The editor adds them before and after
+            // a new quiz unless staff untick them (see QuizParts and TemplatePickerDialog).
+            new(QuizParts.StartType,  typeof(QuizStart),        QuizStart.Sample),
+            new(QuizParts.ResultType, typeof(QuizResultPage),   QuizResultPage.Sample),
         ];
 
         public static TemplateEntry? Find(string? templateType) =>

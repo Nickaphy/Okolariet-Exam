@@ -53,7 +53,7 @@
                                             <Icon Name="arrow_upward" />
                                         </button>
                                         <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Ryk ned" aria-label="@($"Ryk {node.Page.Title} ned")"
-                                                disabled="@(Busy || index == button.Pages.Count - 1 || button.Pages[Math.Min(index + 1, button.Pages.Count - 1)].IsMenu)"
+                                                disabled="@(Busy || !CanMoveDown(button, index))"
                                                 @onclick="() => OnMovePage.InvokeAsync((button, index, 1))">
                                             <Icon Name="arrow_downward" />
                                         </button>
@@ -140,6 +140,14 @@
 
     // The page editor for one page (Pages/Admin/PageEdit).
     private string ContentHref(ModdedTemplate page) => $"admin/projects/{Model.Project.Id}/pages/{page.Id}";
+
+    // A page can move down unless it is the last one, or the page below it is a sub-menu (a sub-menu is always last).
+    private static bool CanMoveDown(ButtonPath button, int index)
+    {
+        var isLast = index == button.Pages.Count - 1;
+        if (isLast) return false;
+        return !button.Pages[index + 1].IsMenu;
+    }
 
     // Unique per menu and button, so the <label> finds its <input> also when sub-menus have the same slot keys.
     private static string LabelId(ButtonPath button) => $"label-{button.OwnerId:N}-{button.Slot.Key}";

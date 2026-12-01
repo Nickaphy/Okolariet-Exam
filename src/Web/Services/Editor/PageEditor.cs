@@ -15,14 +15,23 @@ using Web.Templates;
 
 namespace Web.Services.Editor
 {
+    // One page as it was loaded, with the ETags needed to save it (If-Match, see Versioned):
+    //   ETag         = the page's own (for its name);
+    //   QuestionTags = one per question (for the question's text, picture and order).
+    // A save with an old ETag is refused by the server (412), so nobody overwrites someone else's change unseen.
+    public sealed record LoadedPage(ModdedTemplate Page, string? ETag, IReadOnlyDictionary<Guid, string?> QuestionTags);
+
     // Everything the page editor (Admin → udstilling → Indhold) shows for ONE page.
     //   Assets = the whole media library, so a file field can offer every file of its kind.
-    public sealed class PageEditModel
+    // A record, so the page can swap in a reloaded page with "model with { Loaded = ... }".
+    public sealed record PageEditModel
     {
         public required Project Project { get; init; }
-        public required ModdedTemplate Page { get; init; }
+        public required LoadedPage Loaded { get; init; }
         public required Template? Template { get; init; }
         public required IReadOnlyList<Asset> Assets { get; init; }
+
+        public ModdedTemplate Page => Loaded.Page;
 
         // What the app knows about drawing the template (null if this version of the app can't draw it).
         public TemplateEntry? Entry => TemplateRegistry.Find(Page.TemplateType);
@@ -120,9 +129,8 @@ namespace Web.Services.Editor
         IAnswerGateway answers,
         IAssetGateway assets)
     {
-        // The API does not compare If-Match for pages and questions yet (no row version in the database),
-        // but the header is required. "*" means "whatever version is there", which is what the editor wants.
-        private const string AnyVersion = "*";
+        // Shown when a save has no ETag to send (the page was loaded without one).
+        private const string NoETag = "Siden skal hentes igen, før ændringen kan gemmes. Genindlæs siden.";
 
         // ---- loading ----
 
@@ -133,12 +141,13 @@ namespace Web.Services.Editor
             var error = await ApiCall.Try(async () =>
             {
                 var projectTask = projects.GetProject(projectId, ct);
-                var pageTask = pages.GetModdedTemplate(pageId, ct);
+                var pageTask = LoadPageAsync(pageId, ct);
                 var templatesTask = templates.ListTemplates(ct);
                 await Task.WhenAll(projectTask, pageTask, templatesTask);
 
                 // A page id from another exhibition in the address: show it as "not found" instead of editing it here.
-                if (pageTask.Result.ProjectId != projectId)
+                var loaded = pageTask.Result;
+                if (loaded.Page.ProjectId != projectId)
                     return "Siden findes ikke i denne udstilling.";
 
                 var (library, libraryError) = await ApiCall.GetAll(page => assets.ListAssets(null, page, 100, ct));
@@ -147,8 +156,8 @@ namespace Web.Services.Editor
                 model = new PageEditModel
                 {
                     Project = projectTask.Result,
-                    Page = pageTask.Result,
-                    Template = templatesTask.Result.FirstOrDefault(t => t.Type == pageTask.Result.TemplateType),
+                    Loaded = loaded,
+                    Template = templatesTask.Result.FirstOrDefault(t => t.Type == loaded.Page.TemplateType),
                     Assets = library
                 };
                 return null;
@@ -158,18 +167,32 @@ namespace Web.Services.Editor
         }
 
         // Only the page itself, after a change (the project, the templates and the library stay the same).
-        public async Task<(ModdedTemplate? Page, string? Error)> ReloadPageAsync(Guid pageId) =>
-            await ApiCall.Get(() => pages.GetModdedTemplate(pageId));
+        public async Task<(LoadedPage? Page, string? Error)> ReloadPageAsync(Guid pageId) =>
+            await ApiCall.Get(() => LoadPageAsync(pageId));
+
+        // The page with its ETag, and every question's ETag. The page's answer already contains the questions,
+        // but not their ETags (those are only in the header of GET /questions/{id}), so each question is
+        // fetched once more for it. A quiz has at most 10 questions, and the calls run at the same time.
+        private async Task<LoadedPage> LoadPageAsync(Guid pageId, CancellationToken ct = default)
+        {
+            var page = await pages.GetModdedTemplateWithETag(pageId, ct);
+            var tagged = await Task.WhenAll((page.Value.Questions ?? []).Select(q => questions.GetQuestionWithETag(q.Id, ct)));
+            return new LoadedPage(page.Value, page.ETag, tagged.ToDictionary(q => q.Value.Id, q => q.ETag));
+        }
 
         // ---- the page's name (only staff see it: in the editor and in the lists) ----
 
-        public Task<string?> RenameAsync(ModdedTemplate page, string title) =>
-            ApiCall.Run(() => pages.UpdateModdedTemplate(page.Id, new ModdedTemplateUpdate
+        public Task<string?> RenameAsync(PageEditModel m, string title)
+        {
+            if (m.Loaded.ETag is not { } etag) return Task.FromResult<string?>(NoETag);
+
+            return ApiCall.Run(() => pages.UpdateModdedTemplate(m.Page.Id, new ModdedTemplateUpdate
             {
                 Title = title.Trim(),
-                Appearance = page.Appearance,   // a PUT replaces everything, so the rest is sent back unchanged
-                SortOrder = page.SortOrder
-            }, AnyVersion));
+                Appearance = m.Page.Appearance,   // a PUT replaces everything, so the rest is sent back unchanged
+                SortOrder = m.Page.SortOrder
+            }, etag));
+        }
 
         // ---- slots ----
 
@@ -257,13 +280,17 @@ namespace Web.Services.Editor
         // Saves the changes made in the form of a saved question. Only what changed is sent:
         //   a new text in an empty field → a new answer;  a field emptied → the answer is removed
         //   (soft delete on the server, so the statistics survive);  anything else changed → updated.
-        public Task<string?> SaveQuestionAsync(Question saved, QuestionDraft draft) => ApiCall.Try(async () =>
+        // The question itself is sent with its ETag (If-Match), so a change someone else saved meanwhile is not
+        // overwritten (412). The answers have no ETag in the API.
+        public Task<string?> SaveQuestionAsync(PageEditModel m, Question saved, QuestionDraft draft) => ApiCall.Try(async () =>
         {
             var text = draft.Text.Trim();
             if (text != saved.Text || draft.AssetId != saved.AssetId)
             {
+                if (m.Loaded.QuestionTags.GetValueOrDefault(saved.Id) is not { } etag) return NoETag;
+
                 await questions.UpdateQuestion(saved.Id,
-                    new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder }, AnyVersion);
+                    new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder }, etag);
             }
 
             var before = (saved.Answers ?? []).ToDictionary(a => a.Id);
@@ -303,8 +330,10 @@ namespace Web.Services.Editor
             {
                 var q = list[position];
                 if (q.SortOrder == position) continue;
+                if (m.Loaded.QuestionTags.GetValueOrDefault(q.Id) is not { } etag) return NoETag;
+
                 await questions.UpdateQuestion(q.Id,
-                    new QuestionInput { Text = q.Text, AssetId = q.AssetId, SortOrder = position }, AnyVersion);
+                    new QuestionInput { Text = q.Text, AssetId = q.AssetId, SortOrder = position }, etag);
             }
             return null;
         });

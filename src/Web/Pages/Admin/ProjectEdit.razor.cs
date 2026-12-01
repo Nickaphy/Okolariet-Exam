@@ -185,13 +185,32 @@ namespace Web.Pages.Admin
             SaveAsync(() => Editing.DetachPageAsync(spot.Button, spot.Index),
                 $"«{spot.Button.Pages[spot.Index].Page.Title}» er taget ud af forløbet. Den står nu under «Sider uden knap».");
 
+        // ---- quiz data that is deleted with a quiz page ----
+
+        // A quiz with questions (not its start or result page): deleting it also deletes its highscores and answers.
+        private bool IsQuiz(ModdedTemplate page) => model!.TemplateOf(page.TemplateType)?.QuestionRules is not null;
+
+        private const string QuizDataWarning =
+            "Quizzens highscores og statistik (gæsternes svar) bliver også slettet.";
+
+        // Changing template = a new page with copies of the questions, and the old page is deleted (see ChangeTemplateAsync).
+        private const string ChangeQuizWarning =
+            "Spørgsmål og svar flytter med til den nye skabelon, men quizzens highscores og statistik (gæsternes svar) " +
+            "hører til den gamle side og bliver slettet. Det kan ikke fortrydes.";
+
         // ---- changing a template ----
 
         // Only templates of the same kind (menu, fact or quiz) as the page, so its content has somewhere to go.
-        private IReadOnlyList<Template> SameKindTemplates =>
-            changing is not null && model!.TemplateOf(changing.TemplateType) is { } current
-                ? model.Templates.Where(t => t.Category == current.Category).ToList()
-                : model!.Templates;
+        // A quiz's start and result pages only swap with each other, not with a quiz that holds questions.
+        private IReadOnlyList<Template> SameKindTemplates
+        {
+            get
+            {
+                var current = changing is null ? null : model!.TemplateOf(changing.TemplateType);
+                if (current is null) return model!.Templates;
+                return model!.Templates.Where(t => ExhibitionEditor.SameKind(t, current)).ToList();
+            }
+        }
 
         // Chips on the template cards in the "change template" dialog: what is the page now, and what would not
         // fit in that template. Nothing is thrown away silently: staff see it before they choose.
@@ -205,15 +224,18 @@ namespace Web.Pages.Admin
             }
 
             var current = model!.TemplateOf(changing.TemplateType);
-            var lost = (changing.Items ?? [])
+            var items = changing.Items ?? [];
+
+            // Filled-in fields the new template has no place for.
+            var lostItems = items
                 .Where(i => i.Text is not null || i.AssetId is not null || i.TargetModdedTemplateId is not null)
-                .Where(i => candidate.Slots?.Any(s => s.Key == i.SlotKey) != true)
-                .Select(i => current?.Slots?.FirstOrDefault(s => s.Key == i.SlotKey)?.Label ?? i.SlotKey)
+                .Where(i => !HasSlot(candidate, i.SlotKey))
                 .ToList();
+            var lost = lostItems.Select(i => current?.Slots?.FirstOrDefault(s => s.Key == i.SlotKey)?.Label ?? i.SlotKey).ToList();
             if (lost.Count > 0) yield return "Forsvinder: " + string.Join(", ", lost);
 
             // Buttons that disappear take their path along out of the menu: the pages are kept, under "Sider uden knap".
-            if ((changing.Items ?? []).Any(i => i.TargetModdedTemplateId is not null && candidate.Slots?.Any(s => s.Key == i.SlotKey) != true))
+            if (lostItems.Any(i => i.TargetModdedTemplateId is not null))
                 yield return "Sider bag fjernede knapper bevares under «Sider uden knap»";
 
             if (candidate.QuestionRules is { } rules)
@@ -226,6 +248,9 @@ namespace Web.Pages.Admin
 
             if (lost.Count == 0) yield return "Alt indhold flytter med";
         }
+
+        private static bool HasSlot(Template template, string slotKey) =>
+            template.Slots is not null && template.Slots.Any(s => s.Key == slotKey);
 
         // Handed to ConfirmDialog as Run: publishing also gives back the version number.
         private async Task<string?> PublishAsync()
