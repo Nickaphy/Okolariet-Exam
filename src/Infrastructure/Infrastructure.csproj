@@ -28,6 +28,11 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- Otto Odder pictures used by OttoOdderSeeder. Embedded, so they are part of the build and the Docker image. -->
+      <EmbeddedResource Include="Database\SeedData\Images\*.png" LogicalName="OttoOdderImages.%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\Application\Application.csproj" />
     </ItemGroup>
 
