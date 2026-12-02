@@ -96,7 +96,11 @@ else
 
                     @if (model.ContentSlots.Count == 0 && model.Template is not null)
                     {
-                        <p class="section-lead">Skabelonen har ingen felter at udfylde.</p>
+                        <p class="section-lead">
+                            @(model.IsQuiz
+                                ? "Quizzen har ingen felter ud over spørgsmålene. Overskrift, tekst og startknap står på quizzens startskærm, som er en side for sig."
+                                : "Skabelonen har ingen felter at udfylde.")
+                        </p>
                     }
                 </div>
 
@@ -131,7 +135,7 @@ else
                                           AnswersPerQuestion="rules.AnswersPerQuestion" Media="model.Entry?.Quiz"
                                           Assets="model.Assets" Busy="busy" Selected="previewQuestion == index"
                                           CanMoveUp="index > 0" CanMoveDown="index < model.Questions.Count - 1"
-                                          Save="draft => Editing.SaveQuestionAsync(question, draft)" Upload="UploadAsync"
+                                          Save="draft => SaveQuestionAsync(question, draft)" Upload="UploadAsync"
                                           OnSaved="() => AfterQuestionSavedAsync(index)"
                                           OnPreview="() => previewQuestion = index"
                                           OnMove="direction => MoveQuestionAsync(index, direction)"
@@ -172,11 +176,9 @@ else
                 Sådan ser siden ud på skærmen. Tomme felter vises med stiplet kant.
             </PanelHead>
 
-            @if (model.IsQuiz && model.Questions.Count > 0)
+            @if (model.IsQuiz && model.Questions.Count > 1)
             {
-                <div class="preview-steps" role="group" aria-label="Vis i forhåndsvisningen">
-                    <button type="button" class="chip"
-                            aria-pressed="@(previewQuestion < 0 ? "true" : "false")" @onclick="() => previewQuestion = -1">Startskærm</button>
+                <div class="preview-steps" role="group" aria-label="Vis spørgsmål i forhåndsvisningen">
                     @for (var i = 0; i < model.Questions.Count; i++)
                     {
                         var index = i;

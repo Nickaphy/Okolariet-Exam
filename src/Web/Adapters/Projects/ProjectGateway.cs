@@ -7,7 +7,7 @@ using Web.Ports.Projects;
 namespace Web.Adapters.Projects
 {
     // Implementerer IProjectGateway ved at kalde API'et gennem IProjectsApi (genereret af Refit).
-    // IProjectsApi leveres via dependency injection (registreret med AddApi<IProjectsApi>() i Program.cs).
+    // IProjectsApi leveres via dependency injection (registreret med AddGateway i Program.cs).
     //
     // Alle Refit-kald returnerer et IApiResponse, som både kan indeholde data og en fejl:
     //  - Unwrap() returnerer dataen, hvis kaldet lykkedes, og kaster ellers en GatewayException med statuskoden.

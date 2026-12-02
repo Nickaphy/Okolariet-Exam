@@ -1,0 +1,51 @@
+@namespace Web.Templates.Quiz
+@using Web.Templates.Slots
+@using Web.Services.Editor
+
+@* Template "quiz-start": the start screen before a quiz. Title, intro, an optional background picture
+   and a big start button that leads to the next page (the quiz itself, via the hidden "next" slot).
+   It is a page of its own, so staff can edit it in the page editor or leave it out.
+   Slot keys: title, intro, background, startButton. *@
+
+<div class="qs">
+    <SlotImage Key="background" Class="qs-bg" ShowPlaceholder="false" />
+    @if (Scope.HasAny("background"))
+    {
+        <div class="qs-shade" aria-hidden="true"></div>
+    }
+
+    <div class="qs-content">
+        <SlotText Key="title" Class="qs-title" Heading="true" />
+        <SlotText Key="intro" Class="qs-intro" />
+        <button type="button" class="slot-button qs-button @(Next is null ? "slot-button-dead" : null)"
+                tabindex="@(Scope.Preview ? "-1" : null)" @onclick="StartAsync">
+            @ButtonText
+        </button>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public TemplateScope Scope { get; set; } = default!;
+
+    private Guid? Next => Scope.Slot(PathConvention.NextSlotKey)?.TargetId;
+
+    // The button's text from the page, or "Start quiz" when staff left it empty.
+    private string ButtonText
+    {
+        get
+        {
+            var text = Scope.Slot("startButton")?.Text;
+            return string.IsNullOrWhiteSpace(text) ? "Start quiz" : text;
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        if (!Scope.Preview && Next is Guid next) await Scope.Navigate.InvokeAsync(next);
+    }
+
+    public static PageContent Sample() => PageContent.Sample("quiz-start",
+        ("title", "Sortér dit affald"),
+        ("intro", "Ved du, hvor tingene skal hen? Svar på spørgsmålene og få point."),
+        ("startButton", "Start quiz"));
+}

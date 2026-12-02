@@ -40,11 +40,15 @@ namespace Web.Services.Editor
         public bool LastIs(string templateType) => Pages.Count > 0 && Pages[^1].Page.TemplateType == templateType;
 
         // 1-based page numbers in this path that use the template. Used for "Brugt på side 1".
-        public IReadOnlyList<int> PositionsOf(string templateType) => Pages
-            .Select((p, i) => (p, number: i + 1))
-            .Where(x => x.p.Page.TemplateType == templateType)
-            .Select(x => x.number)
-            .ToList();
+        public IReadOnlyList<int> PositionsOf(string templateType)
+        {
+            var numbers = new List<int>();
+            for (var i = 0; i < Pages.Count; i++)
+            {
+                if (Pages[i].Page.TemplateType == templateType) numbers.Add(i + 1);
+            }
+            return numbers;
+        }
     }
 
     // Everything the editor page needs, loaded in one go.

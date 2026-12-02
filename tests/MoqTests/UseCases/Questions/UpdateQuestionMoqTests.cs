@@ -1,5 +1,6 @@
 using Application.Commands.QuestionCommands;           // UpdateQuestionCommand
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError
+using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, Precondition*Error
+using Application.Helpers;                             // ETags
 using Application.OutBoundPort.IAssetRepository;       // IAssetExistsAsync
 using Application.OutBoundPort.IQuestionRepository;    // IGetQuestionByIdAsync, IUpdateQuestionAsync
 using Application.UseCases.Questions;                  // UpdateQuestionUseCase
@@ -25,8 +26,10 @@ namespace MoqTests.UseCases.Questions
 
         private UpdateQuestionUseCase CreateUseCase() => new(getQuestion.Object, assetExists.Object, update.Object);
 
-        private static UpdateQuestionCommand Command(Guid id, string text = "Ny tekst", Guid? assetId = null, int sortOrder = 2)
-            => new(id, text, assetId, sortOrder, "\"etag\"");
+        // ifMatch "*" = "whatever version is there", so the ETag check passes (it has tests of its own below).
+        private static UpdateQuestionCommand Command(Guid id, string text = "Ny tekst", Guid? assetId = null, int sortOrder = 2,
+            string? ifMatch = "*")
+            => new(id, text, assetId, sortOrder, ifMatch);
 
         private void AssertUnchanged()
         {
@@ -87,6 +90,32 @@ namespace MoqTests.UseCases.Questions
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Missing_IfMatch_is_PreconditionRequired_and_the_question_is_unchanged()
+        {
+            var result = await CreateUseCase().UpdateAsync(Command(question.Id, ifMatch: null), Ct);
+
+            Assert.True(result.HasError<PreconditionRequiredError>());
+            AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Stale_IfMatch_is_PreconditionFailed_and_the_question_is_unchanged()
+        {
+            var result = await CreateUseCase().UpdateAsync(Command(question.Id, ifMatch: "\"forældet\""), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+            AssertUnchanged();
+        }
+
+        [Fact]
+        public async Task Current_ETag_is_accepted()
+        {
+            var result = await CreateUseCase().UpdateAsync(Command(question.Id, ifMatch: ETags.For(question)), Ct);
+
+            Assert.True(result.IsSuccess);
         }
     }
 }

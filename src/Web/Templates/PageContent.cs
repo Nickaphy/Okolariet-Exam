@@ -22,8 +22,8 @@ namespace Web.Templates
         // The questions of a quiz page, in order. Empty for every other kind of page.
         public IReadOnlyList<QuizQuestion> Questions { get; init; } = [];
 
-        // Previews only (Preview = true): which step of a quiz to show. 0-based question number,
-        // or -1 for the start screen. The page editor uses it to show the question being edited.
+        // Previews only (Preview = true): which question of a quiz to show (0-based).
+        // The page editor uses it to show the question being edited.
         public int PreviewQuestion { get; init; }
 
         // From the published snapshot (kiosk). The answers have no IsCorrect here, on purpose (see QuizAnswer).
@@ -72,7 +72,8 @@ namespace Web.Templates
         bool placeholders,
         Guid? projectId,
         AssetUrls assets,
-        EventCallback<Guid> navigate)
+        EventCallback<Guid> navigate,
+        IReadOnlyDictionary<Guid, PageContent>? pages = null)
     {
         public PageContent Page { get; } = page;
 
@@ -108,5 +109,14 @@ namespace Web.Templates
             Definition?.Slots?.FirstOrDefault(s => s.Key == key)?.Label ?? key;
 
         public string AssetUrl(Guid id) => assets.For(id);
+
+        // The template type of another page in the exhibition, e.g. "quiz-result". null when it isn't known
+        // (outside the kiosk, where the other pages aren't loaded).
+        public string? TemplateTypeOf(Guid pageId)
+        {
+            if (pages is null) return null;
+            if (!pages.TryGetValue(pageId, out var page)) return null;
+            return page.TemplateType;
+        }
     }
 }

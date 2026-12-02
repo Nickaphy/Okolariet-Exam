@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
@@ -17,8 +18,12 @@ namespace Application.UseCases.Staff
         private readonly IEmailExistsAsync emailExists;
         private readonly ICountAdminsAsync countAdmins;
         private readonly IUpdateAsync update;
-        public UpdateStaffUseCase(IGetByIdAsync getById, IEmailExistsAsync emailExists, ICountAdminsAsync countAdmins, IUpdateAsync update)
+        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log;
+        public UpdateStaffUseCase(IGetByIdAsync getById, IEmailExistsAsync emailExists, ICountAdminsAsync countAdmins, IUpdateAsync update, ILogger<UpdateStaffUseCase>? logger = null)
         {
+            log = logger ?? NullLogger<UpdateStaffUseCase>.Instance;
             this.getById = getById;
             this.emailExists = emailExists;
             this.countAdmins = countAdmins;
@@ -46,7 +51,7 @@ namespace Application.UseCases.Staff
             }
             catch (Exception ex) // We do not return the exception to the user, as it can contain sensitive information. Instead we log it and return a generic error message.
             {
-                Debug.WriteLine($"Infrastructure Failure: {ex.Message}");
+                log.LogError(ex, "Unexpected error in UpdateStaffUseCase.");
                 return Result.Fail(new UnexpectedError("An unexpected error occurred while updating the staff member."));
             }
         }

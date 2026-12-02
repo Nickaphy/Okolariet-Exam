@@ -32,6 +32,8 @@ namespace Web.Helpers
             ["quiz-image-answers"] = "Svarene er billeder. Godt til de mindste.",
             ["quiz-video"] = "En kort video til hvert spørgsmål, derefter fire svar.",
             ["quiz-true-false"] = "Et udsagn og to store knapper, fx sandt eller falsk.",
+            ["quiz-start"] = "Startskærmen før en quiz: overskrift, tekst, baggrundsbillede og en startknap.",
+            ["quiz-result"] = "Efter en quiz: point, stjerner, highscore-navn og gæstens svar.",
         };
 
         public static string Describe(Template template)

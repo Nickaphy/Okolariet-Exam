@@ -1,11 +1,12 @@
 using Application.Models;
+using Application.OutBoundPort.IProjectRepository;
 using Application.OutBoundPort.ISessionRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {
     public class FakeSessionRepository :
-        IProjectExists, ICreateSessionAsync, IGetSessionByIdAsync, IGetSessionSummaryAsync
+        IProjectExistsAsync, ICreateSessionAsync, IGetSessionByIdAsync, IGetSessionSummaryAsync
     {
         public Guid ProjectId { get; } = Guid.NewGuid();
         public Session? Session { get; set; }

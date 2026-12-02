@@ -41,8 +41,8 @@ namespace Domain.Entities
                 throw new ArgumentException("Display name is required.", nameof(displayName));
             if (slots.Select(s => s.Key).Distinct().Count() != slots.Count)
                 throw new ArgumentException("Slot keys must be unique within a template.", nameof(slots));
-            if (category == TemplateCategory.Quiz && questionRules is null)
-                throw new ArgumentException("A quiz template must have question rules.", nameof(questionRules));
+            // A Quiz template without question rules is allowed: the start screen and the result page that go
+            // around a quiz are in the Quiz category but hold no questions themselves (SupportsQuestions = false).
 
             // Every page except a menu can lead on to a next page. Added here once, so no template has to list it.
             if (category != TemplateCategory.Menu && slots.All(s => s.Key != NextSlotKey))

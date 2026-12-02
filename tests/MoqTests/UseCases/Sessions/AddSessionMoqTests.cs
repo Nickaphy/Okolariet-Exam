@@ -1,6 +1,7 @@
 using Application.Commands.Sessions;                   // CreateSessionCommand
 using Application.ErrorMessages;                       // NotFoundError
-using Application.OutBoundPort.ISessionRepository;     // IProjectExists, ICreateSessionAsync
+using Application.OutBoundPort.IProjectRepository;     // IProjectExistsAsync
+using Application.OutBoundPort.ISessionRepository;     // ICreateSessionAsync
 using Application.UseCases.Sessions;                   // AddSessionUseCase
 using Domain.Entities;                                 // Session
 using Moq;
@@ -13,7 +14,7 @@ namespace MoqTests.UseCases.Sessions
     {
         private static readonly CancellationToken Ct = CancellationToken.None;
 
-        private readonly Mock<IProjectExists> projectExists = new();
+        private readonly Mock<IProjectExistsAsync> projectExists = new();
         private readonly Mock<ICreateSessionAsync> createSession = new();
 
         private AddSessionUseCase CreateUseCase() => new(projectExists.Object, createSession.Object);

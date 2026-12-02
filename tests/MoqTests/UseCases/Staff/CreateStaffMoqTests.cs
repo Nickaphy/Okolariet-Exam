@@ -76,21 +76,21 @@ namespace MoqTests.UseCases.Staff
             add.Verify(a => a.AddAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
-        // Minimum length follows PasswordPolicy.MinLength (8). Note: openapi.yaml says 12.
+        // Minimum length follows PasswordPolicy.MinLength (12), the same as openapi.yaml.
         [Fact]
-        public async Task Password_of_8_characters_is_allowed()
+        public async Task Password_of_12_characters_is_allowed()
         {
-            // 8 characters that meet every other rule
-            var result = await CreateUseCase().CreateAsync(new CreateStaffCommand("anna@okolariet.dk", "Ab#1xyzw", StaffRole.Admin), Ct);
+            // 12 characters that meet every other rule
+            var result = await CreateUseCase().CreateAsync(new CreateStaffCommand("anna@okolariet.dk", "Ab#1xyzwvuts", StaffRole.Admin), Ct);
 
             Assert.True(result.IsSuccess);
         }
 
         [Fact]
-        public async Task Password_of_7_characters_is_rejected()
+        public async Task Password_of_11_characters_is_rejected()
         {
-            // 7 characters that meet every other rule
-            var result = await CreateUseCase().CreateAsync(new CreateStaffCommand("anna@okolariet.dk", "Ab#1xyz", StaffRole.Admin), Ct);
+            // 11 characters that meet every other rule
+            var result = await CreateUseCase().CreateAsync(new CreateStaffCommand("anna@okolariet.dk", "Ab#1xyzwvut", StaffRole.Admin), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             add.Verify(a => a.AddAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);

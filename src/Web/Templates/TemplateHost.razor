@@ -14,7 +14,9 @@
     <CascadingValue Value="scope">
         @if (entry is not null)
         {
-            <DynamicComponent Type="entry.Component" />
+            @* @key: a new page always gets a new component, also when two pages in a row use the same template
+               (e.g. two quizzes after each other), so no state (a half-played quiz) is carried over. *@
+            <DynamicComponent @key="Page.Id" Type="entry.Component" />
         }
         else
         {
@@ -45,12 +47,16 @@
     // The exhibition the page belongs to. Only the kiosk sets it (a quiz needs it to save guests' answers).
     [Parameter] public Guid? ProjectId { get; set; }
 
+    // All pages of the exhibition, by id. Only the kiosk sets it: a quiz uses it to see what kind of page
+    // comes after it (another quiz, the result page ...), so its last button can say the right thing.
+    [Parameter] public IReadOnlyDictionary<Guid, PageContent>? Pages { get; set; }
+
     private TemplateScope scope = default!;
     private TemplateEntry? entry;
 
     protected override void OnParametersSet()
     {
         entry = TemplateRegistry.Find(Page.TemplateType);
-        scope = new TemplateScope(Page, Definition, Preview, Placeholders, ProjectId, Assets, OnNavigate);
+        scope = new TemplateScope(Page, Definition, Preview, Placeholders, ProjectId, Assets, OnNavigate, Pages);
     }
 }

@@ -28,6 +28,7 @@ using Application.OutBoundPort.IStatisticsRepository;
 using Infrastructure.Adapters.Templates;
 using Infrastructure.Database;
 using Infrastructure.Security;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -134,7 +135,6 @@ namespace Infrastructure
             services.AddScoped<IIsMainModdedTemplateAsync, IsMainModdedTemplateAdapter>();
 
             // Session DI
-            services.AddScoped<IProjectExists, ProjectExistsAdapter>();
             services.AddScoped<ICreateSessionAsync, CreateSessionAdapter>();
             services.AddScoped<IGetSessionByIdAsync, GetSessionByIdAdapter>();
             services.AddScoped<IGetSessionSummaryAsync, GetSessionSummaryAdapter>();
@@ -177,14 +177,35 @@ namespace Infrastructure
             services.AddScoped<StaffSeeder>();
             services.AddScoped<NicknameWordSeeder>();
 
-            var connectionString = configuration.GetConnectionString("Okolariet")
-                ?? throw new InvalidOperationException("ConnectionStrings__Okolariet is missing. Fill it in in .env.");
+            var connectionString = PreferIPv4ForLocalhost(configuration.GetConnectionString("Okolariet")
+                ?? throw new InvalidOperationException("ConnectionStrings__Okolariet is missing. Fill it in in .env."));
 
             // Give each request a database context connected to SQL Server.
             services.AddDbContext<OkolarietDbContext>(options =>
                 options.UseSqlServer(connectionString));
 
             return services;
+        }
+
+        // "Server=localhost,14330" → "Server=127.0.0.1,14330".
+        // The SQL container only listens on 127.0.0.1 (IPv4, see docker-compose.yml). On Windows "localhost" is
+        // often looked up as ::1 (IPv6) first, and the connection then times out instead of trying IPv4.
+        // Writing the IPv4 address here means "localhost" in .env works too. Any other server name is left alone.
+        private static string PreferIPv4ForLocalhost(string connectionString)
+        {
+            var builder = new SqlConnectionStringBuilder(connectionString);
+            var source = builder.DataSource.Trim();
+            var tcp = source.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase) ? "tcp:" : "";
+            var host = source[tcp.Length..];
+
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+                builder.DataSource = tcp + "127.0.0.1";
+            else if (host.StartsWith("localhost,", StringComparison.OrdinalIgnoreCase))
+                builder.DataSource = tcp + "127.0.0.1" + host["localhost".Length..];
+            else
+                return connectionString;
+
+            return builder.ConnectionString;
         }
 
         public static async Task InitializeInfrastructureAsync(this IServiceProvider services, IConfiguration config)

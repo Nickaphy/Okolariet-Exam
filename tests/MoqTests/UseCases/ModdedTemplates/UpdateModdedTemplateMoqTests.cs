@@ -1,5 +1,6 @@
 using Application.Commands.ModdedTemplateCommands;          // UpdateModdedTemplateCommand, AppearanceInput
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
+using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, Precondition*Error
+using Application.Helpers;                                  // ETags
 using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
 using Application.UseCases.ModdedTemplates;                 // UpdateModdedTemplateUseCase
 using Domain.Entities;                                      // ModdedTemplate
@@ -23,8 +24,10 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         private UpdateModdedTemplateUseCase CreateUseCase() => new(getModdedTemplate.Object, update.Object);
 
-        private static UpdateModdedTemplateCommand Command(Guid id, string title = "Ny titel", AppearanceInput? appearance = null)
-            => new(id, title, appearance, 5, "\"etag\"");
+        // ifMatch "*" = "whatever version is there", so the ETag check passes (it has tests of its own below).
+        private static UpdateModdedTemplateCommand Command(Guid id, string title = "Ny titel", AppearanceInput? appearance = null,
+            string? ifMatch = "*")
+            => new(id, title, appearance, 5, ifMatch);
 
         [Fact]
         public async Task Update_changes_title_appearance_and_sort_order_but_not_the_template_type()
@@ -66,6 +69,37 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal("Forside", moddedTemplate.Title);
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Missing_IfMatch_is_PreconditionRequired_and_nothing_changes()
+        {
+            var result = await CreateUseCase().UpdateAsync(Command(moddedTemplate.Id, ifMatch: null), Ct);
+
+            Assert.True(result.HasError<PreconditionRequiredError>());
+            Assert.Equal("Forside", moddedTemplate.Title);
+            update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Stale_IfMatch_is_PreconditionFailed_and_nothing_changes()
+        {
+            var result = await CreateUseCase().UpdateAsync(Command(moddedTemplate.Id, ifMatch: "\"forældet\""), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+            Assert.Equal("Forside", moddedTemplate.Title);
+            update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Current_ETag_is_accepted_and_the_saved_page_gets_a_new_one()
+        {
+            var etag = ETags.For(moddedTemplate);
+
+            var result = await CreateUseCase().UpdateAsync(Command(moddedTemplate.Id, ifMatch: etag), Ct);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotEqual(etag, ETags.For(moddedTemplate));
         }
     }
 }

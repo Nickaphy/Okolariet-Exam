@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
 using Application.InBoundPort.IStaffUseCases;
@@ -22,9 +23,13 @@ namespace Application.UseCases.Staff
         private readonly IRevokeAllLoginsForStaffAsync revokeAllLogins;
         private readonly TimeProvider time;
         private readonly IPasswordValidatorService _passwordValidator;
+        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log;
         public SetStaffPasswordUseCase(IGetByIdAsync getById, IUpdateAsync update, IHash hasher, IVerify verifyPassword,
-                                       IRevokeAllLoginsForStaffAsync revokeAllLogins, TimeProvider time)
+                                       IRevokeAllLoginsForStaffAsync revokeAllLogins, TimeProvider time, ILogger<SetStaffPasswordUseCase>? logger = null)
         {
+            log = logger ?? NullLogger<SetStaffPasswordUseCase>.Instance;
             this.getById = getById;
             this.update = update;
             this.hasher = hasher;
@@ -57,9 +62,9 @@ namespace Application.UseCases.Staff
                 await revokeAllLogins.RevokeAllLoginsForStaffAsync(member.Id, time.GetUtcNow(), ct);
                 return Result.Ok();
             }
-            catch(Exception ex) //Only log EX
+            catch(Exception ex) // Don't expose ex to the user, only log it.
             {
-                Debug.WriteLine($"Infrastructure Failure: {ex.Message}");
+                log.LogError(ex, "Unexpected error in SetStaffPasswordUseCase.");
                 return Result.Fail(new UnexpectedError($"An unexpected error occurred while setting the staff member's password"));
             }
         }

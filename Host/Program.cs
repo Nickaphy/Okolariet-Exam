@@ -1,4 +1,3 @@
-using Api.Controllers;
 using Application;
 using Infrastructure;
 using Api;
@@ -16,9 +15,6 @@ builder.Services
     .AddApplication()                          // DI from Application
     .AddInfrastructure(builder.Configuration)  // DI from Infrastructure
     .AddAPI(builder.Configuration);            // DI from Api
-
-builder.Services.AddControllers()
-    .AddApplicationPart(typeof(StaffController).Assembly); // controllers live in Api
 
 var app = builder.Build();
 

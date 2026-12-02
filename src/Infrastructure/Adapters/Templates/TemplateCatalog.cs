@@ -18,7 +18,8 @@ namespace Infrastructure.Templates
             Menu("menu-eight",   "Hovedmenu – 8 knapper", buttons: 8, buttonMaxLength: 20),
 
             // ---- Quizzes (Web/Templates/Quiz). They share the game (QuizRunner); the layout of a question differs.
-            // The questions and answers are the quiz's own (Questions/Answers), the slots are the start screen.
+            // The questions and answers are the quiz's own (Questions/Answers). The start screen and the result
+            // are pages of their own (quiz-start / quiz-result below), so staff can edit or leave them out.
             // The "next" slot (the page after the quiz) is added by Template.Create.
             Quiz("quiz-classic", "Quiz – spørgsmål og 4 svar"),
             Quiz("quiz-factbox", "Quiz – med faktaboks",
@@ -31,6 +32,20 @@ namespace Infrastructure.Templates
             Quiz("quiz-image-answers", "Quiz – svar med billeder"),
             Quiz("quiz-video", "Quiz – video og spørgsmål"),
             Quiz("quiz-true-false", "Quiz – sandt eller falsk", answersPerQuestion: 2),
+
+            // The pages around a quiz. Quiz category, but no questions of their own (no QuestionRules).
+            // The editor adds them before and after a new quiz unless staff untick them.
+            Template.Create("quiz-start", "Quiz – startskærm", TemplateCategory.Quiz,
+            [
+                Title(80),
+                Text("intro", "Undertekst", 160),
+                Image("background", "Baggrundsbillede"),
+                Text("startButton", "Tekst på startknappen", 30),
+            ]),
+            Template.Create("quiz-result", "Quiz – resultat og highscore", TemplateCategory.Quiz,
+            [
+                Text("title", "Overskrift (tom = efter pointene, fx «Flot klaret!»)", 60),
+            ]),
 
             // ---- Fact pages (Web/Templates/Facts). Every field is optional.
             // The "next" slot (the page after this one) is added by Template.Create.
@@ -104,15 +119,12 @@ namespace Infrastructure.Templates
                     new SlotDefinition($"button{i}", $"Knap {i}", SlotKind.Button, MaxLength: buttonMaxLength)),
             ]);
 
-        // A quiz: a start screen (title, intro, background) plus any extra slots, and up to 10 questions.
-        // Nothing is required, like the other templates.
+        // A quiz: up to 10 questions, plus any extra slots (e.g. the fact box). Its start screen is a page of
+        // its own (quiz-start). Nothing is required, like the other templates.
         private static Template Quiz(string type, string displayName, IReadOnlyList<SlotDefinition>? extraSlots = null,
             int answersPerQuestion = 4) =>
             Template.Create(type, displayName, TemplateCategory.Quiz,
             [
-                Title(80),
-                Text("intro", "Undertekst", 160),
-                Image("background", "Baggrundsbillede"),
                 .. extraSlots ?? [],
             ],
             questionRules: new QuestionRules(maxQuestions: 10, answersPerQuestion: answersPerQuestion));

@@ -6,7 +6,7 @@ using Web.Ports.Versions;
 namespace Web.Adapters.Versions
 {
     // Implementerer IVersionGateway ved at kalde API'et gennem IVersionsApi (genereret af Refit).
-    // IVersionsApi leveres via dependency injection (registreret med AddApi<IVersionsApi>() i Program.cs).
+    // IVersionsApi leveres via dependency injection (registreret med AddGateway i Program.cs).
     //
     // Alle Refit-kald returnerer et IApiResponse, som både kan indeholde data og en fejl.
     // Unwrap() returnerer dataen, hvis kaldet lykkedes, og kaster ellers en GatewayException med statuskoden.

@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.ProjectCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
@@ -15,8 +16,13 @@ namespace Application.UseCases.Projects
     public class UpdateProjectUseCase(
         IGetProjectByIdAsync getById,
         IModdedTemplateBelongsToProjectAsync belongs,
-        IUpdateProjectAsync update) : IUpdateProjectUseCase
+        IUpdateProjectAsync update,
+        ILogger<UpdateProjectUseCase>? logger = null) : IUpdateProjectUseCase
     {
+        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log = logger ?? NullLogger<UpdateProjectUseCase>.Instance;
+
         public async Task<Result<Project>> UpdateAsync(UpdateProjectCommand cmd, CancellationToken ct)
         {
             try
@@ -27,10 +33,8 @@ namespace Application.UseCases.Projects
 
                 // Optimistic concurrency: klienten skal sende den ETag, den fik ved sit seneste GET.
                 // Mangler den: HTTP 428. Passer den ikke (en anden har gemt imens): HTTP 412.
-                if (string.IsNullOrWhiteSpace(cmd.IfMatch))
-                    return Result.Fail<Project>(new PreconditionRequiredError("The If-Match header is required."));
-                if (!ProjectETag.Matches(project, cmd.IfMatch))
-                    return Result.Fail<Project>(new PreconditionFailedError("The project was changed by someone else. Reload and retry."));
+                if (ETags.Check(ETags.For(project), cmd.IfMatch) is { } stale)
+                    return Result.Fail<Project>(stale);
 
                 // Er der valgt en startskærm, skal den tilhøre dette projekt. Ellers kunne man vælge en
                 // skærm fra en anden udstilling. Fejl giver HTTP 422.
@@ -51,7 +55,7 @@ namespace Application.UseCases.Projects
             catch (Exception ex)
             {
                 // Uventede fejl logges, men detaljerne vises ikke for brugeren.
-                Debug.WriteLine($"Infrastructure Failure: {ex.Message}");
+                log.LogError(ex, "Unexpected error in UpdateProjectUseCase.");
                 return Result.Fail<Project>(new UnexpectedError("An unexpected error occurred while updating the project."));
             }
         }

@@ -76,10 +76,13 @@
     color: var(--tpl-button-ink);
 }
 
+/* Name on the left, buttons on the right. If a long name doesn't fit, the buttons move to a new line
+   instead of the name being broken in the middle of a word. */
 .np-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1.6cqw;
+    gap: 1.2cqh 1.6cqw;
     padding-top: 1.8cqh;
     border-top: max(1px, 0.2cqw) dashed color-mix(in srgb, var(--tpl-text) 35%, transparent);
 }
@@ -90,10 +93,15 @@
 }
 
 .np-name {
-    flex: 1;
-    min-width: 0;
-    font-size: 2.6cqw;
-    overflow-wrap: anywhere;
+    flex: 1 1 auto;
+    font-size: 2.4cqw;
+    white-space: nowrap;   /* the name is one word, e.g. "FlinkKrabbe5": never break it */
+}
+
+.np-skip,
+.np-foot ::deep .np-save {
+    flex: none;
+    white-space: nowrap;
 }
 
 .np-foot ::deep .np-save {

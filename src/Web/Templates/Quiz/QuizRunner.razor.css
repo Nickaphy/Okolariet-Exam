@@ -5,60 +5,16 @@
     flex-direction: column;
 }
 
-/* ---- start ---- */
-.qr-start {
-    position: relative;
+/* A quiz without questions (only seen in previews: publishing such a quiz shows the same text in the kiosk). */
+.qr-empty {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 8cqh 8cqw;
-}
-
-    .qr-start ::deep .qr-bg {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-    }
-
-.qr-shade {
-    position: absolute;
-    inset: 0;
-    background: color-mix(in srgb, var(--tpl-bg) 60%, transparent);
-}
-
-.qr-start-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3cqh;
-    max-width: 80cqw;
-}
-
-    .qr-start-content ::deep .qr-title {
-        font-size: 6cqw;
-        font-weight: 800;
-        line-height: 1.05;
-    }
-
-    .qr-start-content ::deep .qr-intro {
-        font-size: 2.4cqw;
-        opacity: 0.9;
-    }
-
-.qr-count {
-    margin: 0;
-    font-size: 2cqw;
+    font-size: 2.6cqw;
     font-weight: 700;
     opacity: 0.8;
-}
-
-.qr-start ::deep .qr-start-button {
-    min-width: 28cqw;
-    min-height: 14cqh;
-    font-size: 3cqw;
 }
 
 /* ---- top bar while playing ---- */
@@ -108,7 +64,7 @@
     padding: 3cqh 4cqw 4cqh;
 }
 
-/* ---- feedback card after an answer ---- */
+/* ---- feedback card after an answer (and the "quiz over" card) ---- */
 .qr-overlay {
     position: absolute;
     inset: 0;
@@ -117,6 +73,11 @@
     justify-content: center;
     background: color-mix(in srgb, var(--tpl-bg) 55%, transparent);
     animation: qr-fade 0.2s ease;
+}
+
+/* The "quiz over" card has nothing behind it. */
+.qr-overlay-solid {
+    background: var(--tpl-bg);
 }
 
 .qr-card {

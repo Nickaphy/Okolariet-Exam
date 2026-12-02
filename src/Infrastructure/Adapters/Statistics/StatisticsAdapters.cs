@@ -46,10 +46,13 @@ namespace Infrastructure.Adapters.Statistics
                 .Select(a => new { a.Id, a.IsActive })
                 .ToListAsync(ct);
 
-            var answers = options
-                .Select(a => new AnswerCount(a.Id, countByAnswer.GetValueOrDefault(a.Id)))
-                .Where((a, i) => options[i].IsActive || a.Count > 0)
-                .ToList();
+            var answers = new List<AnswerCount>();
+            foreach (var option in options)
+            {
+                var count = countByAnswer.GetValueOrDefault(option.Id);   // 0 if nobody picked it
+                if (option.IsActive || count > 0)
+                    answers.Add(new AnswerCount(option.Id, count));
+            }
 
             return new QuestionResultCounts(answers, correctAnswers);
         }

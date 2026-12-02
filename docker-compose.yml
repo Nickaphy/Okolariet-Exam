@@ -7,6 +7,10 @@ services:
   # Run a service called "sql" using Microsoft's SQL Server 2022 image.
   sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    # Start the database again by itself whenever Docker starts (e.g. after a reboot), until it is
+    # stopped on purpose with "docker compose stop sql" / "down". Docker Desktop itself must be set to
+    # "Start Docker Desktop when you sign in" (Settings > General) for this to happen at login.
+    restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer

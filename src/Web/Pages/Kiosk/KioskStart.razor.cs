@@ -28,10 +28,15 @@ namespace Web.Pages.Kiosk
         private bool isFullscreen;
 
         // The page after this one in its path (the hidden "next" slot), if there is one.
-        private Guid? NextId =>
-            current?.Slots.GetValueOrDefault(PathConvention.NextSlotKey)?.TargetId is Guid id && pages.ContainsKey(id)
-                ? id
-                : null;
+        private Guid? NextId
+        {
+            get
+            {
+                var next = current?.Slots.GetValueOrDefault(PathConvention.NextSlotKey)?.TargetId;
+                if (next is null || !pages.ContainsKey(next.Value)) return null;   // no next page, or one not in this version
+                return next;
+            }
+        }
 
         // "Side 2 / 5" in the bar, worked out from the "next" links (see PathProgress).
         private PathPosition? Progress => current is null ? null : PathProgress.Of(current, pages);

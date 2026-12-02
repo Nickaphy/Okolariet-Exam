@@ -5,14 +5,6 @@
     border: 0;
 }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-}
-
 .cards-group {
     margin: 1.25rem 0 0.6rem;
     color: var(--muted);
@@ -50,29 +42,36 @@
         border-color: var(--ink-soft);
     }
 
-    .card:has(.card-input:focus-visible) {
+    .card:focus-visible {
         outline: 3px solid var(--focus);
         outline-offset: 2px;
     }
 
-.card-selected {
+/* The chosen card: a thick accent outline and a tinted background, plus the "Valgt" tag next to the name. */
+.card.card-selected {
     border-color: var(--colour-accent-strong);
     background: var(--colour-accent-soft);
-    box-shadow: 0 0 0 3px var(--colour-accent);
-}
-
-.card-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
+    box-shadow: 0 0 0 3px var(--colour-accent-strong);
 }
 
 .card-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
     font-weight: 800;
+}
+
+.card-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--colour-accent-strong);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
 }
 
 .card-text {
