@@ -22,10 +22,10 @@
         }
     </section>
 
-    <section class="qe-panel">
+    <section class="qe-panel @(nameDone && savedUserId is not null ? "qe-panel-with-leaderboard" : "")">
         @if (!nameDone)
         {
-            <NicknamePicker Demo="Demo" Save="SaveNameAsync" OnDone="() => nameDone = true" />
+            <NicknamePicker Demo="Demo" Save="SaveNameAsync" OnDone="FinishNameAsync" />
         }
         else
         {
@@ -33,6 +33,43 @@
             {
                 <p class="qe-saved">Gemt som <strong>@savedAs</strong> ★</p>
             }
+
+            @if (savedUserId is not null)
+            {
+                <h2 class="qe-panel-title">Top 10</h2>
+                @if (topTen.Count > 0)
+                {
+                    <ol class="qe-leaderboard">
+                        @for (var index = 0; index < topTen.Count; index++)
+                        {
+                            var entry = topTen[index];
+                            <li>
+                                <strong>#@(index + 1)</strong> @entry.Nickname — @($"{entry.Score.Percentage:0.#} %")
+                                @if (entry.Id == savedUserId)
+                                {
+                                    <strong>(dig)</strong>
+                                }
+                            </li>
+                        }
+                        @if (ownEntry is not null)
+                        {
+                            <li value="@ownRank" class="qe-own-rank">
+                                <strong>#@ownRank</strong> @ownEntry.Nickname — @($"{ownEntry.Score.Percentage:0.#} %") <strong>(dig)</strong>
+                            </li>
+                        }
+                    </ol>
+                }
+                @if (loadingLeaderboard)
+                {
+                    <p class="qe-hint" role="status">Henter placering…</p>
+                }
+                else if (leaderboardError)
+                {
+                    <p class="qe-hint" role="status">Kunne ikke hente din placering.</p>
+                    <button type="button" class="slot-button" @onclick="LoadLeaderboardAsync">Prøv igen</button>
+                }
+            }
+
             <h2 class="qe-panel-title">Dine svar</h2>
             <div class="qe-dots">
                 @for (var i = 0; i < History.Count; i++)
@@ -85,6 +122,12 @@
     private bool nameDone;
     private string? savedAs;
     private int? selected;
+    private Guid? savedUserId; // For exposing the leaderboard entry to the user.
+    private IReadOnlyList<User> topTen = [];
+    private User? ownEntry;
+    private int ownRank;
+    private bool loadingLeaderboard;
+    private bool leaderboardError;
 
     private int Correct => History.Count(h => h.IsCorrect);
 
@@ -115,7 +158,67 @@
             Nickname = new NicknameInput { FirstWordId = choice.First.Id, SecondWordId = choice.Second.Id, Number = choice.Number }
         }));
         savedAs = user?.Nickname;
+        savedUserId = user?.Id; // Identify the exact leaderboard entry.
+
         if (error is null) await OnSaved.InvokeAsync();
         return error;
+    }
+
+    private async Task FinishNameAsync()
+    {
+        nameDone = true;
+        await LoadLeaderboardAsync();
+    }
+
+    private async Task LoadLeaderboardAsync()
+    {
+        if (savedUserId is not Guid userId || loadingLeaderboard)
+            return;
+
+        loadingLeaderboard = true;
+        leaderboardError = false;
+        topTen = [];
+        ownEntry = null;
+
+        try
+        {
+            // Search in API rank order, fetching up to 100 entries at a time.
+            const int pageSize = 100;
+            for (var page = 1; ; page++)
+            {
+                var (result, error) = await ApiCall.Get(
+                    () => UserGateway.ListUsers(QuizPageId, Sort.BestScore, page, pageSize));
+                if (error is not null || result is null)
+                    break;
+
+                if (page == 1)
+                    topTen = result.Items.Take(10).ToArray();
+
+                for (var index = 0; index < result.Items.Count; index++)
+                {
+                    var entry = result.Items[index];
+                    if (entry.Id != userId)
+                        continue;
+
+                    // Count the entries on earlier pages and the entries before this one.
+                    var rank = (result.Page - 1) * result.PageSize + index + 1;
+                    if (rank > 10)
+                    {
+                        ownEntry = entry;
+                        ownRank = rank;
+                    }
+                    return;
+                }
+
+                if (!result.HasNext || result.Items.Count == 0)
+                    break;
+            }
+
+            leaderboardError = true;
+        }
+        finally
+        {
+            loadingLeaderboard = false;
+        }
     }
 }
