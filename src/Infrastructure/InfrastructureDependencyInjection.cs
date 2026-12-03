@@ -176,6 +176,7 @@ namespace Infrastructure
             // Seed data DI
             services.AddScoped<StaffSeeder>();
             services.AddScoped<NicknameWordSeeder>();
+            services.AddScoped<OttoOdderSeeder>();
 
             var connectionString = PreferIPv4ForLocalhost(configuration.GetConnectionString("Okolariet")
                 ?? throw new InvalidOperationException("ConnectionStrings__Okolariet is missing. Fill it in in .env."));
@@ -220,6 +221,7 @@ namespace Infrastructure
             await scope.ServiceProvider.GetRequiredService<StaffSeeder>()
               .SeedAsync(config["SeedAdmin:Email"], config["SeedAdmin:Password"]);
             await scope.ServiceProvider.GetRequiredService<NicknameWordSeeder>().SeedAsync();
+            await scope.ServiceProvider.GetRequiredService<OttoOdderSeeder>().SeedAsync();
         }
     }
 }
