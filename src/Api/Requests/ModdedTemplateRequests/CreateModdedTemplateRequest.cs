@@ -6,5 +6,6 @@ namespace Api.Requests.ModdedTemplateRequests
         [Required] string TemplateType,
         [Required, StringLength(120, MinimumLength = 1)] string Title,
         AppearanceRequest? Appearance,
-        int SortOrder);
+        int SortOrder,
+        int? IdleSeconds = null);   // omitted = what the template starts with
 }

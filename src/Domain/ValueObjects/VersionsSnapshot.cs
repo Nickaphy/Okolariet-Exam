@@ -15,8 +15,10 @@ namespace Domain.ValueObjects
 
     // Én skærm: skabelontype (afgør hvilken Blazor-komponent der tegner den), titel,
     // evt. eget udseende (null = brug projektets), udfyldte felter og evt. quizspørgsmål.
+    // IdleSeconds: sekunder uden berøring, før kiosken går tilbage til startskærmen (0 = aldrig).
+    // Sidst og med standardværdi, så ældre gemte versioner (uden feltet) stadig kan læses: de får 0.
     public record ModdedTemplateSnapshot(Guid Id, string TemplateType, string? Title, Appearance? Appearance,
-        IReadOnlyList<ItemSnapshot> Items, IReadOnlyList<QuestionSnapshot> Questions);
+        IReadOnlyList<ItemSnapshot> Items, IReadOnlyList<QuestionSnapshot> Questions, int IdleSeconds = 0);
 
     // Ét udfyldt felt på en skærm. SlotKey identificerer feltet (fx "title").
     // Et felt indeholder tekst, en fil (AssetId + AssetKind) eller en knap, der fører videre

@@ -37,6 +37,40 @@ window.oekolariet = {
         }, { capture: true });
     },
 
+    // Inactivity timer for the kiosk. While a page is on screen, KioskStart tells us how many seconds without a touch
+    // that page allows (0 = no limit). Any touch, key press or scroll starts the count again; when it runs out,
+    // OnIdle() is called on the KioskStart component, which goes back to the main menu.
+    // Called again on every page change, which replaces the previous setting.
+    watchIdle(dotNetRef, seconds) {
+        const state = window.__oekolarietIdle ??= { timer: null, ref: null, ms: 0 };
+        state.ref = dotNetRef;
+        state.ms = seconds * 1000;
+
+        const arm = () => {
+            clearTimeout(state.timer);
+            if (state.ref && state.ms > 0) {
+                state.timer = setTimeout(() => state.ref.invokeMethodAsync("OnIdle").catch(() => { }), state.ms);
+            }
+        };
+        state.arm = arm;
+
+        if (!state.listening) {   // the listeners are added once; they always call the latest arm()
+            state.listening = true;
+            for (const type of ["pointerdown", "keydown", "touchstart", "wheel", "scroll"]) {
+                document.addEventListener(type, () => state.arm(), { capture: true, passive: true });
+            }
+        }
+        arm();
+    },
+
+    // Stops the inactivity timer (the kiosk window is being closed).
+    stopIdle() {
+        const state = window.__oekolarietIdle;
+        if (!state) return;
+        clearTimeout(state.timer);
+        state.ref = null;
+    },
+
     // Requests full screen. Only works when called from a tap/click.
     async enterFullscreen() {
         const el = document.documentElement;

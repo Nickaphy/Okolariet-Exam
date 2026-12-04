@@ -1,17 +1,29 @@
 # Okolariet
 
 ## Starting the project
-To start the project, you must first Configure the start up project.
-The system requires 2, things to be configured here.
-Set both the Web and Host to start. The web handles all of the UI (WASM), the Host serves as a catch all for the server. It ensures that the API, Domain (Application) and Database is running
+1. Start Docker Desktop (it can stay running in the background).
+2. Copy `.env.example` to `.env` and fill it in (JWT secret, SQL password, the connection string and the first admin).
+   `MSSQL_SA_PASSWORD` and the password in `ConnectionStrings__Okolariet` must be the same.
+3. In Visual Studio, set **both Web and Host** as startup projects (Solution -> Configure Startup Projects -> Multiple startup projects)
+   and press F5.
+   - The Web is the UI (WASM) on http://localhost:5132.
+   - The Host is the server: it builds the API, Application and Infrastructure together, and listens on http://localhost:5101.
+   - Building the Host in Debug starts the SQL Server container by itself (`docker compose up -d --wait sql`, see `Host/Host.csproj`).
+     You do not start it by hand. If Docker is not running you get a build warning and the Host cannot reach the database.
+     Skip the step with `-p:SkipSqlStart=true`.
 
-To start the project a user must also handle JWT authentication
+The database is created on the first start. SQL Server only reads its password the first time a volume is created:
+if you change `MSSQL_SA_PASSWORD` or the database layout later, reset it with `docker compose down -v` (this deletes the local data).
+Use `docker compose stop` to stop the database without deleting it.
 
-Setting up a password for the docker file.
+### Running the server in Docker instead
+`docker compose --profile docker up --build -d` runs the same Host as a container, on the same address (http://localhost:5101),
+so the Web needs no change. Only one of the two can run at a time. Rebuild with `--build` after every backend change:
+the container holds a copy of the code, and uploaded files live in the container's own `uploads` volume.
 
 ## Update refitter file after openapi.yaml changes (Run PRISM See step 3, 4 and 5)
 Note that to run a fresh refitter so that the files are updated after new changes are made to the openapi.yaml file, do the following:
-1. Deleting the old file is not necessary, but doesn't remove the possibility
+1. Deleting the old file is not necessary, and can break the system (until a new one is generated)
 2. Restart the PRISM container, first stop the old Docker Container by doing this (NOTE: Closing the Console will often cause PRISM to trash the container):
 - docker ps
 - docker stop <container id or name from the list> 

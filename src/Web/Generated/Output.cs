@@ -1604,6 +1604,8 @@ namespace Web.Api
         /// <remarks>
         /// Blocked with 409 if a button on another modded template links to it, or if it
         /// is the project's start modded template. Remove the link first.
+        /// Deleting a quiz also deletes its saved scores (users) and the guests' answers
+        /// to its questions (statistics). This cannot be undone.
         /// </remarks>
         /// <param name="moddedTemplateId">moddedTemplateId parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -2874,6 +2876,12 @@ public StaffRole Role { get; set; }
         [JsonPropertyName("appearance")]
         public Appearance Appearance { get; set; }
 
+        /// <summary>
+        /// Seconds without a touch before the kiosk returns to the main menu while this page is on screen. 0 = never.
+        /// </summary>
+        [JsonPropertyName("idleSeconds")]
+        public int IdleSeconds { get; set; }
+
         [JsonPropertyName("items")]
         public ICollection<PublishedItem> Items { get; set; }
 
@@ -3451,6 +3459,17 @@ public AppearanceFieldDefinitionKind Kind { get; set; }
         [JsonPropertyName("sortOrder")]
         public int SortOrder { get; set; }
 
+        /// <summary>
+        /// Seconds without a touch before the kiosk returns to the main menu while this page is on screen.
+        /// <br/>`0` = never, otherwise 10-3600 (anything else gives 422).
+        /// <br/>When creating: omitted = what the template starts with (quiz 60, fact 120, menu 0).
+        /// <br/>When updating: omitted = unchanged.
+        /// <br/>
+        /// </summary>
+        [JsonPropertyName("idleSeconds")]
+        [System.ComponentModel.DataAnnotations.Range(0, 3600)]
+        public int? IdleSeconds { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -3534,6 +3553,12 @@ public AppearanceFieldDefinitionKind Kind { get; set; }
 
         [JsonPropertyName("sortOrder")]
         public int SortOrder { get; set; }
+
+        /// <summary>
+        /// Seconds without a touch before the kiosk returns to the main menu. 0 = never.
+        /// </summary>
+        [JsonPropertyName("idleSeconds")]
+        public int IdleSeconds { get; set; }
 
         [JsonPropertyName("items")]
         public ICollection<ModdedTemplateItem> Items { get; set; }

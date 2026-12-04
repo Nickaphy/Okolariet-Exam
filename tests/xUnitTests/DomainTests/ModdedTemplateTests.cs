@@ -83,6 +83,71 @@ namespace xUnitTests.DomainTests
             Assert.Equal("Forside", mt.Title);
         }
 
+        // ---------- Idle time (back to the main menu) ----------
+
+        [Fact]
+        public void Create_starts_with_the_templates_default_idle_time()
+        {
+            Assert.Equal(0, ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), "Menu", null, 0).IdleSeconds);
+            Assert.Equal(60, ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0).IdleSeconds);
+            Assert.Equal(120, ModdedTemplate.Create(Guid.NewGuid(), TestData.FactTemplate(), "Fakta", null, 0).IdleSeconds);
+        }
+
+        [Fact]
+        public void Create_with_given_idle_time_uses_it_also_when_it_is_zero()
+        {
+            var custom = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 90);
+            var never = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 0);
+
+            Assert.Equal(90, custom.IdleSeconds);
+            Assert.Equal(0, never.IdleSeconds);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(9)]
+        [InlineData(3601)]
+        public void Create_with_idle_time_out_of_range_throws(int seconds)
+        {
+            Assert.Throws<ArgumentException>(() =>
+                ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, seconds));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(10)]
+        [InlineData(3600)]
+        public void Idle_time_of_0_10_and_3600_is_ok(int seconds)
+        {
+            var mt = TestData.MenuModdedTemplate();
+
+            mt.Update("Forside", null, 0, seconds);
+
+            Assert.Equal(seconds, mt.IdleSeconds);
+        }
+
+        [Fact]
+        public void Update_without_idle_time_keeps_the_old_one()
+        {
+            var mt = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 45);
+
+            mt.Update("Ny titel", null, 1);
+
+            Assert.Equal(45, mt.IdleSeconds);
+        }
+
+        [Fact]
+        public void Update_with_bad_idle_time_throws_and_changes_nothing()
+        {
+            var mt = TestData.MenuModdedTemplate();
+
+            Assert.Throws<ArgumentException>(() => mt.Update("Ny titel", null, 5, 5));
+
+            Assert.Equal("Forside", mt.Title);
+            Assert.Equal(0, mt.SortOrder);
+            Assert.Equal(0, mt.IdleSeconds);
+        }
+
         // ---------- SetItem ----------
 
         [Fact]

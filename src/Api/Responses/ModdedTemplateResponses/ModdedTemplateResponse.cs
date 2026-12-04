@@ -12,6 +12,7 @@ namespace Api.Responses.ModdedTemplateResponses
         string Title,
         AppearanceResponse Appearance,
         int SortOrder,
+        int IdleSeconds,
         IReadOnlyList<ModdedTemplateItemResponse> Items,
         IReadOnlyList<QuestionResponse>? Questions)
     {
@@ -22,6 +23,7 @@ namespace Api.Responses.ModdedTemplateResponses
             m.Title,
             AppearanceResponse.From(m.Appearance),
             m.SortOrder,
+            m.IdleSeconds,
             m.Items.Select(ModdedTemplateItemResponse.From).ToList(),
             questions?.Select(QuestionResponse.From).ToList());
     }

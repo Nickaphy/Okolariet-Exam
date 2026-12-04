@@ -205,7 +205,7 @@ namespace Web.Services.Editor
         // whatever led to the old page at the new one → delete the old page. Nothing a guest can reach is lost
         // on the way: if a step fails before the switch, the new page is removed again and the old one is untouched.
         //
-        // What is kept: the title and colours, every field whose key also exists in the new template (e.g.
+        // What is kept: the title, colours and time before returning home, every field whose key also exists in the new template (e.g.
         // button1-4 when a 4-button menu becomes a 6-button menu, including where the buttons lead), and for a
         // quiz the questions and answers (as many as the new template allows). Only templates of the same kind
         // (menu, fact or quiz) can be swapped, so the fields have something in common.
@@ -225,7 +225,8 @@ namespace Web.Services.Editor
                 TemplateType = newType,
                 Title = old.Title,
                 SortOrder = old.SortOrder,
-                Appearance = old.Appearance
+                Appearance = old.Appearance,
+                IdleSeconds = old.IdleSeconds   // also kept: it was set for this page, not for the template
             });
 
             // Removes the new page again when a step below fails, so no half-made copy is left behind.

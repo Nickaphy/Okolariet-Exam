@@ -180,17 +180,30 @@ namespace Web.Services.Editor
             return new LoadedPage(page.Value, page.ETag, tagged.ToDictionary(q => q.Value.Id, q => q.ETag));
         }
 
-        // ---- the page's name (only staff see it: in the editor and in the lists) ----
+        // ---- the page's own settings: its name (only staff see it) and the time before the kiosk returns home ----
 
-        public Task<string?> RenameAsync(PageEditModel m, string title)
+        // The limits for "back to the main menu after ... seconds" (0 = never). The server checks the same limits
+        // (ModdedTemplate.MinIdleSeconds / MaxIdleSeconds), so these only let the editor give a friendly message first.
+        public const int MinIdleSeconds = 10;
+        public const int MaxIdleSeconds = 3600;
+
+        public Task<string?> RenameAsync(PageEditModel m, string title) =>
+            UpdatePageAsync(m, title.Trim(), m.Page.IdleSeconds);
+
+        public Task<string?> SetIdleSecondsAsync(PageEditModel m, int seconds) =>
+            UpdatePageAsync(m, m.Page.Title, seconds);
+
+        // A PUT replaces everything, so what is not being changed is sent back unchanged.
+        private Task<string?> UpdatePageAsync(PageEditModel m, string title, int idleSeconds)
         {
             if (m.Loaded.ETag is not { } etag) return Task.FromResult<string?>(NoETag);
 
             return ApiCall.Run(() => pages.UpdateModdedTemplate(m.Page.Id, new ModdedTemplateUpdate
             {
-                Title = title.Trim(),
-                Appearance = m.Page.Appearance,   // a PUT replaces everything, so the rest is sent back unchanged
-                SortOrder = m.Page.SortOrder
+                Title = title,
+                Appearance = m.Page.Appearance,
+                SortOrder = m.Page.SortOrder,
+                IdleSeconds = idleSeconds
             }, etag));
         }
 

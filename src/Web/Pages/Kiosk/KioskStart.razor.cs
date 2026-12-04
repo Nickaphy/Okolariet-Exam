@@ -9,7 +9,7 @@ using Web.Theming;
 
 namespace Web.Pages.Kiosk
 {
-    public partial class KioskStart
+    public partial class KioskStart : IAsyncDisposable
     {
         [Parameter] public Guid ProjectId { get; set; }
 
@@ -27,6 +27,11 @@ namespace Web.Pages.Kiosk
         private string? errorMessage;
         private bool isFullscreen;
 
+        // The inactivity timer (see watchIdle in wwwroot/js/oekolariet.js). idleFor is the page the timer was last set for,
+        // so it is only set again when the page changes, not on every render.
+        private DotNetObjectReference<KioskStart>? self;
+        private Guid? idleFor;
+
         // The page after this one in its path (the hidden "next" slot), if there is one.
         private Guid? NextId
         {
@@ -37,6 +42,9 @@ namespace Web.Pages.Kiosk
                 return next;
             }
         }
+
+        // "Tilbage" is not offered while a quiz is being played (questions and result), see QuizParts.IsUnderway.
+        private bool CanGoBack => !QuizParts.IsUnderway(current?.TemplateType);
 
         // "Side 2 / 5" in the bar, worked out from the "next" links (see PathProgress).
         private PathPosition? Progress => current is null ? null : PathProgress.Of(current, pages);
@@ -88,6 +96,40 @@ namespace Web.Pages.Kiosk
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender) await JS.InvokeVoidAsync("oekolariet.lockKiosk");
+            await UpdateIdleTimerAsync();
+        }
+
+        // Each page says how long it may be left alone (PageContent.IdleSeconds). The main menu is where the kiosk
+        // returns to, so it never has a timer. Set when the page changes.
+        private async Task UpdateIdleTimerAsync()
+        {
+            if (current is null || idleFor == current.Id) return;
+            idleFor = current.Id;
+
+            var seconds = current.Id == MainMenu?.Id ? 0 : current.IdleSeconds;
+            self ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("oekolariet.watchIdle", self, seconds);
+        }
+
+        // Called from the timer in the browser when nobody has touched the screen for long enough.
+        [JSInvokable]
+        public async Task OnIdle()
+        {
+            Home();
+            await InvokeAsync(StateHasChanged);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            self?.Dispose();
+            try
+            {
+                await JS.InvokeVoidAsync("oekolariet.stopIdle");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser is already gone: nothing to stop.
+            }
         }
 
         private async Task EnterFullscreenAsync()

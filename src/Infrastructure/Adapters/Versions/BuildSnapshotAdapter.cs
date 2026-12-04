@@ -86,7 +86,8 @@ namespace Infrastructure.Adapters.Versions
                             .OrderBy(a => a.SortOrder)
                             .Select(a => new AnswerSnapshot(a.Id, a.Text, a.AssetId, KindOf(a.AssetId), a.SortOrder))
                             .ToList()))
-                    .ToList()))
+                    .ToList(),
+                s.IdleSeconds))
                 .ToList();
 
             return Result.Ok(new VersionSnapshot(project.Appearance, startScreenId, screenSnapshots));

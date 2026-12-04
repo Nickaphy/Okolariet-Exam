@@ -17,6 +17,7 @@ namespace Infrastructure.Database.Configurations
             b.Property(m => m.TemplateType).HasMaxLength(64).IsRequired();
             b.Property(m => m.Title).HasMaxLength(120).IsRequired();
             b.Property(m => m.Appearance).HasConversion(JsonConversions.AppearanceConverter).IsRequired();
+            b.Property(m => m.IdleSeconds).IsRequired();
 
             b.HasOne<Project>().WithMany().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
 

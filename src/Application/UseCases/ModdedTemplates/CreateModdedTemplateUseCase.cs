@@ -27,11 +27,11 @@ namespace Application.UseCases.ModdedTemplates
                     return Result.Fail(new BusinessRuleError($"Unknown template type '{cmd.TemplateType}'."));
                     // 422
 
-                var moddedTemplate = ModdedTemplate.Create(cmd.ProjectId, template, cmd.Title, cmd.Appearance?.ToDomain(), cmd.SortOrder);
+                var moddedTemplate = ModdedTemplate.Create(cmd.ProjectId, template, cmd.Title, cmd.Appearance?.ToDomain(), cmd.SortOrder, cmd.IdleSeconds);
                 await addModdedTemplate.AddModdedTemplateAsync(moddedTemplate, ct);
                 return Result.Ok(moddedTemplate);
             }
-            catch (ArgumentException ex)   // bad title or bad colour, thrown by the domain
+            catch (ArgumentException ex)   // bad title, colour or idle time, thrown by the domain
             {
                 return Result.Fail(new BusinessRuleError(ex.Message));
                 // 422

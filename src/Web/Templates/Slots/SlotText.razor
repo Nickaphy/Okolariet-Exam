@@ -7,11 +7,11 @@
 {
     if (Heading)
     {
-        <h1 class="slot-text @Class" data-slot="@Key">@text</h1>
+        <h1 class="slot-text @Class" data-slot="@Key"><LineBreakText Text="@text" /></h1>
     }
     else
     {
-        <p class="slot-text @Class" data-slot="@Key">@text</p>
+        <p class="slot-text @Class" data-slot="@Key"><LineBreakText Text="@text" /></p>
     }
 }
 else if (Scope.Placeholders)

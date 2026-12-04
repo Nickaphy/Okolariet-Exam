@@ -13,31 +13,45 @@ namespace Domain.Entities
         public string Title { get; private set; } = "";
         public Appearance Appearance { get; private set; } = Appearance.Empty;
         public int SortOrder { get; private set; }
+
+        // Seconds without a touch before the kiosk goes back to the main menu while this page is on screen. 0 = never.
+        public int IdleSeconds { get; private set; }
+        public const int MinIdleSeconds = 10;
+        public const int MaxIdleSeconds = 3600;
+
         public IReadOnlyList<ModdedTemplateItem> Items => items;
 
         private ModdedTemplate() { } // EF Core
 
         // Takes the whole Template (not just a string), so you can't create a modded template from a type that doesn't exist.
-        public static ModdedTemplate Create(Guid projectId, Template template, string title, Appearance? appearance, int sortOrder)
+        // idleSeconds: null = what the template starts with (Template.DefaultIdleSeconds).
+        public static ModdedTemplate Create(Guid projectId, Template template, string title, Appearance? appearance, int sortOrder, int? idleSeconds = null)
         {
             ValidateTitle(title);
+            var idle = idleSeconds ?? template.DefaultIdleSeconds;
+            ValidateIdleSeconds(idle);
             return new ModdedTemplate
             {
                 ProjectId = projectId,
                 TemplateType = template.Type,
                 Title = title,
                 Appearance = appearance ?? Appearance.Empty,
-                SortOrder = sortOrder
+                SortOrder = sortOrder,
+                IdleSeconds = idle
             };
         }
 
         // No templateType parameter as Output.cs says the template type cannot be changed after creation.
-        public void Update(string title, Appearance? appearance, int sortOrder)
+        // idleSeconds: null = leave it as it is.
+        public void Update(string title, Appearance? appearance, int sortOrder, int? idleSeconds = null)
         {
             ValidateTitle(title);
+            if (idleSeconds is int seconds) ValidateIdleSeconds(seconds);   // both checks before anything is changed
+
             Title = title;
             Appearance = appearance ?? Appearance.Empty;
             SortOrder = sortOrder;
+            if (idleSeconds is int newSeconds) IdleSeconds = newSeconds;
         }
 
         public ModdedTemplateItem? FindItem(string slotKey) => items.FirstOrDefault(i => i.SlotKey == slotKey);
@@ -82,6 +96,13 @@ namespace Domain.Entities
             var item = FindItem(slotKey);
             if (item is not null)
                 items.Remove(item);
+        }
+
+        // 0 (never) or a time that is long enough not to trigger by accident, and short enough to make sense.
+        private static void ValidateIdleSeconds(int seconds)
+        {
+            if (seconds != 0 && (seconds < MinIdleSeconds || seconds > MaxIdleSeconds))
+                throw new ArgumentException($"The time before returning to the main menu must be 0 (never) or {MinIdleSeconds}-{MaxIdleSeconds} seconds.", nameof(seconds));
         }
 
         private static void ValidateTitle(string title)

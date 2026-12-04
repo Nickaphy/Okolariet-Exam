@@ -128,6 +128,21 @@ namespace Web.Pages.Admin
             return SaveAsync(() => Editing.RenameAsync(model, title));
         }
 
+        private Task SaveIdleSecondsAsync(string? text)
+        {
+            var valid = int.TryParse(text?.Trim(), out var seconds)
+                && (seconds == 0 || (seconds >= PageEditor.MinIdleSeconds && seconds <= PageEditor.MaxIdleSeconds));
+            if (!valid)
+            {
+                notice = Notice.Error($"Skriv 0 (aldrig) eller et antal sekunder mellem {PageEditor.MinIdleSeconds} og {PageEditor.MaxIdleSeconds}.");
+                return ReloadPageAsync();   // puts the saved value back into the field
+            }
+
+            return seconds == model!.Page.IdleSeconds
+                ? Task.CompletedTask   // nothing changed
+                : SaveAsync(() => Editing.SetIdleSecondsAsync(model, seconds));
+        }
+
         private Task SaveTextAsync(SlotDefinition slot, string text) =>
             text.Trim() == TextOf(slot)
                 ? Task.CompletedTask   // nothing changed

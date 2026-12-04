@@ -30,6 +30,11 @@ namespace Web.Templates
 
         // A quiz that holds questions (the game itself), as opposed to its start and result pages.
         public static bool IsGame(Template template) => template.QuestionRules is not null;
+
+        // True on the pages where a quiz is under way (its questions and its result). The kiosk has no "Tilbage" there:
+        // a quiz can't be played backwards. The start page is not included, so a guest can still change their mind.
+        public static bool IsUnderway(string? templateType) =>
+            templateType == ResultType || TemplateRegistry.Find(templateType)?.Quiz is not null;
     }
 
     // Which Blazor component draws which template. One line per template.

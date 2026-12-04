@@ -22,6 +22,10 @@ namespace Web.Templates
         // The questions of a quiz page, in order. Empty for every other kind of page.
         public IReadOnlyList<QuizQuestion> Questions { get; init; } = [];
 
+        // The kiosk returns to the main menu after this many seconds without a touch while this page is on screen.
+        // 0 = never. Only the kiosk uses it.
+        public int IdleSeconds { get; init; }
+
         // Previews only (Preview = true): which question of a quiz to show (0-based).
         // The page editor uses it to show the question being edited.
         public int PreviewQuestion { get; init; }
@@ -31,6 +35,7 @@ namespace Web.Templates
             p.Id, p.TemplateType, p.Title, p.Appearance,
             ToSlots(p.Items?.Select(i => (i.SlotKey, new SlotContent(i.Text, i.AssetId, i.TargetModdedTemplateId)))))
         {
+            IdleSeconds = p.IdleSeconds,
             Questions = (p.Questions ?? []).Select(q => new QuizQuestion(q.Id, q.Text, q.AssetId,
                 (q.Answers ?? []).OrderBy(a => a.SortOrder).Select(a => new QuizAnswer(a.Id, a.Text, a.AssetId, null)).ToList())).ToList()
         };
@@ -40,6 +45,7 @@ namespace Web.Templates
             m.Id, m.TemplateType, m.Title, m.Appearance,
             ToSlots(m.Items?.Select(i => (i.SlotKey, new SlotContent(i.Text, i.AssetId, i.TargetModdedTemplateId)))))
         {
+            IdleSeconds = m.IdleSeconds,
             Questions = (m.Questions ?? []).OrderBy(q => q.SortOrder).Select(q => new QuizQuestion(q.Id, q.Text, q.AssetId,
                 (q.Answers ?? []).OrderBy(a => a.SortOrder).Select(a => new QuizAnswer(a.Id, a.Text, a.AssetId, a.IsCorrect)).ToList())).ToList()
         };

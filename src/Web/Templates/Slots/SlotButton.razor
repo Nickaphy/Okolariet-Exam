@@ -8,7 +8,7 @@
     <button type="button" class="slot-button @(slot.TargetId is null ? "slot-button-dead" : "") @Class"
             data-slot="@Key" tabindex="@(Scope.Preview ? "-1" : null)"
             @onclick="() => TapAsync(slot)">
-        @text
+        <LineBreakText Text="@text" />
     </button>
 }
 else if (Scope.Placeholders)

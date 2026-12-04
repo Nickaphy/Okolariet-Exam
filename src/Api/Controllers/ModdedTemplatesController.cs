@@ -29,7 +29,7 @@ namespace Api.Controllers
         public async Task<ActionResult<ModdedTemplateResponse>> Create(Guid projectId, [FromBody] CreateModdedTemplateRequest request, CancellationToken ct)
         {
             var result = await createModdedTemplateUseCase.CreateAsync(
-                new CreateModdedTemplateCommand(projectId, request.TemplateType, request.Title, request.Appearance?.ToInput(), request.SortOrder), ct);
+                new CreateModdedTemplateCommand(projectId, request.TemplateType, request.Title, request.Appearance?.ToInput(), request.SortOrder, request.IdleSeconds), ct);
             if (result.IsFailed)
                 return this.ToProblem(result);
 
@@ -58,7 +58,7 @@ namespace Api.Controllers
             [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken ct)
         {
             var result = await updateModdedTemplateUseCase.UpdateAsync(
-                new UpdateModdedTemplateCommand(moddedTemplateId, request.Title, request.Appearance?.ToInput(), request.SortOrder, ifMatch), ct);
+                new UpdateModdedTemplateCommand(moddedTemplateId, request.Title, request.Appearance?.ToInput(), request.SortOrder, ifMatch, request.IdleSeconds), ct);
             if (result.IsFailed) return this.ToProblem(result);
 
             Response.Headers.ETag = ETags.For(result.Value);   // the new tag, so the client can save again

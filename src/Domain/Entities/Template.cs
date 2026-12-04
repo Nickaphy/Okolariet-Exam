@@ -13,6 +13,16 @@ namespace Domain.Entities
         public IReadOnlyList<SlotDefinition> Slots { get; }
         public IReadOnlyList<AppearanceFieldDefinition> AppearanceFields { get; }
         public QuestionRules? QuestionRules { get; }
+        // How long a guest may leave a page of this kind alone before the kiosk returns to the main menu (seconds, 0 = never).
+        // This is only what a NEW page starts with: staff can change it per page (ModdedTemplate.IdleSeconds).
+        // A quiz is short and moves fast, a fact page takes longer to read, a menu is where the kiosk returns to.
+        public int DefaultIdleSeconds => Category switch
+        {
+            TemplateCategory.Quiz => 60,
+            TemplateCategory.Fact => 120,
+            _ => 0
+        };
+
         // Used to decide what order a template needs to come when it's a part of multiple templates. Such as a Quiz' 2nd question
         public const string NextSlotKey = "next";
 

@@ -20,6 +20,7 @@
                     @* @onchange fires when the field loses focus (or Enter), so we save once, not on every key. *@
                     <input id="@LabelId(button)" class="input" value="@button.Label"
                            placeholder="Tekst på knappen, fx Quiz"
+                           title="Skriv * hvor teksten skal skifte linje, fx Ressource-*center"
                            maxlength="@(button.Slot.MaxLength ?? 500)"
                            autocomplete="off" disabled="@Busy"
                            @onchange="e => OnLabelChanged.InvokeAsync((button, e.Value?.ToString() ?? string.Empty))" />

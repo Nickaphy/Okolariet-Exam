@@ -14,6 +14,20 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Debug only: starts the SQL Server container (docker-compose.yml, service "sql") before the Host is built. The wait option returns when the database is healthy.
+       It is a no-op when the container already runs. If Docker is not running (or .env is missing) the build
+       still goes on, with a warning, and the Host then fails to connect to the database. -->
+  <Target Name="StartSqlContainer" BeforeTargets="BeforeBuild"
+          Condition="'$(Configuration)' == 'Debug' And '$(DesignTimeBuild)' != 'true' And '$(DOTNET_RUNNING_IN_CONTAINER)' != 'true' And '$(SkipSqlStart)' != 'true'">
+    <Message Importance="high" Text="Starting the SQL Server container (docker compose up -d --wait sql)..." />
+    <Exec Command="docker compose up -d --wait sql" WorkingDirectory="$(MSBuildThisFileDirectory).."
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ExitCode" PropertyName="SqlStartExitCode" />
+    </Exec>
+    <Warning Condition="'$(SqlStartExitCode)' != '0'"
+             Text="Could not start the SQL Server container. Start Docker Desktop and check that .env has MSSQL_SA_PASSWORD, or run 'docker compose up -d sql' yourself." />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\src\Api\Api.csproj" />
     <ProjectReference Include="..\src\Application\Application.csproj" />

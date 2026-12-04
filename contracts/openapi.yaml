@@ -2129,6 +2129,10 @@ components:
         title: { type: string, example: Vælg en aktivitet }
         appearance:
           $ref: '#/components/schemas/Appearance'
+        idleSeconds:
+          type: integer
+          example: 60
+          description: Seconds without a touch before the kiosk returns to the main menu while this page is on screen. 0 = never.
         items:
           type: array
           items:
@@ -2353,6 +2357,17 @@ components:
         appearance:
           $ref: '#/components/schemas/Appearance'
         sortOrder: { type: integer, example: 1 }
+        idleSeconds:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 3600
+          example: 60
+          description: |
+            Seconds without a touch before the kiosk returns to the main menu while this page is on screen.
+            `0` = never, otherwise 10-3600 (anything else gives 422).
+            When creating: omitted = what the template starts with (quiz 60, fact 120, menu 0).
+            When updating: omitted = unchanged.
     ModdedTemplateCreate:
       allOf:
         - $ref: '#/components/schemas/ModdedTemplateUpdate'
@@ -2382,6 +2397,7 @@ components:
         appearance:
           $ref: '#/components/schemas/Appearance'
         sortOrder: { type: integer, example: 1 }
+        idleSeconds: { type: integer, example: 60, description: 'Seconds without a touch before the kiosk returns to the main menu. 0 = never.' }
         items:
           type: array
           items:

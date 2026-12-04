@@ -65,6 +65,21 @@ else
                         <p class="field-hint">Kun til jer: navnet står i oversigten, ikke på skærmen.</p>
                     </div>
 
+                    <div>
+                        <label for="page-idle" class="field-label">Tilbage til forsiden efter</label>
+                        <div class="idle-row">
+                            <input id="page-idle" class="input idle-input" type="number" inputmode="numeric"
+                                   min="0" max="@PageEditor.MaxIdleSeconds" step="5" value="@model.Page.IdleSeconds"
+                                   disabled="@busy" @onchange="e => SaveIdleSecondsAsync(e.Value?.ToString())" />
+                            <span>sekunder uden berøring</span>
+                        </div>
+                        <p class="field-hint">
+                            Går gæsten væk fra skærmen, vender den tilbage til forsiden efter så lang tid.
+                            Skriv 0 for aldrig, ellers mellem @PageEditor.MinIdleSeconds og @PageEditor.MaxIdleSeconds.
+                            Standard: quiz 60, fakta 120, menuer 0.
+                        </p>
+                    </div>
+
                     @foreach (var slot in model.ContentSlots)
                     {
                         <div @key="slot.Key">

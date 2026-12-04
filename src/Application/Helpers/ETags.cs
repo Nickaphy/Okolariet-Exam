@@ -23,9 +23,9 @@ namespace Application.Helpers
         public static string For(Project project) =>
             Hash($"{project.Name}\n{project.MainModdedTemplateId}\n{AppearanceText(project.Appearance)}");
 
-        // Title, appearance and sort order. The slots (items) are saved separately and are not part of it.
+        // Title, appearance, sort order and idle time. The slots (items) are saved separately and are not part of it.
         public static string For(ModdedTemplate page) =>
-            Hash($"{page.Title}\n{AppearanceText(page.Appearance)}\n{page.SortOrder}");
+            Hash($"{page.Title}\n{AppearanceText(page.Appearance)}\n{page.SortOrder}\n{page.IdleSeconds}");
 
         // Text, picture and sort order. The answers are saved separately and are not part of it.
         public static string For(Question question) =>

@@ -26,7 +26,7 @@ namespace Application.UseCases.ModdedTemplates
                 if (ETags.Check(ETags.For(moddedTemplate), cmd.IfMatch) is { } stale)
                     return Result.Fail(stale);
 
-                moddedTemplate.Update(cmd.Title, cmd.Appearance?.ToDomain(), cmd.SortOrder);
+                moddedTemplate.Update(cmd.Title, cmd.Appearance?.ToDomain(), cmd.SortOrder, cmd.IdleSeconds);
                 await updateModdedTemplate.UpdateModdedTemplateAsync(moddedTemplate, ct);
                 return Result.Ok(moddedTemplate);
             }

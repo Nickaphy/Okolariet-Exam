@@ -69,6 +69,16 @@
         margin: 0.3rem 0 0;
     }
 
+.idle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.idle-input {
+    width: 7rem;
+}
+
 .questions {
     display: flex;
     flex-direction: column;

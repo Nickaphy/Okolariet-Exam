@@ -6,5 +6,6 @@ namespace Api.Requests.ModdedTemplateRequests
     public record UpdateModdedTemplateRequest(
         [Required, StringLength(120, MinimumLength = 1)] string Title,
         AppearanceRequest? Appearance,
-        int SortOrder);
+        int SortOrder,
+        int? IdleSeconds = null);   // omitted = unchanged
 }

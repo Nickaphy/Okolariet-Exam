@@ -31,6 +31,13 @@ namespace xUnitTests
             [new SlotDefinition("heading", "Overskrift", SlotKind.Text, MaxLength: 40)],
             questionRules: new QuestionRules(maxQuestions: 10, answersPerQuestion: 4));
 
+        // A fact page template (category Fact, no questions).
+        public static Template FactTemplate() => Template.Create(
+            "fact-test",
+            "Test fakta",
+            TemplateCategory.Fact,
+            [new SlotDefinition("heading", "Overskrift", SlotKind.Text, MaxLength: 40)]);
+
         public static Asset Asset(AssetKind kind = AssetKind.Image) => kind switch
         {
             AssetKind.Image => Domain.Entities.Asset.Create(kind, "cat.png", "stored-cat.png", "image/png", 1_000, DateTimeOffset.UnixEpoch),

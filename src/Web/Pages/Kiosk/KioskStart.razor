@@ -22,7 +22,10 @@
         <nav class="kiosk-nav" aria-label="Navigation">
             @if (history.Count > 0)
             {
-                <button type="button" class="kiosk-btn" @onclick="Back"><Icon Name="arrow_back" /> Tilbage</button>
+                @if (CanGoBack)
+                {
+                    <button type="button" class="kiosk-btn" @onclick="Back"><Icon Name="arrow_back" /> Tilbage</button>
+                }
                 <button type="button" class="kiosk-btn" @onclick="Home"><Icon Name="home" /> Forside</button>
             }
             @if (Progress is { } progress)
