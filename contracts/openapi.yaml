@@ -46,7 +46,6 @@ tags:
   - name: ModdedTemplates
   - name: Items
   - name: Questions
-  - name: Answers
   - name: Assets
 
 paths:
@@ -1452,7 +1451,9 @@ paths:
       tags: [Questions]
       operationId: createQuestion
       summary: Add a question (admin)
-      description: Only allowed on modded templates whose template supports questions.
+      description: |
+        Only allowed on modded templates whose template supports questions.
+        `answers` may be given to create the answers together with the question.
       requestBody:
         required: true
         content:
@@ -1512,7 +1513,15 @@ paths:
       description: |
         Editing in place keeps the statistics. Use
         `DELETE /questions/{questionId}/results` if the meaning has changed.
-        Requires `If-Match`.
+        Requires `If-Match`. The ETag covers the question and its answers.
+
+        If `answers` is given it replaces the question's answers in one save: an
+        entry with an `id` updates that answer, an entry without one adds a new
+        answer, and an existing answer that is not listed is removed (soft
+        delete, so statistics survive). If `answers` is omitted the answers are
+        left as they are. Changing which answer is correct is checked against
+        the rule "exactly one correct answer per question" when the project is
+        published.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -1551,87 +1560,6 @@ paths:
       responses:
         '204':
           description: Question removed
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  # --------------------------------------------------------------- ANSWERS
-  /questions/{questionId}/answers:
-    parameters:
-      - $ref: '#/components/parameters/QuestionId'
-    post:
-      tags: [Answers]
-      operationId: createAnswer
-      summary: Add an answer to a question (admin)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnswerInput'
-      responses:
-        '201':
-          description: Answer created
-          headers:
-            Location:
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Answer'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
-
-  /answers/{answerId}:
-    parameters:
-      - $ref: '#/components/parameters/AnswerId'
-    put:
-      tags: [Answers]
-      operationId: updateAnswer
-      summary: Update an answer (admin)
-      description: |
-        Changing which answer is correct is checked against the rule "exactly
-        one correct answer per question" when the project is published.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnswerInput'
-      responses:
-        '200':
-          description: Answer updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Answer'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    delete:
-      tags: [Answers]
-      operationId: deleteAnswer
-      summary: Remove an answer (admin)
-      description: Soft delete (`IsActive = false`), so historical statistics survive.
-      responses:
-        '204':
-          description: Answer removed
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1861,12 +1789,6 @@ components:
       required: true
       schema: { type: string, format: uuid }
       example: d539bd3e-141b-552a-beb5-869106903a3a
-    AnswerId:
-      name: answerId
-      in: path
-      required: true
-      schema: { type: string, format: uuid }
-      example: 6ddb1856-5ac7-5dc7-b6c2-0b6f97577f98
     AssetId:
       name: assetId
       in: path
@@ -2442,6 +2364,12 @@ components:
         text: { type: string, minLength: 1, maxLength: 500, example: 'Hvor lang tid tager det en plastflaske at nedbrydes?' }
         assetId: { type: string, format: uuid, nullable: true }
         sortOrder: { type: integer, example: 1 }
+        answers:
+          type: array
+          nullable: true
+          description: See the description of PUT /questions/{questionId}.
+          items:
+            $ref: '#/components/schemas/AnswerChange'
     Question:
       type: object
       required: [id, moddedTemplateId, text, answers]
@@ -2463,6 +2391,13 @@ components:
         assetId: { type: string, format: uuid, nullable: true }
         isCorrect: { type: boolean, example: true }
         sortOrder: { type: integer, example: 3 }
+    AnswerChange:
+      description: An answer sent together with its question. Without `id` it is a new answer.
+      allOf:
+        - type: object
+          properties:
+            id: { type: string, format: uuid, nullable: true, example: 6ddb1856-5ac7-5dc7-b6c2-0b6f97577f98 }
+        - $ref: '#/components/schemas/AnswerInput'
     Answer:
       allOf:
         - type: object

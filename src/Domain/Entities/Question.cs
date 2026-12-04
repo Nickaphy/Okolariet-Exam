@@ -34,6 +34,31 @@ namespace Domain.Entities
             answers.Add(a);
             return a;
         }
+
+        // Makes the active answers exactly "wanted": a known Id is updated, no Id is added, and an active answer that is
+        // not listed is soft-deleted (statistics survive). Everything is validated before anything changes.
+        public void ReplaceAnswers(IReadOnlyList<AnswerData> wanted)
+        {
+            foreach (var w in wanted) Answer.Validate(w.Text);
+
+            var ids = wanted.Where(w => w.Id is not null).Select(w => w.Id!.Value).ToList();
+            if (ids.Distinct().Count() != ids.Count)
+                throw new ValidationException("The same answer is listed twice.");
+
+            var active = answers.Where(a => a.IsActive).ToDictionary(a => a.Id);
+            if (ids.Any(id => !active.ContainsKey(id)))
+                throw new NotFoundException("An answer in the list does not belong to this question.");
+
+            foreach (var w in wanted)
+            {
+                if (w.Id is { } id) active[id].Update(w.Text, w.IsCorrect, w.AssetId, w.SortOrder);
+                else answers.Add(Answer.Create(Id, w.Text, w.IsCorrect, w.AssetId, w.SortOrder));
+            }
+
+            foreach (var unlisted in active.Values.Where(x => !ids.Contains(x.Id)))
+                unlisted.Deactivate();
+        }
+
         // Soft delete.
         public void Deactivate() => IsActive = false;
 

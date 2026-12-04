@@ -11,6 +11,7 @@ namespace Application.Helpers
         public static IError From(DomainException ex) => ex switch
         {
             NotFoundException => new NotFoundError(ex.Message),
+            ConcurrencyException => new ConflictError(ex.Message),
             ValidationException => new BusinessRuleError(ex.Message),
             UserInvalidInputException => new BusinessRuleError(ex.Message),
             _ => new BusinessRuleError(ex.Message)

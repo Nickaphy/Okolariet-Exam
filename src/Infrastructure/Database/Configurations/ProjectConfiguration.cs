@@ -9,6 +9,8 @@ namespace Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<Project> b)
         {
             b.ToTable("Projects");
+            // Concurrency token: the UPDATE/DELETE only matches if nobody changed the row since it was loaded.
+            b.Property<byte[]>("RowVersion").IsRowVersion();
             b.HasKey(p => p.Id);
             b.Property(p => p.Id).ValueGeneratedNever();
             b.Property(p => p.Name).HasMaxLength(Project.NameMaxLength).IsRequired();

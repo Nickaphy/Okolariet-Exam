@@ -9,6 +9,8 @@ namespace Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<ModdedTemplate> b)
         {
             b.ToTable("ModdedTemplates");
+            // Concurrency token: the UPDATE/DELETE only matches if nobody changed the row since it was loaded.
+            b.Property<byte[]>("RowVersion").IsRowVersion();
             b.HasKey(m => m.Id);
             b.Property(m => m.Id).ValueGeneratedNever();
 

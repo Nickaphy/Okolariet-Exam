@@ -9,6 +9,7 @@ namespace Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<Answer> b)
         {
             b.ToTable("Answers");
+            b.Property<byte[]>("RowVersion").IsRowVersion();   // see QuestionConfiguration
             b.HasKey(a => a.Id);
             b.Property(a => a.Id).ValueGeneratedNever();
             b.Property(a => a.Text).HasMaxLength(200).IsRequired();

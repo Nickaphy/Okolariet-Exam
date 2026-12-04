@@ -81,6 +81,17 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
+        public async Task Update_when_saved_by_someone_else_first_is_PreconditionFailed()
+        {
+            var project = AddProject();
+            store.ConflictOnSave = true;
+
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Skoven", null, null, "*"), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+        }
+
+        [Fact]
         public async Task Update_unknown_project_is_NotFound()
         {
             var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(Guid.NewGuid(), "Skoven", null, null, "*"), Ct);

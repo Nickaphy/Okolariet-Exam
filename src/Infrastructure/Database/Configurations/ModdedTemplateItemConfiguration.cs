@@ -9,6 +9,7 @@ namespace Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<ModdedTemplateItem> b)
         {
             b.ToTable("ModdedTemplateItems");
+            b.Property<byte[]>("RowVersion").IsRowVersion();   // Forces E/F Core to use the versions, similar to ETag
             b.HasKey(i => i.Id);
             b.Property(i => i.Id).ValueGeneratedNever();
             b.Property(i => i.SlotKey).HasMaxLength(64).IsRequired();

@@ -4,7 +4,6 @@ using Web.Api;
 using Web.Api.Contracts;
 using Web.Exceptions;
 using Web.Helpers;
-using Web.Ports.Answers;
 using Web.Ports.Assets;
 using Web.Ports.Items;
 using Web.Ports.ModdedTemplates;
@@ -115,7 +114,6 @@ namespace Web.Services.Editor
         IModdedTemplateGateway pages,
         IItemGateway items,
         IQuestionGateway questions,
-        IAnswerGateway answers,
         IAssetGateway assets)
     {
         private const string NoETag = "Siden skal hentes igen, før ændringen kan gemmes. Genindlæs siden.";
@@ -257,57 +255,29 @@ namespace Web.Services.Editor
 
         public Task<string?> CreateQuestionAsync(PageEditModel m, QuestionDraft draft) => ApiCall.Try(async () =>
         {
-            var sortOrder = m.Questions.Count == 0 ? 0 : m.Questions.Max(q => q.SortOrder) + 1;
-            var question = await questions.CreateQuestion(m.Page.Id, new QuestionInput
+            await questions.CreateQuestion(m.Page.Id, new QuestionInput
             {
                 Text = draft.Text.Trim(),
                 AssetId = draft.AssetId,
-                SortOrder = sortOrder
+                SortOrder = m.Questions.Count == 0 ? 0 : m.Questions.Max(q => q.SortOrder) + 1,
+                Answers = AnswersOf(draft)
             });
-
-            for (var i = 0; i < draft.Answers.Count; i++)
-            {
-                var answer = draft.Answers[i];
-                if (!answer.HasText) continue;
-                await answers.CreateAnswer(question.Id, AnswerInputOf(draft, i));
-            }
             return null;
         });
 
-        // Only what changed is sent: new text in an empty field → new answer; emptied field → answer removed
-        // (soft delete, statistics survive); otherwise updated. The question carries its ETag (If-Match); answers have none in the API.
+        // The question and all its answers are saved in one PUT (one transaction, one If-Match). An answer field with
+        // text and an Id updates that answer, text without an Id adds one, and an emptied field is left out, which
+        // removes the answer (soft delete, statistics survive). Nothing is sent if nothing changed.
         public Task<string?> SaveQuestionAsync(PageEditModel m, Question saved, QuestionDraft draft) => ApiCall.Try(async () =>
         {
             var text = draft.Text.Trim();
-            if (text != saved.Text || draft.AssetId != saved.AssetId)
-            {
-                if (m.Loaded.QuestionTags.GetValueOrDefault(saved.Id) is not { } etag) return NoETag;
+            var wanted = AnswersOf(draft);
+            if (text == saved.Text && draft.AssetId == saved.AssetId && SameAnswers(saved, wanted)) return null;
 
-                await questions.UpdateQuestion(saved.Id,
-                    new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder }, etag);
-            }
+            if (m.Loaded.QuestionTags.GetValueOrDefault(saved.Id) is not { } etag) return NoETag;
 
-            var before = (saved.Answers ?? []).ToDictionary(a => a.Id);
-            for (var i = 0; i < draft.Answers.Count; i++)
-            {
-                var answer = draft.Answers[i];
-                var input = AnswerInputOf(draft, i);
-
-                if (answer.Id is not Guid id)
-                {
-                    if (answer.HasText) await answers.CreateAnswer(saved.Id, input);
-                    continue;
-                }
-
-                if (!answer.HasText)
-                {
-                    await answers.DeleteAnswer(id);
-                    continue;
-                }
-
-                if (before.TryGetValue(id, out var old) && Unchanged(old, input)) continue;
-                await answers.UpdateAnswer(id, input);
-            }
+            await questions.UpdateQuestion(saved.Id,
+                new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder, Answers = wanted }, etag);
             return null;
         });
 
@@ -334,20 +304,27 @@ namespace Web.Services.Editor
         public Task<string?> DeleteQuestionAsync(Question question) =>
             ApiCall.Run(() => questions.DeleteQuestion(question.Id), ignoreNotFound: true);
 
-        private static AnswerInput AnswerInputOf(QuestionDraft draft, int index)
-        {
-            var answer = draft.Answers[index];
-            return new AnswerInput
-            {
-                Text = answer.Text.Trim(),
-                AssetId = answer.AssetId,
-                IsCorrect = draft.CorrectIndex == index,
-                SortOrder = index
-            };
-        }
+        // The filled-in answer fields, in field order (SortOrder = the field's position).
+        private static List<AnswerChange> AnswersOf(QuestionDraft draft) =>
+            draft.Answers
+                .Select((answer, index) => (answer, index))
+                .Where(x => x.answer.HasText)
+                .Select(x => new AnswerChange
+                {
+                    Id = x.answer.Id,
+                    Text = x.answer.Text.Trim(),
+                    AssetId = x.answer.AssetId,
+                    IsCorrect = draft.CorrectIndex == x.index,
+                    SortOrder = x.index
+                })
+                .ToList();
 
-        private static bool Unchanged(Answer old, AnswerInput input) =>
-            old.Text == input.Text && old.AssetId == input.AssetId &&
-            old.IsCorrect == input.IsCorrect && old.SortOrder == input.SortOrder;
+        private static bool SameAnswers(Question saved, IReadOnlyList<AnswerChange> wanted)
+        {
+            var before = (saved.Answers ?? []).OrderBy(a => a.SortOrder).ToList();
+            return before.Count == wanted.Count && before.Zip(wanted).All(p =>
+                p.First.Id == p.Second.Id && p.First.Text == p.Second.Text && p.First.AssetId == p.Second.AssetId &&
+                p.First.IsCorrect == p.Second.IsCorrect && p.First.SortOrder == p.Second.SortOrder);
+        }
     }
 }

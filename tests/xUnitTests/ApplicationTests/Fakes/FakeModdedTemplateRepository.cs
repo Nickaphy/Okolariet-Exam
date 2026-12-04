@@ -1,5 +1,6 @@
 using Application.OutBoundPort.IModdedTemplateRepository;
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {
@@ -10,6 +11,7 @@ namespace xUnitTests.ApplicationTests.Fakes
         public List<ModdedTemplate> ModdedTemplates { get; } = new();
         public HashSet<Guid> SupportsQuestions { get; } = new();   // ids of modded templates built from a quiz template
         public int UpdateCount { get; private set; }
+        public bool ConflictOnSave { get; set; }   // simulates someone else saving first (ConcurrencyException)
 
         public Task<ModdedTemplate?> GetModdedTemplateByIdAsync(Guid moddedTemplateId, CancellationToken ct)
             => Task.FromResult(ModdedTemplates.FirstOrDefault(m => m.Id == moddedTemplateId));
@@ -25,6 +27,7 @@ namespace xUnitTests.ApplicationTests.Fakes
 
         public Task UpdateModdedTemplateAsync(ModdedTemplate moddedTemplate, CancellationToken ct)
         {
+            if (ConflictOnSave) throw new ConcurrencyException("Changed by someone else.");
             UpdateCount++;
             return Task.CompletedTask;
         }

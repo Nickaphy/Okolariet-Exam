@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Exceptions;
+using Domain.ValueObjects;
 
 namespace xUnitTests.DomainTests
 {
@@ -55,6 +56,72 @@ namespace xUnitTests.DomainTests
             Assert.Equal("Ny tekst", question.Text);
             Assert.Equal(assetId, question.AssetId);
             Assert.Equal(7, question.SortOrder);
+        }
+
+        // ---------- ReplaceAnswers ----------
+
+        private static Question QuestionWithTwoAnswers(out Answer a, out Answer b)
+        {
+            var question = TestData.Question();
+            a = question.AddAnswer("A", true, null, 0);
+            b = question.AddAnswer("B", false, null, 1);
+            return question;
+        }
+
+        [Fact]
+        public void ReplaceAnswers_updates_known_adds_new_and_deactivates_unlisted()
+        {
+            var question = QuestionWithTwoAnswers(out var a, out var b);
+
+            question.ReplaceAnswers([
+                new AnswerData(a.Id, "A2", null, false, 0),
+                new AnswerData(null, "C", null, true, 1)]);
+
+            Assert.Equal("A2", a.Text);
+            Assert.False(a.IsCorrect);
+            Assert.False(b.IsActive);
+            Assert.Equal(3, question.Answers.Count);
+            Assert.Equal("C", Assert.Single(question.Answers, x => x.IsActive && x.Id != a.Id).Text);
+        }
+
+        [Fact]
+        public void ReplaceAnswers_with_invalid_text_changes_nothing()
+        {
+            var question = QuestionWithTwoAnswers(out var a, out _);
+
+            Assert.Throws<ValidationException>(() => question.ReplaceAnswers([
+                new AnswerData(a.Id, "A2", null, true, 0),
+                new AnswerData(null, "", null, false, 1)]));
+
+            Assert.Equal("A", a.Text);
+            Assert.Equal(2, question.Answers.Count);
+        }
+
+        [Fact]
+        public void ReplaceAnswers_with_an_id_from_another_question_throws_NotFound()
+        {
+            var question = QuestionWithTwoAnswers(out _, out _);
+
+            Assert.Throws<NotFoundException>(() => question.ReplaceAnswers([new AnswerData(Guid.NewGuid(), "X", null, true, 0)]));
+        }
+
+        [Fact]
+        public void ReplaceAnswers_with_the_same_id_twice_throws()
+        {
+            var question = QuestionWithTwoAnswers(out var a, out _);
+
+            Assert.Throws<ValidationException>(() => question.ReplaceAnswers([
+                new AnswerData(a.Id, "A", null, true, 0),
+                new AnswerData(a.Id, "A again", null, false, 1)]));
+        }
+
+        [Fact]
+        public void ReplaceAnswers_ignores_ids_of_deactivated_answers()
+        {
+            var question = QuestionWithTwoAnswers(out _, out var b);
+            b.Deactivate();
+
+            Assert.Throws<NotFoundException>(() => question.ReplaceAnswers([new AnswerData(b.Id, "B", null, false, 0)]));
         }
 
         [Fact]

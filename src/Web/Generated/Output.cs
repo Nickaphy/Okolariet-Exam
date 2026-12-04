@@ -1772,7 +1772,10 @@ namespace Web.Api
         Task<IApiResponse<ICollection<Question>>> ListQuestions(System.Guid moddedTemplateId, CancellationToken cancellationToken = default);
 
         /// <summary>Add a question (admin)</summary>
-        /// <remarks>Only allowed on modded templates whose template supports questions.</remarks>
+        /// <remarks>
+        /// Only allowed on modded templates whose template supports questions.
+        /// `answers` may be given to create the answers together with the question.
+        /// </remarks>
         /// <param name="moddedTemplateId">moddedTemplateId parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -1849,7 +1852,15 @@ namespace Web.Api
         /// <remarks>
         /// Editing in place keeps the statistics. Use
         /// `DELETE /questions/{questionId}/results` if the meaning has changed.
-        /// Requires `If-Match`.
+        /// Requires `If-Match`. The ETag covers the question and its answers.
+        /// 
+        /// If `answers` is given it replaces the question's answers in one save: an
+        /// entry with an `id` updates that answer, an entry without one adds a new
+        /// answer, and an existing answer that is not listed is removed (soft
+        /// delete, so statistics survive). If `answers` is omitted the answers are
+        /// left as they are. Changing which answer is correct is checked against
+        /// the rule "exactly one correct answer per question" when the project is
+        /// published.
         /// </remarks>
         /// <param name="questionId">questionId parameter</param>
         /// <param name="body">body parameter</param>
@@ -1928,127 +1939,6 @@ namespace Web.Api
         [Headers("Accept: application/problem+json")]
         [Delete("/questions/{questionId}")]
         Task<IApiResponse> DeleteQuestion(System.Guid questionId, CancellationToken cancellationToken = default);
-
-    }
-
-    /// <summary>Operations for Answers.</summary>
-    [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.3.1.0")]
-    public partial interface IAnswersApi
-    {
-        /// <summary>Add an answer to a question (admin)</summary>
-        /// <param name="questionId">questionId parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>
-        /// A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result:
-        /// <list type="table">
-        /// <listheader>
-        /// <term>Status</term>
-        /// <description>Description</description>
-        /// </listheader>
-        /// <item>
-        /// <term>201</term>
-        /// <description>Answer created</description>
-        /// </item>
-        /// <item>
-        /// <term>400</term>
-        /// <description>The request body or parameters are invalid</description>
-        /// </item>
-        /// <item>
-        /// <term>401</term>
-        /// <description>Missing, invalid or expired token</description>
-        /// </item>
-        /// <item>
-        /// <term>403</term>
-        /// <description>Authenticated but not in the Admin role</description>
-        /// </item>
-        /// <item>
-        /// <term>404</term>
-        /// <description>Resource not found</description>
-        /// </item>
-        /// <item>
-        /// <term>422</term>
-        /// <description>Request is well formed but violates a business rule</description>
-        /// </item>
-        /// </list>
-        /// </returns>
-        [Headers("Accept: application/json, application/problem+json", "Content-Type: application/json")]
-        [Post("/questions/{questionId}/answers")]
-        Task<IApiResponse<Answer>> CreateAnswer(System.Guid questionId, [Body] AnswerInput body, CancellationToken cancellationToken = default);
-
-        /// <summary>Update an answer (admin)</summary>
-        /// <remarks>
-        /// Changing which answer is correct is checked against the rule "exactly
-        /// one correct answer per question" when the project is published.
-        /// </remarks>
-        /// <param name="answerId">answerId parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>
-        /// A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result:
-        /// <list type="table">
-        /// <listheader>
-        /// <term>Status</term>
-        /// <description>Description</description>
-        /// </listheader>
-        /// <item>
-        /// <term>200</term>
-        /// <description>Answer updated</description>
-        /// </item>
-        /// <item>
-        /// <term>400</term>
-        /// <description>The request body or parameters are invalid</description>
-        /// </item>
-        /// <item>
-        /// <term>401</term>
-        /// <description>Missing, invalid or expired token</description>
-        /// </item>
-        /// <item>
-        /// <term>403</term>
-        /// <description>Authenticated but not in the Admin role</description>
-        /// </item>
-        /// <item>
-        /// <term>404</term>
-        /// <description>Resource not found</description>
-        /// </item>
-        /// </list>
-        /// </returns>
-        [Headers("Accept: application/json, application/problem+json", "Content-Type: application/json")]
-        [Put("/answers/{answerId}")]
-        Task<IApiResponse<Answer>> UpdateAnswer(System.Guid answerId, [Body] AnswerInput body, CancellationToken cancellationToken = default);
-
-        /// <summary>Remove an answer (admin)</summary>
-        /// <remarks>Soft delete (`IsActive = false`), so historical statistics survive.</remarks>
-        /// <param name="answerId">answerId parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>
-        /// A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result:
-        /// <list type="table">
-        /// <listheader>
-        /// <term>Status</term>
-        /// <description>Description</description>
-        /// </listheader>
-        /// <item>
-        /// <term>204</term>
-        /// <description>Answer removed</description>
-        /// </item>
-        /// <item>
-        /// <term>401</term>
-        /// <description>Missing, invalid or expired token</description>
-        /// </item>
-        /// <item>
-        /// <term>403</term>
-        /// <description>Authenticated but not in the Admin role</description>
-        /// </item>
-        /// <item>
-        /// <term>404</term>
-        /// <description>Resource not found</description>
-        /// </item>
-        /// </list>
-        /// </returns>
-        [Headers("Accept: application/problem+json")]
-        [Delete("/answers/{answerId}")]
-        Task<IApiResponse> DeleteAnswer(System.Guid answerId, CancellationToken cancellationToken = default);
 
     }
 
@@ -3636,6 +3526,12 @@ public AppearanceFieldDefinitionKind Kind { get; set; }
         [JsonPropertyName("sortOrder")]
         public int SortOrder { get; set; }
 
+        /// <summary>
+        /// See the description of PUT /questions/{questionId}.
+        /// </summary>
+        [JsonPropertyName("answers")]
+        public ICollection<AnswerChange> Answers { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -3710,6 +3606,18 @@ public AppearanceFieldDefinitionKind Kind { get; set; }
             get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
             set { _additionalProperties = value; }
         }
+
+    }
+
+    /// <summary>
+    /// An answer sent together with its question. Without `id` it is a new answer.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AnswerChange : AnswerInput
+    {
+
+        [JsonPropertyName("id")]
+        public System.Guid? Id { get; set; }
 
     }
 

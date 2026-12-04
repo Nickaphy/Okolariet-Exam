@@ -32,14 +32,23 @@ namespace Application.UseCases.Questions
             if (cmd.AssetId is { } assetId && !await assetExists.AssetExistsAsync(assetId, ct))
                 return Result.Fail(new NotFoundError("Asset not found."));
 
+            if (!await assetExists.AllExistAsync(cmd.Answers, ct))
+                return Result.Fail(new NotFoundError("Asset not found."));
+
             // Optimistic concurrency: If-Match must carry the ETag from the client's last GET (see ETags).
-            // Missing = 428, changed meanwhile = 412.
+            // The tag covers the question and its answers. Missing = 428, changed meanwhile = 412.
             if (ETags.Check(ETags.For(question), cmd.IfMatch) is { } stale)
                 return Result.Fail(stale);
 
             question.Update(cmd.Text, cmd.AssetId, cmd.SortOrder);
+            if (cmd.Answers is not null)
+                question.ReplaceAnswers(cmd.Answers);
             await update.UpdateQuestionAsync(question, ct);
             return Result.Ok(question);
+        }
+        catch (ConcurrencyException)   // saved by someone else between our ETag check and our save
+        {
+            return Result.Fail(new PreconditionFailedError("It was changed by someone else. Reload and retry."));
         }
         catch (DomainException ex)
         {

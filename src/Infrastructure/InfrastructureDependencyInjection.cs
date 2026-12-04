@@ -90,7 +90,6 @@ namespace Infrastructure
             // Questions (answers are saved through their question)
             services.AddScoped<IAddQuestionAsync, AddQuestionAdapter>();
             services.AddScoped<IGetQuestionByIdAsync, GetQuestionByIdAdapter>();
-            services.AddScoped<IGetQuestionByAnswerIdAsync, GetQuestionByAnswerIdAdapter>();
             services.AddScoped<IListQuestionsByTemplateAsync, ListQuestionsByTemplateAdapter>();
             services.AddScoped<IUpdateQuestionAsync, UpdateQuestionAdapter>();
 

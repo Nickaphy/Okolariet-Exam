@@ -41,6 +41,10 @@ namespace Application.UseCases.Projects
                 await update.UpdateAsync(project, ct);
                 return Result.Ok(project);
             }
+            catch (ConcurrencyException)   // saved by someone else between our ETag check and our save
+            {
+                return Result.Fail(new PreconditionFailedError("It was changed by someone else. Reload and retry."));
+            }
             catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));

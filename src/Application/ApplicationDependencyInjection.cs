@@ -5,7 +5,6 @@ using Application.InBoundPort.AuthUseCases;
 using Application.InBoundPort.INicknameUseCases;
 using Application.InBoundPort.IProjectUseCases;
 using Application.InBoundPort.IStaffUseCases;
-using Application.InBoundPort.IAnswerUseCases;
 using Application.InBoundPort.IQuestionUseCases;
 using Application.InBoundPort.IAssetUseCases;
 using Application.InBoundPort.ITemplateUseCases;
@@ -17,7 +16,6 @@ using Application.UseCases.Auth;
 using Application.UseCases.Nickname;
 using Application.UseCases.Projects;
 using Application.UseCases.Staff;
-using Application.UseCases.Answers;
 using Application.UseCases.Questions;
 using Application.UseCases.Assets;
 using Application.UseCases.Templates;
@@ -89,11 +87,6 @@ namespace Application
             services.AddScoped<ICreateQuestionUseCase, CreateQuestionUseCase>();
             services.AddScoped<IUpdateQuestionUseCase, UpdateQuestionUseCase>();
             services.AddScoped<IDeleteQuestionUseCase, DeleteQuestionUseCase>();
-
-            // Answers
-            services.AddScoped<ICreateAnswerUseCase, CreateAnswerUseCase>();
-            services.AddScoped<IUpdateAnswerUseCase, UpdateAnswerUseCase>();
-            services.AddScoped<IDeleteAnswerUseCase, DeleteAnswerUseCase>();
 
             // Assets
             services.AddScoped<IListAssetsUseCase, ListAssetsUseCase>();

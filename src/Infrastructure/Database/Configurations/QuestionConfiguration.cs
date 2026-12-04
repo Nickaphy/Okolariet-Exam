@@ -9,6 +9,8 @@ namespace Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<Question> b)
         {
             b.ToTable("Questions");
+            // Concurrency token: the UPDATE/DELETE only matches if nobody changed the row since it was loaded.
+            b.Property<byte[]>("RowVersion").IsRowVersion();
             b.HasKey(q => q.Id);
             b.Property(q => q.Id).ValueGeneratedNever();
             b.Property(q => q.Text).HasMaxLength(500).IsRequired();

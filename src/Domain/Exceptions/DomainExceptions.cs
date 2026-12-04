@@ -8,4 +8,8 @@ namespace Domain.Exceptions
     public sealed class UserInvalidInputException(string message) : DomainException(message);
 
     public sealed class NotFoundException(string message) : DomainException(message);
+
+    // Someone else changed or deleted the data between our load and our save (optimistic concurrency).
+    // Thrown by the persistence layer, not by a domain rule; it lives here so every use case's first catch already handles it.
+    public sealed class ConcurrencyException(string message) : DomainException(message);
 }

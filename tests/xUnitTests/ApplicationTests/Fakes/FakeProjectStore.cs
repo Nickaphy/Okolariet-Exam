@@ -1,6 +1,7 @@
 using Application.Helpers;
 using Application.OutBoundPort.IProjectRepository;
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {
@@ -14,6 +15,7 @@ namespace xUnitTests.ApplicationTests.Fakes
         public HashSet<(Guid ModdedTemplateId, Guid ProjectId)> Screens { get; } = new();   // which screen belongs to which project
         public int UpdateCount { get; private set; }
         public bool FailOnSave { get; set; }   // simulates the database being unavailable
+        public bool ConflictOnSave { get; set; }   // simulates someone else saving first (ConcurrencyException)
 
         public Task AddAsync(Project project, CancellationToken ct)
         {
@@ -34,6 +36,7 @@ namespace xUnitTests.ApplicationTests.Fakes
         public Task UpdateAsync(Project project, CancellationToken ct)
         {
             ThrowIfFailing();
+            if (ConflictOnSave) throw new ConcurrencyException("Changed by someone else.");
             UpdateCount++;
             return Task.CompletedTask;
         }

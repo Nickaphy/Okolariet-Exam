@@ -31,7 +31,12 @@ namespace Application.UseCases.Questions
                 if (cmd.AssetId is { } assetId && !await assetExists.AssetExistsAsync(assetId, ct))
                     return Result.Fail(new NotFoundError("Asset not found."));
 
+                if (!await assetExists.AllExistAsync(cmd.Answers, ct))
+                    return Result.Fail(new NotFoundError("Asset not found."));
+
                 var question = Question.Create(cmd.ModdedTemplateId, cmd.Text, cmd.AssetId, cmd.SortOrder);
+                if (cmd.Answers is not null)
+                    question.ReplaceAnswers(cmd.Answers);
                 await add.AddQuestionAsync(question, ct);
                 return Result.Ok(question);
             }

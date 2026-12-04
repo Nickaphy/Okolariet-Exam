@@ -36,7 +36,7 @@ namespace Domain.Entities
         // Soft delete.
         public void Deactivate() => IsActive = false;
 
-        private static void Validate(string text)
+        internal static void Validate(string text)
         {   // Limit comes from the API contract (openapi.yaml).
             if (string.IsNullOrWhiteSpace(text) || text.Length > 200)
                 throw new ValidationException("Answer text must be 1-200 characters.");

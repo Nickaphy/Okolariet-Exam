@@ -2,7 +2,6 @@ using System.Net;
 using Web.Api;
 using Web.Api.Contracts;
 using Web.Exceptions;
-using Web.Ports.Answers;
 using Web.Ports.Items;
 using Web.Ports.ModdedTemplates;
 using Web.Ports.Projects;
@@ -28,8 +27,7 @@ namespace Web.Services.Editor
         IModdedTemplateGateway pages,
         IItemGateway items,
         IVersionGateway versions,
-        IQuestionGateway questions,
-        IAnswerGateway answers)
+        IQuestionGateway questions)
     {
         // Project
 
@@ -248,19 +246,20 @@ namespace Web.Services.Editor
 
             foreach (var question in (old.Questions ?? []).OrderBy(q => q.SortOrder).Take(rules.MaxQuestions))
             {
-                var copy = await questions.CreateQuestion(newPageId,
-                    new QuestionInput { Text = question.Text, AssetId = question.AssetId, SortOrder = question.SortOrder });
-
-                foreach (var answer in AnswersToKeep(question, rules.AnswersPerQuestion))
+                // The question and its answers are created in one call.
+                await questions.CreateQuestion(newPageId, new QuestionInput
                 {
-                    await answers.CreateAnswer(copy.Id, new AnswerInput
+                    Text = question.Text,
+                    AssetId = question.AssetId,
+                    SortOrder = question.SortOrder,
+                    Answers = AnswersToKeep(question, rules.AnswersPerQuestion).Select(a => new AnswerChange
                     {
-                        Text = answer.Text,
-                        AssetId = answer.AssetId,
-                        IsCorrect = answer.IsCorrect,
-                        SortOrder = answer.SortOrder
-                    });
-                }
+                        Text = a.Text,
+                        AssetId = a.AssetId,
+                        IsCorrect = a.IsCorrect,
+                        SortOrder = a.SortOrder
+                    }).ToList()
+                });
             }
         }
 

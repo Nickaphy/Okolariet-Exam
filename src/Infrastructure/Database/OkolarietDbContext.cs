@@ -1,4 +1,5 @@
 ﻿using Domain.Entities;
+using Domain.Exceptions;
 using Domain.Entities.AuthEntities;
 using Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -31,5 +32,21 @@ namespace Infrastructure.Database
 
         protected override void OnModelCreating(ModelBuilder modelBuilder) =>
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(OkolarietDbContext).Assembly);
+
+        // A row changed or deleted since we loaded it (see the RowVersion columns): translated here once,
+        // so the adapters and use cases never see an EF exception.
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            try { return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
+            catch (DbUpdateConcurrencyException) { throw new ConcurrencyException(ConcurrencyMessage); }
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            try { return base.SaveChanges(acceptAllChangesOnSuccess); }
+            catch (DbUpdateConcurrencyException) { throw new ConcurrencyException(ConcurrencyMessage); }
+        }
+
+        private const string ConcurrencyMessage = "It was changed or deleted by someone else. Reload and retry.";
     }
 }

@@ -174,6 +174,19 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
+        public async Task Update_when_saved_by_someone_else_first_is_PreconditionFailed()
+        {
+            var mt = TestData.MenuModdedTemplate(projectId);
+            moddedTemplates.ModdedTemplates.Add(mt);
+            moddedTemplates.ConflictOnSave = true;
+            var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
+
+            var result = await useCase.UpdateAsync(new UpdateModdedTemplateCommand(mt.Id, "Titel", null, 0, "*"), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+        }
+
+        [Fact]
         public async Task Update_unknown_is_NotFound()
         {
             var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);

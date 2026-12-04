@@ -35,6 +35,10 @@ namespace Application.UseCases.ModdedTemplates
                 await updateModdedTemplate.UpdateModdedTemplateAsync(moddedTemplate, ct);
                 return Result.Ok(moddedTemplate);
             }
+            catch (ConcurrencyException)   // saved by someone else between our ETag check and our save
+            {
+                return Result.Fail(new PreconditionFailedError("It was changed by someone else. Reload and retry."));
+            }
             catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));

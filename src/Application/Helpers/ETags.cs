@@ -21,9 +21,15 @@ namespace Application.Helpers
         public static string For(ModdedTemplate page) =>
             Hash($"{page.Title}\n{AppearanceText(page.Appearance)}\n{page.SortOrder}\n{page.IdleSeconds}");
 
-        // The answers are saved separately and aren't part of it.
-        public static string For(Question question) =>
-            Hash($"{question.Text}\n{question.AssetId}\n{question.SortOrder}");
+        // The active answers are saved together with the question, so they are part of the tag.
+        public static string For(Question question)
+        {
+            var answers = question.Answers
+                .Where(a => a.IsActive)
+                .OrderBy(a => a.SortOrder).ThenBy(a => a.Id)
+                .Select(a => $"{a.Id}:{a.Text}:{a.AssetId}:{a.IsCorrect}:{a.SortOrder}");
+            return Hash($"{question.Text}\n{question.AssetId}\n{question.SortOrder}\n{string.Join("|", answers)}");
+        }
 
         // null = the save may go ahead. No If-Match: 428, old tag: 412. "*" always matches.
         public static IError? Check(string currentETag, string? ifMatch)
