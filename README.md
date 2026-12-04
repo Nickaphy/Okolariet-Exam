@@ -2,24 +2,27 @@
 
 ## Starting the project
 1. Start Docker Desktop (it can stay running in the background).
-2. Copy `.env.example` to `.env` and fill it in (JWT secret, SQL password, the connection string and the first admin).
-   `MSSQL_SA_PASSWORD` and the password in `ConnectionStrings__Okolariet` must be the same.
-3. In Visual Studio, set **both Web and Host** as startup projects (Solution -> Configure Startup Projects -> Multiple startup projects)
-   and press F5.
-   - The Web is the UI (WASM) on http://localhost:5132.
-   - The Host is the server: it builds the API, Application and Infrastructure together, and listens on http://localhost:5101.
-   - Building the Host in Debug starts the SQL Server container by itself (`docker compose up -d --wait sql`, see `Host/Host.csproj`).
-     You do not start it by hand. If Docker is not running you get a build warning and the Host cannot reach the database.
-     Skip the step with `-p:SkipSqlStart=true`.
+2. Copy `.env.example` to `.env` and fill it in (JWT secret, SQL password and the first admin).
+   Docker Compose reads the file. The connection string for the container is built from `MSSQL_SA_PASSWORD`.
+3. In the repository folder, start the database and the server:
+   ```
+   docker compose up --build -d
+   ```
+   This runs two containers: `sql` (SQL Server, also on localhost:14330 for database tools) and `api`
+   (the Host: Api, Application and Infrastructure with all the dependency injection, on http://localhost:5101).
+4. In Visual Studio, set **Web** as the startup project and press F5. The Web is the UI (WASM) on http://localhost:5132.
 
-The database is created on the first start. SQL Server only reads its password the first time a volume is created:
-if you change `MSSQL_SA_PASSWORD` or the database layout later, reset it with `docker compose down -v` (this deletes the local data).
-Use `docker compose stop` to stop the database without deleting it.
+The containers keep running until you stop them, also across restarts of Docker Desktop. Day to day:
+- After a change in the backend, run `docker compose up --build -d` again. The container holds a copy of the code.
+- `docker compose stop` stops the containers and keeps the data. `docker compose logs api` shows the server's log.
+- The database is created on the first start. SQL Server only reads its password the first time a volume is created:
+  if you change `MSSQL_SA_PASSWORD`, or the database layout changes, reset it with `docker compose down -v`
+  (this deletes the local data and the uploaded files).
 
-### Running the server in Docker instead
-`docker compose --profile docker up --build -d` runs the same Host as a container, on the same address (http://localhost:5101),
-so the Web needs no change. Only one of the two can run at a time. Rebuild with `--build` after every backend change:
-the container holds a copy of the code, and uploaded files live in the container's own `uploads` volume.
+### Debugging the backend in Visual Studio
+Run `docker compose stop api`, then start the **Host** project from Visual Studio (profile `http`). It listens on the same
+address (http://localhost:5101), so the Web needs no change. It needs the `sql` container and a `.env` that also has
+`ConnectionStrings__Okolariet` (see `.env.example`). Start `api` again with `docker compose up -d` when you are done.
 
 ## Update refitter file after openapi.yaml changes (Run PRISM See step 3, 4 and 5)
 Note that to run a fresh refitter so that the files are updated after new changes are made to the openapi.yaml file, do the following:

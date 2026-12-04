@@ -3,12 +3,9 @@
 # The compose file defines how to run the containers TOGETHER, it defines ports,
 # configuration, network and storage.
 #
-# Daily development: run Web and Host from Visual Studio. Building the Host starts the "sql" service below
-# by itself (see Host/Host.csproj), and the Host listens on http://localhost:5101.
-# "api" below is the same Host, packaged as a container. It is not started by default:
-#   docker compose --profile docker up --build -d
-# It uses the same address (5101) as the Host from Visual Studio, so the Web needs no change, but only one
-# of them can run at a time. Rebuild (--build) after every change to the backend: the container holds a copy.
+# Start everything the backend needs with:  docker compose up --build -d
+# "api" is the Host (Host/Host.csproj) packaged as a container, so all the dependency injection is in it.
+# The container holds a copy of the code: run the command with --build again after every backend change.
 services:
   # Run a service called "sql" using Microsoft's SQL Server 2022 image.
   sql:
@@ -47,14 +44,12 @@ services:
       start_period: 30s # Wait 30 seconds before starting
 
   api:
-    # Only started with --profile docker (see the top of this file).
-    profiles: ["docker"]
     # Build the API image from the Dockerfile at the repository root.
     build:
       context: . # making the repo root available to the build
       dockerfile: Dockerfile # "The build recipe" our Dockerfile
     ports: # Port forwarding
-      - "127.0.0.1:5101:8080" # Browser -> localhost:5101 -> container port 8080 (the same address as the Host from Visual Studio).
+      - "127.0.0.1:5101:8080" # Browser -> localhost:5101 -> container port 8080 (the Web's BaseUrl points here).
     environment:
       ASPNETCORE_ENVIRONMENT: Development # Runs ASP.NET Core in Development mode
       ASPNETCORE_HTTP_PORTS: "8080" # Makes the API listen on port 8080

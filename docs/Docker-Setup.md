@@ -18,17 +18,16 @@ Aspire is for our ease of development and not for actual exam stuff, we can tho 
 we used it in development and monitoring.
 
 ## Build and start
-Daily development starts only the database: building the Host in Visual Studio runs `docker compose up -d --wait sql` for you
-(see the README). To run the API in Docker as well, use its profile:
 ```
-docker compose --profile docker up --build -d
+docker compose up --build -d
 ```
+This starts the database and the API (the Host). Run it with `--build` again after every backend change.
 
 The API currently has missing outbound adapters which leads to it failing to start.
 This I assume will fix itself as the infrastructure is being set up.
 
 ## Portmapping and networking
-API http://localhost:5101 -> Listens on port `8080` (only with `--profile docker`; the same address as the Host from Visual Studio)
+API http://localhost:5101 -> Listens on port `8080`
 SQL Server localhost:14330 -> Listens on port `1433`
 Prism, optional http://localhost:4010 -> Listens on port `4010`
 
