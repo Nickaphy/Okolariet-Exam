@@ -1,6 +1,6 @@
 using FluentResults;
 
 namespace Application.ErrorMessages
-{ // 412 Precondition Failed. The If-Match ETag no longer matches: someone else changed the resource meanwhile.
+{ // 412: the If-Match ETag no longer matches.
     public class PreconditionFailedError(string message) : Error(message);
 }

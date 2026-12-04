@@ -1,7 +1,7 @@
 @namespace Web.Templates.Slots
 @inherits SlotBase
 
-@* A button slot: its text, and the page it leads to (TargetId). Tapping does nothing in previews. *@
+@* A button slot: its text and the page it leads to (TargetId). Tapping does nothing in previews. *@
 
 @if (Content is { Text: { Length: > 0 } text } slot)
 {
@@ -17,7 +17,6 @@ else if (Scope.Placeholders)
 }
 
 @code {
-    // Tells the kiosk (through TemplateHost's OnNavigate) to show the target page.
     private async Task TapAsync(SlotContent slot)
     {
         if (!Scope.Preview && slot.TargetId is Guid target)

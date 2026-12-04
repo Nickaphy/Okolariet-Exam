@@ -15,8 +15,6 @@ namespace Application.UseCases.Questions
 {
     public class GetQuestionUseCase(IGetQuestionByIdAsync getQuestion, ILogger<GetQuestionUseCase>? logger = null) : IGetQuestionUseCase
     {
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<GetQuestionUseCase>.Instance;
 
         public async Task<Result<Question>> GetAsync(Guid id, CancellationToken ct)
@@ -29,11 +27,11 @@ namespace Application.UseCases.Questions
 
                 return Result.Ok(question);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetQuestionUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

@@ -1,6 +1,6 @@
-using Domain.Entities;       // Project
-using Domain.ValueObjects;   // Appearance
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

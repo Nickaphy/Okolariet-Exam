@@ -1,8 +1,8 @@
-using Application.Commands.AnswerCommands;             // DeleteAnswerCommand
-using Application.ErrorMessages;                       // NotFoundError
-using Application.OutBoundPort.IQuestionRepository;    // IGetQuestionByAnswerIdAsync, IUpdateQuestionAsync
-using Application.UseCases.Answers;                    // DeleteAnswerUseCase
-using Domain.Entities;                                 // Question, Answer
+using Application.Commands.AnswerCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IQuestionRepository;
+using Application.UseCases.Answers;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Answers

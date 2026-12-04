@@ -10,8 +10,8 @@ using Api.Requests.SessionRequests;
 namespace Api.Controllers
 {
     [ApiController] 
-    [AllowAnonymous]  // Allows users to access the session endpoint without authentication.
-    [Route("api/v1/sessions")] // Route for session-related actions.
+    [AllowAnonymous]
+    [Route("api/v1/sessions")]
     public class SessionController (IPostSessionAsync postSessionUsecase, IGetSessionUseCase getSessionUseCase) : ControllerBase
     {
         [HttpPost]
@@ -19,8 +19,8 @@ namespace Api.Controllers
             [FromBody] SessionRequest request,
             CancellationToken ct)
         {
-            var command = new CreateSessionCommand(request.ProjectId); // Creates the application layer command record  
-            var result = await postSessionUsecase.PostSessionAsync(command, ct); // Calls the inbound port for the application
+            var command = new CreateSessionCommand(request.ProjectId);
+            var result = await postSessionUsecase.PostSessionAsync(command, ct);
 
             if (result.IsFailed)
                 return this.ToProblem(result);
@@ -31,20 +31,16 @@ namespace Api.Controllers
             return Created($"/api/v1/sessions/{response.Id}", response); 
         }
 
-    // GET /api/v1/sessions/{sessionId}
     [HttpGet("{sessionId:guid}")]
     public async Task<ActionResult<SessionSummaryResponse>> Get(
         Guid sessionId,
         CancellationToken ct)
     {
-        // The session ID comes from the URL.
         var result = await getSessionUseCase.GetAsync(sessionId, ct);
 
-        // A missing session becomes HTTP 404.
         if (result.IsFailed)
             return this.ToProblem(result);
 
-        // Copy the Application summary into the API response.
         var summary = result.Value;
         var response = new SessionSummaryResponse(
             summary.Id,

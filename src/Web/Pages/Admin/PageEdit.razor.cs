@@ -13,25 +13,19 @@ namespace Web.Pages.Admin
         [Parameter] public Guid ProjectId { get; set; }
         [Parameter] public Guid PageId { get; set; }
 
-        // Everything shown (see PageEditModel). null until loaded.
         private PageEditModel? model;
         private string? loadError;
         private Notice? notice;
 
-        // True while a field is being saved. Locks the fields, so two saves never run at once.
+        // True while saving: locks the fields so two saves never run at once.
         private bool busy;
 
-        // Quiz: is the "new question" form open, which question is about to be deleted,
-        // and which question the preview shows (0-based).
         private bool adding;
         private Question? deleting;
         private int previewQuestion;
 
         private (Guid Project, Guid Page)? loadedFor;
 
-        // ---- worked out from the model ----
-
-        // The page as the template components draw it, at the quiz step chosen above the preview.
         private PageContent PreviewPage => PageContent.From(model!.Page) with { PreviewQuestion = previewQuestion };
 
         private string TemplateIcon => model?.Template?.Category switch
@@ -58,8 +52,6 @@ namespace Web.Pages.Admin
             _ => null
         };
 
-        // ---- loading ----
-
         protected override async Task OnParametersSetAsync()
         {
             // Only start over when the address points at another page (Blazor may call this again for the same one).
@@ -82,13 +74,12 @@ namespace Web.Pages.Admin
             loadError = result.Error;
         }
 
-        // After a change only the page itself is fetched again (the project, templates and files stay the same).
         private async Task ReloadPageAsync()
         {
             var (page, error) = await Editing.ReloadPageAsync(PageId);
             if (page is not null && model is not null)
             {
-                model = model with { Loaded = page };   // the reloaded page, with fresh ETags
+                model = model with { Loaded = page };
 
                 // Keep the preview on an existing step (a question may have been deleted).
                 if (previewQuestion >= model.Questions.Count) previewQuestion = Math.Max(0, model.Questions.Count - 1);
@@ -99,8 +90,8 @@ namespace Web.Pages.Admin
             }
         }
 
-        // The pattern every save follows: lock the page, save, show the error (or the success text), reload.
-        // Reloading also on failure puts the saved value back into a field the user had changed.
+        // Every save: lock the page, save, show the error or success text, reload.
+        // Reloading also on failure puts the saved value back into a field the user changed.
         private async Task SaveAsync(Func<Task<string?>> save, string? successText = null)
         {
             busy = true;
@@ -114,8 +105,6 @@ namespace Web.Pages.Admin
             busy = false;
         }
 
-        // ---- the fields ----
-
         private Task RenameAsync(string title)
         {
             title = title.Trim();
@@ -123,7 +112,7 @@ namespace Web.Pages.Admin
             if (title.Length == 0)
             {
                 notice = Notice.Error("Siden skal have et navn.");
-                return ReloadPageAsync();   // puts the old name back in the field
+                return ReloadPageAsync();
             }
             return SaveAsync(() => Editing.RenameAsync(model, title));
         }
@@ -135,17 +124,17 @@ namespace Web.Pages.Admin
             if (!valid)
             {
                 notice = Notice.Error($"Skriv 0 (aldrig) eller et antal sekunder mellem {PageEditor.MinIdleSeconds} og {PageEditor.MaxIdleSeconds}.");
-                return ReloadPageAsync();   // puts the saved value back into the field
+                return ReloadPageAsync();
             }
 
             return seconds == model!.Page.IdleSeconds
-                ? Task.CompletedTask   // nothing changed
+                ? Task.CompletedTask
                 : SaveAsync(() => Editing.SetIdleSecondsAsync(model, seconds));
         }
 
         private Task SaveTextAsync(SlotDefinition slot, string text) =>
             text.Trim() == TextOf(slot)
-                ? Task.CompletedTask   // nothing changed
+                ? Task.CompletedTask
                 : SaveAsync(() => Editing.SaveTextAsync(model!.Page, slot.Key, text));
 
         private Task SaveFileAsync(SlotDefinition slot, Guid? assetId) =>
@@ -153,8 +142,7 @@ namespace Web.Pages.Admin
                 ? Task.CompletedTask
                 : SaveAsync(() => Editing.SaveFileAsync(model.Page, slot.Key, assetId));
 
-        // From a file field: upload a new file. On success it is added to the list of files right away,
-        // so every field on the page can choose it (the field then saves its choice and the page reloads).
+        // Uploads a new file from a file field; it is added to the file list right away so every field can choose it.
         private async Task<(Asset? Asset, string? Error)> UploadAsync(IBrowserFile file, AssetKind kind)
         {
             var (asset, error) = await Editing.UploadAsync(file, kind);
@@ -165,11 +153,8 @@ namespace Web.Pages.Admin
             return (asset, error);
         }
 
-        // ---- quiz questions ----
-
-        // Handed to a QuestionCard as Save. When the save fails (e.g. 412: someone else changed the question),
-        // the page is fetched again, so the next try is made with the question's current ETag.
-        // The card keeps the user's unsaved text, so nothing typed is lost.
+        // When the save fails (e.g. 412: someone else changed the question), the page is reloaded so the next try uses the current ETag.
+        // The card keeps the user's unsaved text.
         private async Task<string?> SaveQuestionAsync(Question question, QuestionDraft draft)
         {
             var error = await Editing.SaveQuestionAsync(model!, question, draft);
@@ -193,7 +178,7 @@ namespace Web.Pages.Admin
             adding = false;
             notice = Notice.Success("Spørgsmålet er oprettet.");
             await ReloadPageAsync();
-            previewQuestion = Math.Max(0, model!.Questions.Count - 1);   // show the new question
+            previewQuestion = Math.Max(0, model!.Questions.Count - 1);
         }
 
         private async Task MoveQuestionAsync(int index, int direction)

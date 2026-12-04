@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Helpers
 {
-    // Helper method that translates a FluentResults exception into a readable StatusCode. Helpful for logging and user feedback.
+    // Translates a FluentResults error into an HTTP status.
     public static class HTTPResultMapperHelper
     {
         public static ActionResult ToProblem(this ControllerBase controller, IResultBase result)
@@ -24,11 +24,11 @@ namespace Api.Helpers
                 _ => (StatusCodes.Status500InternalServerError, "Internal Server Error")
             };
 
-            // 429: tell the client how long to wait (the login page shows "Prøv igen om 15 minutter").
+            // 429: tell the client how long to wait.
             if (error is TooManyRequestsError tooMany)
                 controller.Response.Headers.RetryAfter = tooMany.RetryAfterSeconds.ToString();
 
-            // never leak internal error text for unexpected failures
+            // never leak internal error text
             var detail = status == 500 ? "An unexpected error occurred." : error?.Message;
             return controller.Problem(detail: detail, statusCode: status, title: title);
         }

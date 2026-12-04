@@ -2,7 +2,7 @@
 
 namespace Api.Requests.NicknameRequests
 {
-    // Requires the length to be a max of 20 and minimum of 2. The RegularExpression allows Danish characters. A-Z (Allows uppercase letters), a-z (Allows lowercase letters), ÆØÅæøå (Allows Danish characters).
+    // Min 2, max 20 characters; allows A-Z, a-z and the Danish letters ÆØÅæøå.
     public record NicknameWordRequest(
         [Required, StringLength(20, MinimumLength = 2),
      RegularExpression("^[A-Za-zÆØÅæøå]+$")] string Text);

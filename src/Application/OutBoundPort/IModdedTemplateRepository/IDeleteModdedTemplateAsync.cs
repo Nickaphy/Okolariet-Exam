@@ -1,4 +1,4 @@
-using Domain.Entities;   // ModdedTemplate
+using Domain.Entities;
 
 namespace Application.OutBoundPort.IModdedTemplateRepository
 {

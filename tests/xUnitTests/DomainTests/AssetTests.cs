@@ -1,6 +1,6 @@
-using Domain.Entities;   // Asset
-using Domain.Enums;      // AssetKind, SlotKind
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

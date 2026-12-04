@@ -1,7 +1,7 @@
-using Domain.Entities;       // Template
-using Domain.Enums;          // TemplateCategory, SlotKind
-using Domain.ValueObjects;   // SlotDefinition, QuestionRules
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

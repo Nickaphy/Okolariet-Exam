@@ -1,5 +1,5 @@
-using Domain.Enums;          // AppearanceFieldKind
-using Domain.ValueObjects;   // AppearanceFieldDefinition
+using Domain.Enums;
+using Domain.ValueObjects;
 
 namespace Api.Responses.TemplateResponses
 {

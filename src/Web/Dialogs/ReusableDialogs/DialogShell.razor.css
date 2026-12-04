@@ -9,8 +9,7 @@
     backdrop-filter: blur(2px);
 }
 
-/* The dialog is a column: head on top, buttons at the bottom, and only the body in between scrolls.
-   So "Tilføj side" and "Annuller" are always visible, also in the tall template picker. */
+/* A column: head on top, buttons at the bottom, only the body scrolls, so the buttons are always visible. */
 .dialog {
     display: flex;
     flex-direction: column;
@@ -32,7 +31,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    /* Room for focus outlines and selected-card shadows, which would otherwise be clipped at the edges. */
+    /* Room for focus outlines and selected-card shadows, which would be clipped otherwise. */
     margin: -6px;
     padding: 6px;
 }

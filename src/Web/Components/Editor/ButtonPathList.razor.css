@@ -1,5 +1,4 @@
-/* Moved here from ProjectEdit.razor.css when the button list became its own component. */
-/* ---- buttons and their paths */
+/* Buttons and their paths */
 .buttons {
     list-style: none;
     margin: 0;
@@ -68,9 +67,8 @@
     list-style: none;
 }
 
-/* One row: number, title, action buttons. Flex with wrapping instead of a fixed grid: the title asks for at least
-   14rem, so when the buttons don't fit beside it they drop to a line of their own instead of squeezing the title
-   down to one letter per line. This depends on the width of the card, not the screen, so it holds at every size. */
+/* One row: number, title, actions. Flex with wrapping: the title asks for at least 14rem, so when the buttons don't fit */
+/* they drop to their own line instead of squeezing the title. Depends on the card's width, not the screen. */
 .step {
     display: flex;
     flex-wrap: wrap;

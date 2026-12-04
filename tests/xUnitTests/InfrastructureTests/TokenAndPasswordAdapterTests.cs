@@ -1,12 +1,12 @@
-using System.IdentityModel.Tokens.Jwt;          // JwtSecurityTokenHandler
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
-using Application.Auth;                        // JwtSettings
-using Domain.Entities;                         // StaffMember
-using Domain.Enums;                            // StaffRole
-using Infrastructure.Adapters.Auth;            // GenerateRefreshTokenAdapter, HashTokenAdapter
-using Infrastructure.Security;                 // JwtTokenGenerator, AspNetPasswordHasher
-using Microsoft.Extensions.Options;            // Options.Create
-using Microsoft.IdentityModel.Tokens;          // TokenValidationParameters, SymmetricSecurityKey
+using Application.Auth;
+using Domain.Entities;
+using Domain.Enums;
+using Infrastructure.Adapters.Auth;
+using Infrastructure.Security;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace xUnitTests.InfrastructureTests
 {

@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Auth
 {
-    public sealed class RefreshTokensUseCase : IRefreshTokensUseCase // Refresh tokens are used so that a user doesn't have to log in every 15 minutes, instead it detects activity and refresh' the token
+    public sealed class RefreshTokensUseCase : IRefreshTokensUseCase // Refresh tokens keep staff logged in beyond the 15-minute access token while they are active.
     {
         private readonly IGetRefreshTokenByHashAsync getRefreshTokenByHash;
         private readonly IUpdateRefreshTokenAsync updateRefreshToken;
@@ -25,8 +25,6 @@ namespace Application.UseCases.Auth
         private readonly IHashToken hashToken;
         private readonly ITokenIssuer tokenIssuer;
         private readonly TimeProvider time;
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log;
 
         public RefreshTokensUseCase(
@@ -57,7 +55,7 @@ namespace Application.UseCases.Auth
                 var now = time.GetUtcNow();
                 var unauthorized = Result.Fail(new UnauthorizedError("Ugyldig session."));
 
-                var stored = await getRefreshTokenByHash.GetRefreshTokenByHashAsync(hashToken.HashToken(command.RefreshToken), ct); // Find the hashed token
+                var stored = await getRefreshTokenByHash.GetRefreshTokenByHashAsync(hashToken.HashToken(command.RefreshToken), ct);
                 if (stored is null) return unauthorized;
 
                 var login = await getLoginById.GetLoginByIdAsync(stored.LoginId, ct);
@@ -79,11 +77,11 @@ namespace Application.UseCases.Auth
 
                 return await tokenIssuer.IssueAsync(staff, login, ct);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(RefreshTokensUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

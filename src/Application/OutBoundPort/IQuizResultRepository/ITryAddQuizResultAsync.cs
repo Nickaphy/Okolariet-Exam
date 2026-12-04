@@ -6,7 +6,7 @@ namespace Application.OutBoundPort.IQuizResultRepository
 {
     public interface ITryAddQuizResultAsync
     {
-        // Returns false if this session already answered this question
+        // Returns false if this session already answered this question.
         Task<bool> TryAddAsync(
             QuizResult quizResult,
             CancellationToken ct

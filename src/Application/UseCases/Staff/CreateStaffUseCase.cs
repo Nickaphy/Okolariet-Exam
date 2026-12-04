@@ -19,9 +19,7 @@ namespace Application.UseCases.Staff
         private readonly IEmailExistsAsync emailExists;
         private readonly IHash hasher;
         private readonly IPasswordValidatorService _passwordValidator;
-        private readonly TimeProvider time; // Use TimeProvider to give a consistent time source for testing and production.
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
+        private readonly TimeProvider time;
         private readonly ILogger log;
 
         public CreateStaffUseCase(IAddAsync add, IEmailExistsAsync emailExists, IHash hasher, TimeProvider time, ILogger<CreateStaffUseCase>? logger = null)
@@ -44,7 +42,7 @@ namespace Application.UseCases.Staff
                     return Result.Fail(new BusinessRuleError(string.Join(" ", passwordCheck.Errors)));
 
                 if (await emailExists.EmailExistsAsync(email, null, ct))
-                    return Result.Fail(new ConflictError("The e-mail is already in use."));   // 409
+                    return Result.Fail(new ConflictError("The e-mail is already in use."));
 
                 var member = new StaffMember
                 {
@@ -57,11 +55,11 @@ namespace Application.UseCases.Staff
                 await add.AddAsync(member, ct);
                 return Result.Ok(member);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(CreateStaffUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

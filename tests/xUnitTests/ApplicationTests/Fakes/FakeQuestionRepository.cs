@@ -1,5 +1,5 @@
-using Application.OutBoundPort.IQuestionRepository;   // the question ports
-using Domain.Entities;                                // Question
+using Application.OutBoundPort.IQuestionRepository;
+using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

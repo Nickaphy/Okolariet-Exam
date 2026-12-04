@@ -1,5 +1,5 @@
-using Domain.ValueObjects;   // Appearance
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

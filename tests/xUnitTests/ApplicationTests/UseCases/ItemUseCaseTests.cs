@@ -1,9 +1,9 @@
-using Application.Commands.ModdedTemplateCommands;   // SetItemCommand, ClearItemCommand
-using Application.ErrorMessages;                     // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.UseCases.ModdedTemplates;          // SetItemUseCase, ClearItemUseCase
-using Domain.Entities;                               // ModdedTemplate
-using Domain.Enums;                                  // AssetKind
-using xUnitTests.ApplicationTests.Fakes;             // fakes
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
+using Domain.Enums;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

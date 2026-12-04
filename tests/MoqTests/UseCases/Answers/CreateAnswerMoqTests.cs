@@ -1,9 +1,9 @@
-using Application.Commands.AnswerCommands;             // CreateAnswerCommand
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError
-using Application.OutBoundPort.IAssetRepository;       // IAssetExistsAsync
-using Application.OutBoundPort.IQuestionRepository;    // IGetQuestionByIdAsync, IUpdateQuestionAsync
-using Application.UseCases.Answers;                    // CreateAnswerUseCase
-using Domain.Entities;                                 // Question
+using Application.Commands.AnswerCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.IQuestionRepository;
+using Application.UseCases.Answers;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Answers

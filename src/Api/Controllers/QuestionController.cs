@@ -41,21 +41,21 @@ public class QuestionsController(
         var result = await getQuestionUseCase.GetAsync(questionId, ct);
         if (result.IsFailed) return this.ToProblem(result);
 
-        // The ETag must come back in If-Match when the question is saved (optimistic concurrency, see ETags).
+        // The ETag must come back in If-Match when the question is saved (see ETags).
         Response.Headers.ETag = ETags.For(result.Value);
         return Ok(QuestionResponse.From(result.Value));
     }
 
     [HttpPut("questions/{questionId:guid}")]
     public async Task<ActionResult<QuestionResponse>> Update(Guid questionId, [FromBody] QuestionRequest request,
-    // Optional here, so a missing header gives 428 (the contract) instead of 400.
+    // Optional so a missing header gives 428 (the contract), not 400.
     [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken ct)
     {
         var result = await updateQuestionUseCase.UpdateAsync(
             new UpdateQuestionCommand(questionId, request.Text, request.AssetId, request.SortOrder, ifMatch), ct);
         if (result.IsFailed) return this.ToProblem(result);
 
-        Response.Headers.ETag = ETags.For(result.Value);   // the new tag, so the client can save again
+        Response.Headers.ETag = ETags.For(result.Value);
         return Ok(QuestionResponse.From(result.Value));
     }
 

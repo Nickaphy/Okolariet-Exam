@@ -1,7 +1,7 @@
 @namespace Web.Templates.Slots
 
-@* Shows a text where every * is a line break: "Ressource-*center" is drawn as two lines, "Ressource-" and "center".
-   Staff use it to decide where a long word is split. The * itself is never shown. *@
+@* Shows a text where every * is a line break: "Ressource-*center" becomes "Ressource-" and "center". *@
+@* Staff decide where a long word splits; the * is never shown. *@
 
 @for (var i = 0; i < Lines.Length; i++)
 {

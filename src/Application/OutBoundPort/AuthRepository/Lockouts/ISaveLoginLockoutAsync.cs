@@ -2,7 +2,7 @@
 
 namespace Application.OutBoundPort.AuthRepository.Lockouts
 {
-    public interface ISaveLoginLockoutAsync      // insert or update
+    public interface ISaveLoginLockoutAsync
     {
         Task SaveLoginLockoutAsync(LoginLockout lockout, CancellationToken ct = default);
     }

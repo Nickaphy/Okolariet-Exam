@@ -12,8 +12,6 @@ namespace Application.UseCases.Projects
 {
     public class GetProjectUseCase(IGetProjectByIdAsync getById, ILogger<GetProjectUseCase>? logger = null) : IGetProjectUseCase
     {
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<GetProjectUseCase>.Instance;
 
         public async Task<Result<Project>> GetAsync(Guid id, CancellationToken ct)
@@ -25,11 +23,11 @@ namespace Application.UseCases.Projects
                     ? Result.Fail<Project>(new NotFoundError("Project not found."))
                     : Result.Ok(project);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetProjectUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

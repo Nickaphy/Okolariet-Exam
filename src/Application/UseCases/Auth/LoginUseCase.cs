@@ -30,8 +30,6 @@ namespace Application.UseCases.Auth
         private readonly ITokenIssuer tokenIssuer;
         private readonly TimeProvider time;
         private readonly IOptions<JwtSettings> settings;
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log;
 
         public LoginUseCase(IGetByEmailAsync getStaffByEmail,
@@ -63,19 +61,19 @@ namespace Application.UseCases.Auth
         {
             try
             {
-                var email = EmailNormalizer.Normalize(command.Email); //Normalize email to prevent wierd uppercase
+                var email = EmailNormalizer.Normalize(command.Email);
                 var now = time.GetUtcNow();
 
-                var lockout = await getLoginLockout.GetLoginLockoutAsync(email, ct) ?? new LoginLockout { Email = email }; // Validates whether user has tried to many times, and is thus locked out.
+                var lockout = await getLoginLockout.GetLoginLockoutAsync(email, ct) ?? new LoginLockout { Email = email };
                 if (lockout.LockedUntil > now)
                     return Result.Fail(new TooManyRequestsError("For mange log-in forsøg, prøv igen om 15 minutter", 15*60));
 
-                var staff = await getStaffByEmail.GetByEmailAsync(email, ct); //Get staff by email, emails are always unique
+                var staff = await getStaffByEmail.GetByEmailAsync(email, ct);
                 var valid = staff is null
-                    ? verifyDummy.VerifyDummy(command.Password) //Verify validity
+                    ? verifyDummy.VerifyDummy(command.Password)
                     : verify.Verify(staff.PasswordHash, command.Password);
 
-                if (!valid) // Counts the amount of failed attempts, if it's 5, they get locked out
+                if (!valid) // 5 failed attempts lock the e-mail.
                 {
                     lockout.FailedAttempts++;
                     if (lockout.FailedAttempts >= MaxFailedAttempts)
@@ -87,14 +85,14 @@ namespace Application.UseCases.Auth
                     return Result.Fail(new UnauthorizedError("Forkert e-mail eller adgangskode."));
                 }
 
-                if (lockout.FailedAttempts > 0 || lockout.LockedUntil is not null) // saves the amount
+                if (lockout.FailedAttempts > 0 || lockout.LockedUntil is not null)
                 {
                     lockout.FailedAttempts = 0;
                     lockout.LockedUntil = null;
                     await saveLoginLockout.SaveLoginLockoutAsync(lockout, ct);
                 }
 
-                var login = new StaffLogin //Actually creates the login token
+                var login = new StaffLogin
                 {
                     StaffId = staff!.Id,
                     CreatedAt = now,
@@ -104,11 +102,11 @@ namespace Application.UseCases.Auth
 
                 return await tokenIssuer.IssueAsync(staff, login, ct);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(LoginUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

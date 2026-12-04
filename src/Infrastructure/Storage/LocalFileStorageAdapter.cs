@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Storage
 {
-    // Stores uploaded files on disk in FileStorageSettings.FullRootPath. One class behind all three ports.
+    // One class behind all three file ports.
     public sealed class LocalFileStorageAdapter(IOptions<FileStorageSettings> options)
         : ISaveFileAsync, IOpenFileAsync, IDeleteFileAsync
     {
@@ -11,7 +11,7 @@ namespace Infrastructure.Storage
 
         public async Task<string> SaveFileAsync(Stream content, string contentType, CancellationToken ct)
         {
-            // We pick the name ourselves, never the uploaded file's name.
+            // We pick the name, never the uploaded file's name.
             var storedName = $"{Guid.NewGuid():N}{ExtensionFor(contentType)}";
             await using var file = File.Create(PathFor(storedName));
             await content.CopyToAsync(file, ct);
@@ -28,8 +28,7 @@ namespace Infrastructure.Storage
             return Task.FromResult<Stream?>(stream);
         }
 
-        // A file that is already gone (e.g. deleted by hand in the uploads folder) is fine: that is the result we want.
-        // The check matters: File.Delete throws if the folder itself has been deleted.
+        // A file that is already gone is fine. The check matters: File.Delete throws if the folder is missing.
         public Task DeleteFileAsync(string storedName, CancellationToken ct)
         {
             var path = PathFor(storedName);
@@ -38,7 +37,7 @@ namespace Infrastructure.Storage
             return Task.CompletedTask;
         }
 
-        // Path.GetFileName strips any folder part, so "../x" can never reach outside the root.
+        // Path.GetFileName strips any folder part, so "../x" can't escape the root.
         private string PathFor(string storedName) => Path.Combine(root, Path.GetFileName(storedName));
 
         private static string ExtensionFor(string contentType) => contentType switch

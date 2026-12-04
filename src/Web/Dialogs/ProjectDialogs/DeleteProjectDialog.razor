@@ -1,6 +1,6 @@
 @inject IProjectGateway ProjectGateway
 
-@* Deleting a project removes everything under it and cannot be undone (see DELETE /projects/{id}), so the staff member has to type the project's name for safety, before the delete button unlocks. *@
+@* Deleting a project removes everything under it and can't be undone, so the name must be typed before the button unlocks. *@
 
 <ConfirmDialog Title="@($"Slet «{Project.Name}»?")"
                Tone="DialogTone.Danger"

@@ -1,6 +1,6 @@
 ﻿
-@* "Are you sure?" dialog. The content is whatever you put between the tags. Run does the actual work and returns null on success or a Danish error message,
-   which the dialog shows in place. Set RequireTyped to make the user type a word (e.g. the project name) before the button unlocks. *@
+@* Are-you-sure dialog; the content is what goes between the tags. Run does the work and returns null or a Danish error shown in place. *@
+@* RequireTyped makes the user type a word (e.g. the project name) before the button unlocks. *@
 
 <DialogShell Title="@Title" Tone="Tone" Busy="busy" OnClose="CancelAsync">
     <ChildContent>

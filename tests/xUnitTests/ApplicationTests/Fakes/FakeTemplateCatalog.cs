@@ -1,5 +1,5 @@
-using Application.OutBoundPort.ITemplateRepository;   // IGetTemplateByTypeAsync, IListTemplatesAsync
-using Domain.Entities;                                // Template
+using Application.OutBoundPort.ITemplateRepository;
+using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

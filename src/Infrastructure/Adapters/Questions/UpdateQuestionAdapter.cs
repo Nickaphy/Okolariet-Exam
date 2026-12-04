@@ -6,8 +6,7 @@ namespace Infrastructure.Adapters.Questions
 {
     public sealed class UpdateQuestionAdapter(OkolarietDbContext db) : IUpdateQuestionAsync
     {
-        // NO db.Update(): same reason as UpdateModdedTemplateAdapter. A new Answer from AddAnswer
-        // already has an Id, so Update() would try to UPDATE it instead of INSERT.
+        // No db.Update(): same reason as UpdateModdedTemplateAdapter.
         public Task UpdateQuestionAsync(Question question, CancellationToken ct) =>
             db.SaveChangesAsync(ct);
     }

@@ -12,7 +12,7 @@ namespace Web.Pages.Admin
         private List<Project> projects = [];
         private string? loadError;
         private Notice? notice;
-        private Project? projectToDelete;   // set = the delete dialog is open
+        private Project? projectToDelete;
         private bool showNewDialog;
 
         protected override Task OnInitializedAsync() => LoadAsync();
@@ -47,7 +47,7 @@ namespace Web.Pages.Admin
 
         private void Edit(Project project) => Nav.NavigateTo($"admin/projects/{project.Id}");
 
-        // A new exhibition is empty, so go straight to the editor where it gets its content.
+        // A new exhibition is empty, so go straight to the editor.
         private void OnProjectCreated(Project project)
         {
             showNewDialog = false;
@@ -61,8 +61,7 @@ namespace Web.Pages.Admin
             notice = Notice.Success($"«{project.Name}» er slettet.");
         }
 
-        // The little coloured square in front of each exhibition: its background colour, if it has one.
-        // Theme.IsColour checks the value first, because it ends up in a style attribute.
+        // Theme.IsColour checks the value first because it ends up in a style attribute.
         private static string SwatchStyle(Project project) =>
             Theme.IsColour(project.Appearance?.BackgroundColor) ? $"background:{project.Appearance!.BackgroundColor}" : string.Empty;
     }

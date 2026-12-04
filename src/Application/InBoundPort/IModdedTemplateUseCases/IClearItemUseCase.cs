@@ -1,5 +1,5 @@
-using Application.Commands.ModdedTemplateCommands;   // ClearItemCommand
-using FluentResults;                                 // Result
+using Application.Commands.ModdedTemplateCommands;
+using FluentResults;
 
 namespace Application.InBoundPort.IModdedTemplateUseCases
 {

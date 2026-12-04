@@ -1,7 +1,6 @@
 namespace Domain.Exceptions
 {
-    // Hand written exceptions, to catch in the Try-catch on the use case level. The message is safe to show to the user.
-    // The base class is DomainException, which is caught in the use case.
+    // Exceptions thrown by the domain. Use cases catch DomainException; the message is safe to show to users.
     public class DomainException(string message) : Exception(message);
 
     public sealed class ValidationException(string message) : DomainException(message);

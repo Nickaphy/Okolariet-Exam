@@ -7,13 +7,9 @@ namespace Infrastructure.Adapters.ModdedTemplates
 {
     public sealed class DeleteModdedTemplateAdapter(OkolarietDbContext db) : IDeleteModdedTemplateAsync
     {
-        // Deletes the page. Items, questions and answers go with it (cascade in the database).
-        //
-        // For a quiz that guests have played, its highscores (Users) and the guests' answers (QuizResults) are
-        // deleted first: their foreign keys to the page and its questions are NoAction (see UserConfiguration and
-        // QuizResultConfiguration), so the database would otherwise refuse to delete the page.
-        // The editor warns about this before staff remove a quiz or change its template.
-        // Everything happens in one transaction: either all of it is deleted, or nothing.
+        // Items, questions and answers go with the page (cascade). For a played quiz, highscores (Users) and answers (QuizResults)
+        // are deleted first: their foreign keys are NoAction, so the database would refuse. The editor warns before staff remove
+        // a quiz or change its template. One transaction.
         public async Task DeleteModdedTemplateAsync(ModdedTemplate moddedTemplate, CancellationToken ct)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);

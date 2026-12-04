@@ -13,7 +13,7 @@ namespace Infrastructure.Adapters.Staff
             var total = await db.Staff.CountAsync(ct);
             var items = await db.Staff
                 .AsNoTracking()
-                .OrderBy(s => s.Email)               // a fixed order, so pages don't overlap or skip anyone
+                .OrderBy(s => s.Email)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);

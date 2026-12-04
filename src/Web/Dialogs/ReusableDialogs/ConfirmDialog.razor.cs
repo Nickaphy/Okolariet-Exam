@@ -15,10 +15,8 @@ namespace Web.Dialogs.ReusableDialogs
         [Parameter] public string BusyText { get; set; } = "Vent…";
         [Parameter] public string CancelText { get; set; } = "Annuller";
 
-        // When set, the confirm button stays locked until this text is typed (case-insensitive).
         [Parameter] public string? RequireTyped { get; set; }
 
-        // Does the work. Return null for success, or a message to show the user.
         [Parameter, EditorRequired] public Func<Task<string?>> Run { get; set; } = default!;
 
         [Parameter] public EventCallback OnDone { get; set; }
@@ -39,8 +37,7 @@ namespace Web.Dialogs.ReusableDialogs
         {
             if (!firstRender) return;
 
-            // With a typed confirmation the cursor goes in the field. Otherwise it goes on
-            // "Annuller", so a stray Enter press can never confirm something destructive.
+            // With a typed confirmation the cursor goes in the field; otherwise on "Annuller", so a stray Enter can't confirm something destructive.
             if (RequireTyped is not null) await typedInput.FocusAsync();
             else await cancelButton.FocusAsync();
         }
@@ -58,7 +55,7 @@ namespace Web.Dialogs.ReusableDialogs
 
             busy = true;
             error = null;
-            error = await ApiCall.Try(Run);   // null = it worked
+            error = await ApiCall.Try(Run);
             busy = false;
 
             if (error is null) await OnDone.InvokeAsync();

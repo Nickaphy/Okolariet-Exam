@@ -1,4 +1,4 @@
-using Domain.ValueObjects;   // QuestionRules
+using Domain.ValueObjects;
 
 namespace Api.Responses.TemplateResponses
 {

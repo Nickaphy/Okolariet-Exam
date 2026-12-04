@@ -1,7 +1,7 @@
 using Application.OutBoundPort.AuthRepository.RefreshToken;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
-using RefreshTokenEntity = Domain.Entities.AuthEntities.RefreshToken;   // the port's namespace is also called RefreshToken
+using RefreshTokenEntity = Domain.Entities.AuthEntities.RefreshToken;
 
 namespace Infrastructure.Adapters.Auth
 {

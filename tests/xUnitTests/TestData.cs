@@ -1,6 +1,6 @@
-using Domain.Entities;       // Template, Asset, ModdedTemplate, Question
-using Domain.Enums;          // SlotKind, AssetKind, TemplateCategory
-using Domain.ValueObjects;   // SlotDefinition, QuestionRules
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
 
 namespace xUnitTests
 {

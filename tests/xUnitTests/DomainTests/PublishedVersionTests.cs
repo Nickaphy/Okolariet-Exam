@@ -1,6 +1,6 @@
-using Domain.Entities;       // PublishedVersion
-using Domain.ValueObjects;   // VersionSnapshot, Appearance
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

@@ -3,39 +3,26 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    // En publiceret, uforanderlig version af et projekt. Den består af et versionsnummer,
-    // et tidspunkt og et snapshot af indholdet.
-    //
-    // Uforanderlighed: alle properties har private set, og klassen har ingen metoder, der ændrer dem.
-    // Skal kiosken have nyt indhold, oprettes en ny version med et nyt nummer. Dermed kan man altid
-    // se præcist, hvad der blev vist på et givent tidspunkt.
-    //
-    // Aggregateroot giver klassen et Id (genereres automatisk).
+    // An immutable published version of a project: number, time and a snapshot of its content.
+    // New content means a new version.
     public class PublishedVersion : Aggregateroot
     {
-        // Det projekt, versionen tilhører.
         public Guid ProjectId { get; private set; }
 
-        // Løbenummer pr. projekt: 1, 2, 3 ... Hvert projekt tæller for sig.
         public int VersionNumber { get; private set; }
 
-        // Tidspunktet for publiceringen (inkl. tidszone).
         public DateTimeOffset PublishedAt { get; private set; }
 
-        // Selve indholdet. "null!" fortæller compileren, at feltet ikke er null efter oprettelse:
-        // Create sætter den altid, og EF Core udfylder den, når versionen læses fra databasen.
+        // null! because Create and EF Core always set it.
         public VersionSnapshot Snapshot { get; private set; } = null!;
 
         private PublishedVersion() { }
 
-        // Eneste måde at oprette en version på. Validerer input, så en ugyldig version aldrig kan eksistere.
         public static PublishedVersion Create(Guid projectId, int versionNumber, DateTimeOffset publishedAt, VersionSnapshot snapshot)
         {
-            // Guid.Empty er et tomt id (kun nuller) og peger ikke på noget projekt.
             if (projectId == Guid.Empty) throw new ValidationException("ProjectId is required.");
 
-            // Versionsnummer 0 er reserveret til forhåndsvisning (draft), som aldrig gemmes.
-            // Gemte versioner starter derfor på 1.
+            // Version 0 is reserved for the draft preview, which is never stored.
             if (versionNumber < 1) throw new ValidationException("Version numbers start at 1.");
 
             ArgumentNullException.ThrowIfNull(snapshot);

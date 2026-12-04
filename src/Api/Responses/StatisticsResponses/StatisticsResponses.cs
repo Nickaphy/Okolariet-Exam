@@ -2,7 +2,7 @@ using Application.Helpers;
 
 namespace Api.Responses.StatisticsResponses
 {
-    // Match ProjectStatistics / QuestionStatistics in openapi.yaml (and Generated/Output.cs in Web).
+    // Match ProjectStatistics / QuestionStatistics in openapi.yaml.
 
     public record ProjectStatisticsResponse(Guid ProjectId, int TotalSessions, int TotalAnswers, double AverageCorrectPercentage)
     {

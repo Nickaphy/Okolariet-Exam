@@ -1,5 +1,5 @@
-using Domain.Entities;   // Question, Answer
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

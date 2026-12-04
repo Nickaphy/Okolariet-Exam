@@ -18,22 +18,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Users;
 
-// Creates a saved leaderboard entry for a completed quiz.
-// Implements the inbound port that UserController calls.
-
-// The constructor receives the outbound ports through dependency injection.
-// Infrastructure supplies their implementations for retrieving and saving
 public class CreateUserUseCase(
-    ICreateUserAsync createUser, // Save the leaderboard entry
-    IGetAsync getWord, // Retrieve the approved nickname
-    IGetSessionByIdAsync getSession, // Retrieve the session
+    ICreateUserAsync createUser,
+    IGetAsync getWord,
+    IGetSessionByIdAsync getSession,
     ITemplateBelongsToProjectAsync templateBelongsToProject,
     IListQuestionsByTemplateAsync listQuestions,
     IListQuizResultsBySessionAsync listResults,
     ILogger<CreateUserUseCase>? logger = null) : ICreateUserUseCase
 {
-    // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-    // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
     private readonly ILogger log = logger ?? NullLogger<CreateUserUseCase>.Instance;
 
     public async Task<Result<User>> PostUserAsync(
@@ -42,7 +35,6 @@ public class CreateUserUseCase(
     {
         try
         {
-            // 1. Validate the selected words and build the nickname.
             if (command.FirstWordId == command.SecondWordId)
                 return Result.Fail<User>(
                     new BusinessRuleError("Choose two different nickname words."));
@@ -67,7 +59,6 @@ public class CreateUserUseCase(
                 + textInfo.ToTitleCase(secondWord.Text)
                 + command.Number.ToString(CultureInfo.InvariantCulture);
 
-            // 2. Find the session and check the quiz's project.
             var session = await getSession.GetSessionByIdAsync(command.SessionId, ct);
 
             if (session is null)
@@ -83,7 +74,6 @@ public class CreateUserUseCase(
                     new BusinessRuleError(
                         "The quiz must belong to the session's project."));
 
-            // 3. Retrieve the quiz questions and the session's results.
             var questions = await listQuestions.ListQuestionsByTemplateAsync(
                 command.ModdedTemplateId, ct);
 
@@ -102,7 +92,6 @@ public class CreateUserUseCase(
                 .Where(result => questionIds.Contains(result.QuestionId))
                 .ToList();
 
-            // 4. Check completion and calculate the score.
             var answeredCount = quizResults
                 .Select(result => result.QuestionId)
                 .Distinct()
@@ -121,15 +110,13 @@ public class CreateUserUseCase(
 
             var score = new Score(correctCount, questionIds.Count);
 
-            // 5. Create and save the leaderboard entry.
             var user = User.Create(
                 nickname,
                 command.ModdedTemplateId,
                 session.Id,
                 score);
 
-            // One score per session and quiz. The database's unique index decides, also when two saves
-            // arrive at the same moment: the adapter then returns false instead of throwing (see CreateUserAdapter).
+            // One score per session and quiz; the unique index decides, also for simultaneous saves (the adapter returns false instead of throwing).
             if (!await createUser.CreateUserAsync(user, ct))
                 return Result.Fail<User>(
                     new ConflictError(
@@ -137,11 +124,11 @@ public class CreateUserUseCase(
 
             return Result.Ok(user);
         }
-        catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+        catch (DomainException ex)
         {
             return Result.Fail(DomainErrors.From(ex));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogError(ex, "Unexpected error in {UseCase}.", nameof(CreateUserUseCase));
             return Result.Fail(new UnexpectedError("An unexpected error occurred."));

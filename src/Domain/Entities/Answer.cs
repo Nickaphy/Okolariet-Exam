@@ -3,8 +3,8 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    // An answer always belongs to a Question. It can only be created through Question.AddAnswer.
-    public class Answer : Entity   // Entity, NOT Aggregateroot, because Question is bawzzz
+    // An answer belongs to a Question (an Entity, not an aggregate root) and is created through Question.AddAnswer.
+    public class Answer : Entity
     {
         public Guid QuestionId { get; private set; }
         public string Text { get; private set; } = "";
@@ -13,9 +13,8 @@ namespace Domain.Entities
         public int SortOrder { get; private set; }
         public bool IsActive { get; private set; } = true;
 
-        private Answer() { } // EF Core
+        private Answer() { }
 
-        // internal = only code inside the Domain project can call this
         internal static Answer Create(Guid questionId, string text, bool isCorrect, Guid? assetId, int sortOrder)
         {
             Validate(text);
@@ -34,11 +33,11 @@ namespace Domain.Entities
             Validate(text);
             Text = text; IsCorrect = isCorrect; AssetId = assetId; SortOrder = sortOrder;
         }
-        // soft delete, just like Question
+        // Soft delete.
         public void Deactivate() => IsActive = false;
 
         private static void Validate(string text)
-        {   // 200 comes from AnswerInput in Output.cs
+        {   // Limit comes from the API contract (openapi.yaml).
             if (string.IsNullOrWhiteSpace(text) || text.Length > 200)
                 throw new ValidationException("Answer text must be 1-200 characters.");
         }

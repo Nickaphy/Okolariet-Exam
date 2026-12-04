@@ -1,4 +1,4 @@
-﻿using Application.Auth;                                   // JwtSettings
+﻿using Application.Auth;
 using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
@@ -6,8 +6,8 @@ using Application.OutBoundPort.AuthRepository.Tokens;
 using Application.OutBoundPort.IPasswordHash;
 using Application.OutBoundPort.IStaffRepository;
 using Application.OutBoundPort.IUserRepository;
-using Infrastructure;                                     // AddInfrastructure
-using Infrastructure.Adapters.Auth;                       // the auth storage adapters
+using Infrastructure;
+using Infrastructure.Adapters.Auth;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

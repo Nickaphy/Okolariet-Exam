@@ -1,9 +1,9 @@
-using Application.ErrorMessages;            // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.UseCases.Versions;        // the version use cases
-using Domain.Entities;                      // Project, PublishedVersion
-using Domain.ValueObjects;                  // VersionSnapshot
-using FluentResults;                        // Result
-using xUnitTests.ApplicationTests.Fakes;    // FakeProjectStore, FakeVersionRepository, FixedTimeProvider
+using Application.ErrorMessages;
+using Application.UseCases.Versions;
+using Domain.Entities;
+using Domain.ValueObjects;
+using FluentResults;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

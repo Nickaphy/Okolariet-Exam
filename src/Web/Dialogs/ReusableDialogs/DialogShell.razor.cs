@@ -9,10 +9,9 @@ namespace Web.Dialogs.ReusableDialogs
         [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
         [Parameter] public DialogTone Tone { get; set; } = DialogTone.Normal;
 
-        // While true (a save is running) Escape does nothing, so the dialog cannot vanish mid-save.
+        // While true (a save is running) Escape does nothing.
         [Parameter] public bool Busy { get; set; }
 
-        // A wider dialog, for content like the template picker.
         [Parameter] public bool Wide { get; set; }
         [Parameter] public RenderFragment? ChildContent { get; set; }
         [Parameter] public RenderFragment? Actions { get; set; }

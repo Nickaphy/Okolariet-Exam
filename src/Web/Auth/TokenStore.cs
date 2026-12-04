@@ -11,16 +11,14 @@ public sealed record StoredToken(
     DateTimeOffset RefreshExpiresAt);
 
 /// <summary>
-/// Keeps the login in localStorage so it survives a page reload and is shared
-/// with other windows of the app. Registered as a singleton: HttpClientFactory
-/// resolves message handlers in its own scope, so per-scope state would not be shared.
+/// Keeps the login in localStorage so it survives a reload and is shared with other windows.
+/// A singleton, because HttpClientFactory resolves handlers in its own scope.
 /// </summary>
 public sealed class TokenStore(IJSRuntime js)
 {
     private const string Key = "oekolariet.auth";
 
-    // Always read from storage: another window may have rotated the refresh token,
-    // and re-using an old one revokes the whole login.
+    // Always read from storage: another window may have rotated the refresh token, and reusing an old one revokes the login.
     public async ValueTask<StoredToken?> GetAsync()
     {
         var json = await js.InvokeAsync<string?>("localStorage.getItem", Key);

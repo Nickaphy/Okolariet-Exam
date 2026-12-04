@@ -1,9 +1,9 @@
-using Application.Commands.Sessions;                   // CreateSessionCommand
-using Application.ErrorMessages;                       // NotFoundError
-using Application.OutBoundPort.IProjectRepository;     // IProjectExistsAsync
-using Application.OutBoundPort.ISessionRepository;     // ICreateSessionAsync
-using Application.UseCases.Sessions;                   // AddSessionUseCase
-using Domain.Entities;                                 // Session
+using Application.Commands.Sessions;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IProjectRepository;
+using Application.OutBoundPort.ISessionRepository;
+using Application.UseCases.Sessions;
+using Domain.Entities;
 using Moq;
 
 // The folder is "Sessions" (not "Session" like in src), because a namespace called

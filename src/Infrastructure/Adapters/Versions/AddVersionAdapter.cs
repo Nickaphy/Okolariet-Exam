@@ -6,8 +6,7 @@ namespace Infrastructure.Adapters.Versions
 {
     public sealed class AddVersionAdapter(OkolarietDbContext db) : IAddVersionAsync
     {
-        // If two people publish the same project at once, the unique index on (ProjectId, VersionNumber)
-        // makes the second save fail instead of creating a duplicate version number.
+        // A simultaneous publish fails on the unique index (ProjectId, VersionNumber) instead of creating a duplicate number.
         public async Task AddAsync(PublishedVersion version, CancellationToken ct)
         {
             db.PublishedVersions.Add(version);

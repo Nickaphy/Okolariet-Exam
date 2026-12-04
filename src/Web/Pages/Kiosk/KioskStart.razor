@@ -3,14 +3,13 @@
 @inject IVersionGateway VersionGateway
 @inject IJSRuntime JS
 
-@* The kiosk: what guests see on the touch screen. Opened in its own window from Admin → Udstillinger → Start.
-   Anonymous: it only uses public endpoints (BearerTokenHandler leaves kiosk calls alone).
-   Shows the latest published version page by page. Menu buttons lead into their pages; the bar at the bottom
-   goes back, home, or on to the next page in the path ("next" slot, see PathConvention). The code is in KioskStart.razor.cs. *@
+@* The kiosk: what guests see on the touch screen, opened in its own window from Admin → Udstillinger → Start. *@
+@* Anonymous: only public endpoints (BearerTokenHandler leaves kiosk calls alone). Shows the latest published version page by page; *@
+@* the bottom bar goes back, home, or on to the next page (the "next" slot, see PathConvention). Code in KioskStart.razor.cs. *@
 
 <PageTitle>Økolariet</PageTitle>
 
-@* @oncontextmenu:preventDefault: no right-click menu, even before the JavaScript lock below has loaded. *@
+@* @oncontextmenu:preventDefault: no right-click menu, even before the JavaScript lock has loaded. *@
 <main class="kiosk" style="@KioskStyle" @oncontextmenu:preventDefault="true">
     @if (current is not null)
     {
@@ -18,7 +17,7 @@
             <TemplateHost Page="current" Inherited="version?.Appearance" ProjectId="ProjectId" Pages="pages" OnNavigate="GoTo" />
         </div>
 
-        @* Always there (also when empty), so the screen above never jumps when the buttons appear. *@
+        @* Always there (also when empty), so the screen above never jumps. *@
         <nav class="kiosk-nav" aria-label="Navigation">
             @if (history.Count > 0)
             {

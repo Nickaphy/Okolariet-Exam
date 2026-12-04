@@ -1,12 +1,12 @@
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.OutBoundPort.IProjectRepository;     // IGetProjectByIdAsync, IUpdateProjectAsync
-using Application.OutBoundPort.IVersionRepository;     // IBuildSnapshotAsync, IGetLatestVersionAsync, IAddVersionAsync
-using Application.UseCases.Versions;                   // PublishVersionUseCase
-using Domain.Entities;                                 // Project, PublishedVersion
-using Domain.ValueObjects;                             // VersionSnapshot, ModdedTemplateSnapshot, Appearance
-using FluentResults;                                   // Result
+using Application.ErrorMessages;
+using Application.OutBoundPort.IProjectRepository;
+using Application.OutBoundPort.IVersionRepository;
+using Application.UseCases.Versions;
+using Domain.Entities;
+using Domain.ValueObjects;
+using FluentResults;
 using Moq;
-using MoqTests.TestHelpers;                            // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.Versions
 {

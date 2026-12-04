@@ -6,8 +6,7 @@ namespace Infrastructure.Adapters.Projects
 {
     public sealed class DeleteProjectAdapter(OkolarietDbContext db) : IDeleteProjectAsync
     {
-        // The database cascades the delete to the project's screens, questions, versions, sessions and results.
-        // Assets are shared between projects and are left alone.
+        // Cascades to the project's pages, questions, versions, sessions and results. Assets are shared and left alone.
         public async Task DeleteAsync(Project project, CancellationToken ct)
         {
             db.Projects.Remove(project);

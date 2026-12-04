@@ -84,7 +84,7 @@ namespace Domain.Services
 
             if (!string.IsNullOrWhiteSpace(name))
             {
-                // Split on whitespace so "Anne Jensen" checks "Anne" and "Jensen" separately.
+                // Split on whitespace so each part of the name is checked.
                 fragments.AddRange(name.Split(
                     new[] { ' ', '\t', '-' },
                     StringSplitOptions.RemoveEmptyEntries));

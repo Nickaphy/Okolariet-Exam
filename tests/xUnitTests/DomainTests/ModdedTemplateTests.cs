@@ -1,7 +1,7 @@
-using Domain.Entities;       // ModdedTemplate
-using Domain.Enums;          // AssetKind
-using Domain.ValueObjects;   // Appearance
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

@@ -6,9 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-// Statistics (tag "Statistics" in openapi.yaml). The routes hang under projects and questions,
-// so each action has its full route. Admin only (fallback policy), except the project statistics,
-// which the kiosk shows to guests.
+// Statistics (tag "Statistics" in openapi.yaml). Routes hang under projects and questions, so each action has its full route.
+// Admin only, except project statistics, which the kiosk shows to guests.
 [ApiController]
 public class StatisticsController(
     IGetProjectStatisticsUseCase projectStatistics,
@@ -39,7 +38,7 @@ public class StatisticsController(
         return result.IsFailed ? this.ToProblem(result) : Ok(QuestionStatisticsResponse.From(result.Value));
     }
 
-    // Resets one question's results (when its meaning changed and old numbers no longer apply).
+    // Resets one question's results (when its meaning changed).
     [HttpDelete("api/v1/questions/{questionId:guid}/results")]
     public async Task<IActionResult> DeleteQuestionResults(Guid questionId, CancellationToken ct)
     {

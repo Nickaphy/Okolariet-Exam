@@ -1,9 +1,9 @@
-using Domain.Entities;   // Template
+using Domain.Entities;
 
 namespace Application.OutBoundPort.ITemplateRepository
 {
     public interface IGetTemplateByTypeAsync
     {
-        Task<Template?> GetTemplateByTypeAsync(string templateType, CancellationToken ct);   // null = doesn't exist -> 404
+        Task<Template?> GetTemplateByTypeAsync(string templateType, CancellationToken ct);   // null = doesn't exist (404)
     }
 }

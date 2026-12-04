@@ -1,13 +1,13 @@
-using Application.Auth;                                       // JwtSettings
-using Application.Helpers;                                    // TokenIssuer
-using Application.OutBoundPort.AuthRepository.RefreshToken;   // IAddRefreshTokenAsync
-using Application.OutBoundPort.AuthRepository.Tokens;         // IJwtTokenGenerator, IGenerateRefreshToken, IHashToken
-using Domain.Entities;                                        // StaffMember
-using Domain.Entities.AuthEntities;                           // StaffLogin, RefreshToken
-using Domain.Enums;                                           // StaffRole
-using Microsoft.Extensions.Options;                           // Options
+using Application.Auth;
+using Application.Helpers;
+using Application.OutBoundPort.AuthRepository.RefreshToken;
+using Application.OutBoundPort.AuthRepository.Tokens;
+using Domain.Entities;
+using Domain.Entities.AuthEntities;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
 using Moq;
-using MoqTests.TestHelpers;                                   // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.Auth
 {

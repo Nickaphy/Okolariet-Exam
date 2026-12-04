@@ -1,8 +1,8 @@
 @namespace Web.Templates.Quiz
 
-@* "Vælg dit highscore-navn". No free text, so no rude names and no personal data: the guest picks
-   two of ten approved words (GET /nickname-suggestions) and gets a random number. The server builds the
-   final name itself, e.g. "ModigRæv42". "Bland" fetches ten new words and a new number. *@
+@* "Vælg dit highscore-navn": no free text, so no rude names or personal data. The guest picks two of ten approved words *@
+@* (GET /nickname-suggestions) and gets a random number; the server builds the final name (e.g. "ModigRæv42"). *@
+@* "Bland" fetches ten new words and a new number. *@
 
 <div class="np">
     <div class="np-head">
@@ -52,7 +52,6 @@
     // Demo: example words, nothing is fetched or saved.
     [Parameter] public bool Demo { get; set; }
 
-    // Saves the choice. Returns null on success, or a message to show.
     [Parameter, EditorRequired] public Func<NicknameChoice, Task<string?>> Save { get; set; } = default!;
 
     // Saved, or "Spring over".
@@ -69,7 +68,7 @@
     private bool busy;
     private string? error;
 
-    // The ten words as two columns of five: "1 · vælg et ord" and "2 · vælg et dyr / en ting".
+    // Two columns of five: "1 · vælg et ord" and "2 · vælg et dyr / en ting".
     private IReadOnlyList<NicknameWord> FirstColumn => words.Take(words.Count / 2).ToList();
     private IReadOnlyList<NicknameWord> SecondColumn => words.Skip(words.Count / 2).ToList();
 
@@ -79,7 +78,7 @@
         ("2 · Vælg et dyr / en ting", SecondColumn, false),
     ];
 
-    // The same way the server builds it: the two words with a capital letter, then the number.
+    // Built the same way as the server: the two words capitalised, then the number.
     private string Preview => first is null || second is null
         ? "…"
         : $"{Capital(first.Text)}{Capital(second.Text)}{number}";
@@ -105,7 +104,6 @@
         error = loadError;
     }
 
-    // One word from each column.
     private void Pick(NicknameWord word, bool fromFirstColumn)
     {
         if (fromFirstColumn) first = word;

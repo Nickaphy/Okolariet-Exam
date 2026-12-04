@@ -1,6 +1,6 @@
-﻿using Domain.Entities;                       // NicknameWord
-using Infrastructure.Adapters.Nickname;      // the nickname adapters
-using Infrastructure.Database;               // OkolarietDbContext
+﻿using Domain.Entities;
+using Infrastructure.Adapters.Nickname;
+using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace xUnitTests.InfrastructureTests

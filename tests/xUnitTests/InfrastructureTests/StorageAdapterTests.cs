@@ -1,11 +1,11 @@
-﻿using Domain.Entities;                          // StaffMember
-using Domain.Entities.AuthEntities;             // StaffLogin, RefreshToken, LoginLockout
-using Domain.Enums;                             // StaffRole
-using Domain.ValueObjects;                      // Score
-using Infrastructure.Adapters.Auth;             // the auth storage adapters
-using Infrastructure.Adapters.Staff;            // GetStaffByEmailAdapter
-using Infrastructure.Adapters.Users;            // CreateUserAdapter
-using Infrastructure.Database;                  // OkolarietDbContext
+﻿using Domain.Entities;
+using Domain.Entities.AuthEntities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Infrastructure.Adapters.Auth;
+using Infrastructure.Adapters.Staff;
+using Infrastructure.Adapters.Users;
+using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace xUnitTests.InfrastructureTests

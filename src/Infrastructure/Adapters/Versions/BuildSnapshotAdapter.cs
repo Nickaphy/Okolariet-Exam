@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Adapters.Versions
 {
-    // Builds a snapshot of the project as it looks right now. Used by Publish (saved) and the draft preview (not saved).
-    // Answers are included without IsCorrect, so the kiosk can never reveal the right answer.
+    // Builds the project as it looks now; used by Publish (saved) and the draft preview (not saved).
+    // Answers are included without IsCorrect, so the kiosk can't reveal the right answer.
     public sealed class BuildSnapshotAdapter(OkolarietDbContext db) : IBuildSnapshotAsync
     {
         public async Task<Result<VersionSnapshot>> BuildAsync(Guid projectId, CancellationToken ct)
@@ -31,7 +31,7 @@ namespace Infrastructure.Adapters.Versions
             if (!screens.Any(s => s.Id == startScreenId))
                 return Result.Fail<VersionSnapshot>(new BusinessRuleError("The start screen does not belong to this project."));
 
-            // Deleted questions are soft-deleted, so only active ones are included.
+            // Soft-deleted questions are excluded.
             var screenIds = screens.Select(s => s.Id).ToList();
             var questions = await db.Questions
                 .AsNoTracking()
@@ -44,7 +44,6 @@ namespace Infrastructure.Adapters.Versions
             if (invalid is not null)
                 return Result.Fail<VersionSnapshot>(new BusinessRuleError($"The question '{invalid.Text}' must have exactly one correct answer."));
 
-            // The kiosk needs to know whether each file is an image, video or audio. One query for all files.
             var assetIds = screens.SelectMany(s => s.Items).Select(i => i.AssetId)
                 .Concat(questions.Select(q => q.AssetId))
                 .Concat(questions.SelectMany(q => q.Answers).Select(a => a.AssetId))
@@ -57,7 +56,6 @@ namespace Infrastructure.Adapters.Versions
                 .Where(a => assetIds.Contains(a.Id))
                 .ToDictionaryAsync(a => a.Id, a => a.Kind, ct);
 
-            // The kind of a file (image, video, audio), or null when there is no file.
             AssetKind? KindOf(Guid? assetId)
             {
                 if (assetId is null) return null;
@@ -75,7 +73,7 @@ namespace Infrastructure.Adapters.Versions
                     .Select(i => new ItemSnapshot(i.SlotKey, i.Text, i.AssetId, KindOf(i.AssetId), i.TargetModdedTemplateId))
                     .ToList(),
                 questions
-                    .Where(q => q.ModdedTemplateId == s.Id)   // this screen's questions (already in order)
+                    .Where(q => q.ModdedTemplateId == s.Id)
                     .Select(q => new QuestionSnapshot(
                         q.Id,
                         q.Text,

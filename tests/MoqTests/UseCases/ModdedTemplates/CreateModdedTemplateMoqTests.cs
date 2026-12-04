@@ -1,11 +1,11 @@
-using Application.Commands.ModdedTemplateCommands;          // CreateModdedTemplateCommand, AppearanceInput
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
-using Application.OutBoundPort.IModdedTemplateRepository;   // IAddModdedTemplateAsync
-using Application.OutBoundPort.IProjectRepository;          // IProjectExistsAsync
-using Application.OutBoundPort.ITemplateRepository;         // IGetTemplateByTypeAsync
-using Application.UseCases.ModdedTemplates;                 // CreateModdedTemplateUseCase
-using Domain.Entities;                                      // ModdedTemplate
-using Domain.ValueObjects;                                  // Appearance
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.IProjectRepository;
+using Application.OutBoundPort.ITemplateRepository;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
+using Domain.ValueObjects;
 using Moq;
 
 namespace MoqTests.UseCases.ModdedTemplates

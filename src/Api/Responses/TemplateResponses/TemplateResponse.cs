@@ -1,5 +1,5 @@
-using Domain.Entities;   // Template
-using Domain.Enums;      // TemplateCategory
+using Domain.Entities;
+using Domain.Enums;
 
 namespace Api.Responses.TemplateResponses
 {
@@ -17,6 +17,6 @@ namespace Api.Responses.TemplateResponses
             t.Category,
             t.Slots.Select(SlotDefinitionResponse.From).ToList(),
             t.AppearanceFields.Select(AppearanceFieldDefinitionResponse.From).ToList(),
-            t.QuestionRules is null ? null : QuestionRulesResponse.From(t.QuestionRules));   // only quizzes have rules
+            t.QuestionRules is null ? null : QuestionRulesResponse.From(t.QuestionRules));
     }
 }

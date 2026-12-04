@@ -1,8 +1,8 @@
-using Application.ErrorMessages;                    // BusinessRuleError
-using Application.Helpers;                          // PagedList
-using Application.OutBoundPort.IUserRepository;     // IListUsersAsync
-using Application.UseCases.Users;                   // ListUsersUseCase
-using Domain.Entities;                              // User
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.OutBoundPort.IUserRepository;
+using Application.UseCases.Users;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Users

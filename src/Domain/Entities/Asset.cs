@@ -4,28 +4,27 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    //Here are the datafiles that can be used for the templates
+    // The uploaded files (images, audio, video) that slots can use.
     public class Asset : Aggregateroot
     {
         public AssetKind Kind { get; private set; }
         public string OriginalName { get; private set; } = "";
-        public string StoredName { get; private set; } = "";   // the file name on disk, never shown to the user
+        public string StoredName { get; private set; } = "";   // File name on disk; never shown to the user.
         public string ContentType { get; private set; } = "";
         public long SizeBytes { get; private set; }
         public DateTimeOffset UploadedAt { get; private set; }
 
-        private Asset() { } // EF Core
+        private Asset() { }
 
         public static long MaxBytesFor(AssetKind kind) => kind switch
         {
-            AssetKind.Image => 10_000_000,   // limits come from Output.cs
+            AssetKind.Image => 10_000_000,   // Size limits come from the API contract.
             AssetKind.Audio => 50_000_000,
             AssetKind.Video => 500_000_000,
             _ => 0
         };
 
-        // Which content types are allowed, and what kind they become. Comes from the Accept header on GetAsset in Output.cs.
-        // Returns null if the type isn't allowed -> the use case turns that into an error.
+        // Allowed content types and the kind they map to; null if not allowed.
         public static AssetKind? KindFromContentType(string contentType) => contentType switch
         {
             "image/png" or "image/jpeg" or "image/webp" or "image/gif" => AssetKind.Image,
@@ -43,14 +42,13 @@ namespace Domain.Entities
                             ContentType = contentType, SizeBytes = sizeBytes, UploadedAt = now };
         }
         
-        // Can this file go in a slot of this kind? (an audio file can't go in an image slot)
+        // An audio file can't go in an image slot; text and button slots take no files.
         public bool FitsSlot(SlotKind slotKind) => (slotKind, Kind) switch
         {
             (SlotKind.Image, AssetKind.Image) => true,
             (SlotKind.Video, AssetKind.Video) => true,
             (SlotKind.Audio, AssetKind.Audio) => true,
             _ => false   
-            // Text and Button slots don't take files, and any mismatch is false
         };
     }
 }

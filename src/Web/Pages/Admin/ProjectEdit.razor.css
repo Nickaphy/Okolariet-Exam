@@ -31,7 +31,7 @@
     margin-bottom: 1.5rem;
 }
 
-/* ---- main menu (left) + preview (right) */
+/* Main menu (left) + preview (right) */
 .editor-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
@@ -84,7 +84,7 @@
     margin-top: 1.25rem;
 }
 
-/* ---- buttons and their paths */
+/* Buttons and their paths */
 .buttons {
     list-style: none;
     margin: 0;
@@ -235,7 +235,6 @@
         }
 }
 
-/* The main menu's template name and its "Skift skabelon" button, to the right of the heading. */
 .menu-template {
     display: flex;
     flex-wrap: wrap;
@@ -244,7 +243,6 @@
     gap: 0.5rem;
 }
 
-/* The buttons on a page under "Sider uden knap". */
 .step-actions {
     display: flex;
     flex-wrap: wrap;

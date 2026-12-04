@@ -4,28 +4,27 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    // A staff member's filled-in copy of a Template. Belongs to a Project and holds the content of each slot (items).
+    // A staff member's filled-in copy of a Template, owned by a Project.
     public class ModdedTemplate : Aggregateroot
     {
         private readonly List<ModdedTemplateItem> items = new();
 
         public Guid ProjectId { get; private set; }
-        public string TemplateType { get; private set; } = "";   // which Template it's built from, e.g. "menu-buttons". Never changes.
+        public string TemplateType { get; private set; } = "";
         public string Title { get; private set; } = "";
         public Appearance Appearance { get; private set; } = Appearance.Empty;
         public int SortOrder { get; private set; }
 
-        // Seconds without a touch before the kiosk goes back to the main menu while this page is on screen. 0 = never.
+        // Seconds without a touch before the kiosk returns to the main menu. 0 = never.
         public int IdleSeconds { get; private set; }
         public const int MinIdleSeconds = 10;
         public const int MaxIdleSeconds = 3600;
 
         public IReadOnlyList<ModdedTemplateItem> Items => items;
 
-        private ModdedTemplate() { } // EF Core
+        private ModdedTemplate() { }
 
-        // Takes the whole Template (not just a string), so you can't create a modded template from a type that doesn't exist.
-        // idleSeconds: null = what the template starts with (Template.DefaultIdleSeconds).
+        // idleSeconds: null = use Template.DefaultIdleSeconds.
         public static ModdedTemplate Create(Guid projectId, Template template, string title, Appearance? appearance, int sortOrder, int? idleSeconds = null)
         {
             ValidateTitle(title);
@@ -42,12 +41,11 @@ namespace Domain.Entities
             };
         }
 
-        // No templateType parameter as Output.cs says the template type cannot be changed after creation.
-        // idleSeconds: null = leave it as it is.
+        // The template type cannot be changed after creation. idleSeconds: null = unchanged.
         public void Update(string title, Appearance? appearance, int sortOrder, int? idleSeconds = null)
         {
             ValidateTitle(title);
-            if (idleSeconds is int seconds) ValidateIdleSeconds(seconds);   // both checks before anything is changed
+            if (idleSeconds is int seconds) ValidateIdleSeconds(seconds);   // validate everything before changing anything
 
             Title = title;
             Appearance = appearance ?? Appearance.Empty;
@@ -57,7 +55,6 @@ namespace Domain.Entities
 
         public ModdedTemplateItem? FindItem(string slotKey) => items.FirstOrDefault(i => i.SlotKey == slotKey);
 
-        // Creates or replaces the content of one slot.
         public ModdedTemplateItem SetItem(Template template, string slotKey, string? text, Asset? asset, Guid? targetModdedTemplateId)
         {
             if (template.Type != TemplateType)
@@ -91,7 +88,7 @@ namespace Domain.Entities
             return item;
         }
 
-        // Clearing an empty slot is fine: the slot ends up empty either way.
+        // Clearing an empty slot is fine.
         public void ClearItem(string slotKey)
         {
             var item = FindItem(slotKey);
@@ -99,7 +96,7 @@ namespace Domain.Entities
                 items.Remove(item);
         }
 
-        // 0 (never) or a time that is long enough not to trigger by accident, and short enough to make sense.
+        // 0 (never), or long enough not to trigger by accident.
         private static void ValidateIdleSeconds(int seconds)
         {
             if (seconds != 0 && (seconds < MinIdleSeconds || seconds > MaxIdleSeconds))

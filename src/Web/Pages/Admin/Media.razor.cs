@@ -12,7 +12,6 @@ namespace Web.Pages.Admin
         private const int PageSize = 24;
         private const int MaxFilesAtOnce = 20;
 
-        // Accepted file types and size limits are shared with the page editor (Helpers/UploadRules).
         private const string AcceptTypes = UploadRules.AcceptAll;
 
         private static readonly (string Label, AssetKind? Kind)[] Filters =
@@ -43,10 +42,7 @@ namespace Web.Pages.Admin
 
         protected override Task OnInitializedAsync() => LoadAsync();
 
-        // ---- loading
-
-        // The first page of files (of the chosen kind). The library can be large, so it is NOT fetched all at once:
-        // "Vis flere" (LoadMoreAsync) fetches the next page.
+        // The library can be large, so only the first page is fetched; "Vis flere" (LoadMoreAsync) fetches the next.
         private async Task LoadAsync()
         {
             state = LoadState.Loading;
@@ -92,8 +88,6 @@ namespace Web.Pages.Admin
             await LoadAsync();
         }
 
-        // ---- upload
-
         private async Task OnFilesSelectedAsync(InputFileChangeEventArgs e)
         {
             uploadErrors.Clear();
@@ -131,7 +125,7 @@ namespace Web.Pages.Admin
                         continue;
                     }
 
-                    // Without the limit argument Blazor only allows 500 KB.
+                    // Without the limit argument Blazor allows only 500 KB.
                     await using var stream = file.OpenReadStream(limit.Value);
                     var contentType = UploadRules.ContentTypeOf(file);
 
@@ -163,9 +157,7 @@ namespace Web.Pages.Admin
             }
         }
 
-        // ---- delete
-
-        // Handed to ConfirmDialog as Run. ignoreNotFound: already gone is fine. 409: the file is still used on a page.
+        // ignoreNotFound: already gone is fine. 409: the file is still used on a page.
         private Task<string?> DeleteAsync() =>
             ApiCall.Run(() => AssetGateway.DeleteAsset(assetToDelete!.Id), ignoreNotFound: true,
                 (HttpStatusCode.Conflict, "Filen bruges stadig på en side. Fjern den derfra først."));
@@ -180,7 +172,7 @@ namespace Web.Pages.Admin
             total = Math.Max(0, total - 1);
             notice = Notice.Success($"«{deleted.OriginalName}» er slettet.");
 
-            // Deleting the last file on a page can leave the list empty while more files exist.
+            // Deleting the last file on a page can leave it empty while more files exist.
             if (assets.Count == 0 && total > 0) await LoadAsync();
         }
     }

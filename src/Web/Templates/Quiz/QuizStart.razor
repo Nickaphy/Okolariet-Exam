@@ -2,10 +2,9 @@
 @using Web.Templates.Slots
 @using Web.Services.Editor
 
-@* Template "quiz-start": the start screen before a quiz. Title, intro, an optional background picture
-   and a big start button that leads to the next page (the quiz itself, via the hidden "next" slot).
-   It is a page of its own, so staff can edit it in the page editor or leave it out.
-   Slot keys: title, intro, background, startButton. *@
+@* Template "quiz-start": the start screen before a quiz: title, intro, optional background and a big start button leading to the *@
+@* next page (the quiz, via the hidden "next" slot). A page of its own so staff can edit or leave it out. *@
+@* Slot keys: title, intro, background, startButton. *@
 
 <div class="qs">
     <SlotImage Key="background" Class="qs-bg" ShowPlaceholder="false" />
@@ -29,7 +28,7 @@
 
     private Guid? Next => Scope.Slot(PathConvention.NextSlotKey)?.TargetId;
 
-    // The button's text from the page, or "Start quiz" when staff left it empty.
+    // The button's text, or "Start quiz" when staff left it empty.
     private string ButtonText
     {
         get

@@ -5,12 +5,9 @@ namespace Application.OutBoundPort.IUserRepository;
 
 public interface IListUsersAsync
 {
-    // Apply the optional quiz filter before counting and paging.
-    // bestScore orders by Score.Percentage descending.
-    // newest orders by CreatedAt descending.
-    // Use Id as a final tie-breaker for stable pagination.
-    // TotalCount is the filtered count before pagination.
-    // Return an empty page when there are no matching entries.
+    // The optional quiz filter is applied before counting and paging.
+    // bestScore = Score.Percentage descending, newest = CreatedAt descending, Id as tie-breaker.
+    // TotalCount is the filtered count before paging.
     Task<PagedList<User>> ListAsync(
         Guid? moddedTemplateId,
         string sort,

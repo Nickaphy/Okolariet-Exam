@@ -14,8 +14,6 @@ public class ListUsersUseCase(
     IListUsersAsync listUsers,
     ILogger<ListUsersUseCase>? logger = null) : IListUsersUseCase
 {
-    // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-    // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
     private readonly ILogger log = logger ?? NullLogger<ListUsersUseCase>.Instance;
 
     public async Task<Result<PagedList<User>>> ListAsync(
@@ -27,7 +25,7 @@ public class ListUsersUseCase(
     {
         try
         {
-            // Protect Application when called independently of the controller.
+            // Re-checked here in case the controller is bypassed.
             if (page < 1 || pageSize < 1 || pageSize > 100)
                 return Result.Fail<PagedList<User>>(
                     new BusinessRuleError(
@@ -38,17 +36,16 @@ public class ListUsersUseCase(
                     new BusinessRuleError(
                         "Sort must be bestScore or newest."));
 
-            // Infrastructure performs filtering, ordering, and pagination.
             var entries = await listUsers.ListAsync(
                 moddedTemplateId, sort, page, pageSize, ct);
 
             return Result.Ok(entries);
         }
-        catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+        catch (DomainException ex)
         {
             return Result.Fail(DomainErrors.From(ex));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogError(ex, "Unexpected error in {UseCase}.", nameof(ListUsersUseCase));
             return Result.Fail(new UnexpectedError("An unexpected error occurred."));

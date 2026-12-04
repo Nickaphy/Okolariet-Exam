@@ -1,6 +1,6 @@
-using Application.Helpers;                           // PagedList
-using Application.OutBoundPort.IProjectRepository;   // the project ports
-using Domain.Entities;                               // Project
+using Application.Helpers;
+using Application.OutBoundPort.IProjectRepository;
+using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

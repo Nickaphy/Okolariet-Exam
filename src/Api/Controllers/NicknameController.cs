@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Api.Controllers;
 
 [ApiController]
-[AllowAnonymous]  // Gets the 10 random words (suggestions) so the user can see them without being logged in.
+[AllowAnonymous]  // Public so the kiosk can show suggestions.
 [Route("api/v1/nickname-suggestions")]
 public class NicknameSuggestionsController(IGetSuggestionsAsync useCase) : ControllerBase
 {
@@ -29,7 +29,7 @@ public class NicknameSuggestionsController(IGetSuggestionsAsync useCase) : Contr
 [Route("api/v1/nickname-words")]
 public class NicknameWordsController(IListWordsAsync listWordsUseCase, IAddWordAsync addWordUseCase, IDeleteWordAsync deleteWordUseCase) : ControllerBase
 {
-    [HttpGet] // List all words
+    [HttpGet]
     public async Task<ActionResult<PagedResponse<NicknameWordResponse>>> List(
         [FromQuery, Range(1, int.MaxValue)] int page = 1,
         [FromQuery, Range(1, 100)] int pageSize = 20,
@@ -44,22 +44,22 @@ public class NicknameWordsController(IListWordsAsync listWordsUseCase, IAddWordA
             p.Items.Select(NicknameWordResponse.From).ToList(), p.Page, p.PageSize, p.TotalCount));
     }
 
-    [HttpPost] // "Create" or more like add a new word to the lists of possible words
+    [HttpPost]
     public async Task<ActionResult<NicknameWordResponse>> Create(
         [FromBody] NicknameWordRequest request, CancellationToken ct)
     {
-        var result = await addWordUseCase.AddWordAsync(new AddNicknameWordCommand(request.Text), ct); //Overkill to use command, but keeps the system consistent. 
+        var result = await addWordUseCase.AddWordAsync(new AddNicknameWordCommand(request.Text), ct);
         if (result.IsFailed) 
-            return this.ToProblem(result);          // 409 if it already exists
+            return this.ToProblem(result);
 
         var response = NicknameWordResponse.From(result.Value);
         return Created($"/api/v1/nickname-words/{response.Id}", response);
     }
 
-    [HttpDelete("{nicknameWordId:guid}")] // Delete a word from the list of possible words
+    [HttpDelete("{nicknameWordId:guid}")]
     public async Task<IActionResult> Delete(Guid nicknameWordId, CancellationToken ct)
     {
-        var result = await deleteWordUseCase.DeleteWordAsync(new DeleteNicknameWordCommand(nicknameWordId), ct); //Also overkill, kept as command for consistency
+        var result = await deleteWordUseCase.DeleteWordAsync(new DeleteNicknameWordCommand(nicknameWordId), ct);
         return result.IsFailed ? this.ToProblem(result) : NoContent();
     }
 }

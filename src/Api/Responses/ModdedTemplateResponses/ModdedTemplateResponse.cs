@@ -1,10 +1,9 @@
-using Api.Responses.QuestionResponses;   // QuestionResponse (yours, reused)
-using Domain.Entities;                   // ModdedTemplate, Question
+using Api.Responses.QuestionResponses;
+using Domain.Entities;
 
 namespace Api.Responses.ModdedTemplateResponses
 {
-    // The "full" version for lists.
-    // Questions is null unless they were fetched (only GET does that).
+    // Questions is null unless fetched (only GET does that).
     public record ModdedTemplateResponse(
         Guid Id,
         Guid ProjectId,

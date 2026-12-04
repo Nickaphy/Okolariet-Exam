@@ -18,28 +18,25 @@ public static class ApiDependencyInjection
 {
     public static IServiceCollection AddAPI(this IServiceCollection services, IConfiguration config)
     {
-        // Controllers live in this assembly, so AddApplicationPart is done here and not in the Host
+        // Controllers live in this assembly, so they're registered here and not in the Host.
         services.AddControllers()
             .AddApplicationPart(typeof(ApiDependencyInjection).Assembly)
             .AddJsonOptions(o =>
             {
                 o.JsonSerializerOptions.Converters.Add(
-                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));   // Admin -> "admin" in JSON
+                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
 
-                // Leave null properties out of responses. The contract marks optional fields as
-                // "present when ..." (e.g. assetKind only when assetId is set), and the Web's generated
-                // client uses non-nullable enums for them: an explicit "assetKind": null would crash the kiosk.
+                // Leave null properties out: the contract marks optional fields "present when ...", and the Web client's
+                // non-nullable enums would crash on an explicit null (e.g. assetKind).
                 o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
             });
         services.AddProblemDetails();
 
-        // ---- JWT validation ----
         var jwt = config.GetSection("JwtSettings").Get<JwtSettings>();
-        if (jwt is null || Encoding.UTF8.GetByteCount(jwt.Secret) < 32) // Stops if it's less than 32 characters
+        if (jwt is null || Encoding.UTF8.GetByteCount(jwt.Secret) < 32)
             throw new InvalidOperationException(
                 "JwtSettings__Secret is missing or shorter than 32 bytes. Copy .env.example to .env and fill it in.");
 
-        // ---- JWT Bearer authentication -----
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(o =>
             {
@@ -81,22 +78,20 @@ public static class ApiDependencyInjection
                 };
             });
 
-        // ---- Authorization: THE one place the role is enforced (see Application/Auth/AuthRoles).
-        // Every endpoint needs a logged-in Admin, unless it says otherwise:
-        //   [AllowAnonymous] = the kiosk's public endpoints;   [Authorize] = any logged-in staff member (log out).
-        // Controllers don't repeat [Authorize(Roles = "Admin")]: the fallback policy already covers them.
+        // The one place the role is enforced (see Application/Auth/AuthRoles). Every endpoint needs a logged-in Admin
+        // unless marked [AllowAnonymous] (kiosk) or [Authorize] (any logged-in staff, e.g. log out).
         services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
             .RequireRole(AuthRoles.Admin)
             .Build());
 
-        // ---- Rate limit on login/refresh, per client IP ----
+        // Rate limit on login/refresh, per client IP
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) })); // limits that only 10 calls are allowed per minute. Anti-botting defense
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
             o.OnRejected = (ctx, _) =>
             {
                 ctx.HttpContext.Response.Headers.RetryAfter = "60";
@@ -104,10 +99,9 @@ public static class ApiDependencyInjection
             };
         });
 
-        // ---- CORS for the Blazor app ----
-        // Cors:WebOrigin may list several origins separated by ';' (the Web's http and https launch profiles).
+        // Cors:WebOrigin may list several origins separated by ';' (the Web's http and https profiles).
         var webOrigins = (config["Cors:WebOrigin"]
-            ?? throw new InvalidOperationException("Cors:WebOrigin is missing in appsettings.json.")) // prevents CORS errors, important since the Web and Host run on different ports.
+            ?? throw new InvalidOperationException("Cors:WebOrigin is missing in appsettings.json.")) // fail fast: the Web and Host run on different ports
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         services.AddCors(o => o.AddDefaultPolicy(p => p
             .WithOrigins(webOrigins)

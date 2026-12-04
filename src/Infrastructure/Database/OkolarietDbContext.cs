@@ -5,9 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database
 {
-    // The EF Core representation of the database. Each DbSet maps to one table.
-    // Every IEntityTypeConfiguration in this assembly is picked up automatically
-    // in OnModelCreating, so adding a configuration file is enough to register it.
+    // Each DbSet maps to one table. Every IEntityTypeConfiguration in this assembly is picked up in OnModelCreating.
     public sealed class OkolarietDbContext(DbContextOptions<OkolarietDbContext> options) : DbContext(options)
     {
         // Staff and login

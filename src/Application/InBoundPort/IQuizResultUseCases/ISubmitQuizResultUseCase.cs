@@ -4,8 +4,6 @@ using FluentResults;
 
 namespace Application.InBoundPort.IQuizResultUseCases
 {
-    // The inbound port implemented by the application
-    // The command carries the guest selection
     public interface ISubmitQuizResultUseCase
     {
         Task<Result<SubmittedQuizAnswer>> SubmitAsync(

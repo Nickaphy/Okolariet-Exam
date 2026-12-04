@@ -11,13 +11,13 @@ public sealed class ListUsersAdapter(OkolarietDbContext db) : IListUsersAsync
     public async Task<PagedList<User>> ListAsync(
         Guid? moddedTemplateId, string sort, int page, int pageSize, CancellationToken ct)
     {
-        var query = db.Users.AsNoTracking(); // Execute query with no tracking and retrieve users from the database
-        if (moddedTemplateId is Guid quizId) //
+        var query = db.Users.AsNoTracking();
+        if (moddedTemplateId is Guid quizId)
             query = query.Where(user => user.ModdedTemplateId == quizId);
 
         var total = await query.CountAsync(ct);
 
-        // Calculate the percentage from the two stored score fields so SQL Server can sort it.
+        // Percentage calculated from the two stored score fields so SQL Server can sort by it.
         var sorted = sort == "bestScore"
             ? query.OrderByDescending(user => 100.0 * user.Score.Correct / user.Score.TotalQuestions)
             : query.OrderByDescending(user => user.CreatedAt);

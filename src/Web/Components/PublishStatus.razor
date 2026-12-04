@@ -1,5 +1,4 @@
-@* The small status label of an exhibition: "Udgivet · version 3" (green) or "Ikke udgivet endnu" (grey).
-   Used on the list of exhibitions and in the editor. *@
+@* Small status label: "Udgivet · version 3" (green) or "Ikke udgivet endnu" (grey). *@
 
 @if (Version is { } version)
 {
@@ -11,6 +10,5 @@ else
 }
 
 @code {
-    // Project.LatestVersionNumber: null until the exhibition has been published once.
     [Parameter] public int? Version { get; set; }
 }

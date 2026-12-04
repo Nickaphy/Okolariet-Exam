@@ -1,9 +1,9 @@
-using Application.Commands.ProjectCommands;            // UpdateProjectCommand
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, Precondition*Error
-using Application.Helpers;                             // ETags
-using Application.OutBoundPort.IProjectRepository;     // IGetProjectByIdAsync, IModdedTemplateBelongsToProjectAsync, IUpdateProjectAsync
-using Application.UseCases.Projects;                   // UpdateProjectUseCase
-using Domain.Entities;                                 // Project
+using Application.Commands.ProjectCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.OutBoundPort.IProjectRepository;
+using Application.UseCases.Projects;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Projects

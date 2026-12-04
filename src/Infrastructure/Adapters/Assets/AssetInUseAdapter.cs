@@ -6,12 +6,8 @@ namespace Infrastructure.Adapters.Assets
 {
     public sealed class AssetInUseAdapter(OkolarietDbContext db) : IAssetInUseAsync
     {
-        // Is the file used anywhere staff can see it? A page field, an active question, or an active answer
-        // of an active question.
-        //
-        // Deleted (soft-deleted) questions and answers don't count: staff can't see them, so they could never
-        // remove the file from them, and the file could never be deleted. DeleteAssetAdapter clears those
-        // hidden references when the file is deleted.
+        // Is the file used anywhere staff can see it (a page field, an active question, or an answer of an active question)?
+        // Soft-deleted questions and answers don't count; DeleteAssetAdapter clears those hidden references when the file is deleted.
         public async Task<bool> AssetInUseAsync(Guid assetId, CancellationToken ct)
         {
             if (await db.ModdedTemplateItems.AnyAsync(i => i.AssetId == assetId, ct))

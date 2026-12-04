@@ -1,6 +1,5 @@
 namespace Api.Responses.SessionsResponses
 {
-// The JSON returned when the guest requests their session progress.
 public record SessionSummaryResponse(
     Guid Id,
     DateTime StartedAt,

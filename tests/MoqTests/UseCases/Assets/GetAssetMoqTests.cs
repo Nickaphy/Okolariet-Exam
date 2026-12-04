@@ -1,8 +1,8 @@
-using Application.ErrorMessages;                 // NotFoundError
-using Application.OutBoundPort.IAssetRepository; // IGetAssetByIdAsync
-using Application.OutBoundPort.IFileStorage;     // IOpenFileAsync
-using Application.UseCases.Assets;               // GetAssetUseCase
-using Domain.Entities;                           // Asset
+using Application.ErrorMessages;
+using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.IFileStorage;
+using Application.UseCases.Assets;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Assets

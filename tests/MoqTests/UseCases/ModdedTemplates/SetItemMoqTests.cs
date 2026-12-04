@@ -1,15 +1,15 @@
-using Application.Commands.ModdedTemplateCommands;          // SetItemCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.Helpers;                                  // SetItemResult
-using Application.OutBoundPort.IAssetRepository;            // IGetAssetByIdAsync
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
-using Application.OutBoundPort.ITemplateRepository;         // IGetTemplateByTypeAsync
-using Application.UseCases.ModdedTemplates;                 // SetItemUseCase
-using Domain.Entities;                                      // ModdedTemplate, Template, Asset
-using Domain.Enums;                                         // AssetKind
-using FluentResults;                                        // Result
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.ITemplateRepository;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
+using Domain.Enums;
+using FluentResults;
 using Moq;
-using MoqTests.TestHelpers;                                 // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.ModdedTemplates
 {

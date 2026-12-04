@@ -1,8 +1,8 @@
-using Application.Commands.ProjectCommands;            // CreateProjectCommand
-using Application.ErrorMessages;                       // BusinessRuleError, UnexpectedError
-using Application.OutBoundPort.IProjectRepository;     // IAddProjectAsync
-using Application.UseCases.Projects;                   // CreateProjectUseCase
-using Domain.Entities;                                 // Project
+using Application.Commands.ProjectCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IProjectRepository;
+using Application.UseCases.Projects;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Projects

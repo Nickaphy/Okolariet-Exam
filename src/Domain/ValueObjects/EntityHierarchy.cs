@@ -1,7 +1,6 @@
 ﻿namespace Domain.ValueObjects
 {
-    // The shared base class for all entities in the domain.
-    // It provides an Id property to any entity that inherits the aggregate root.
+    // Base class for entities (provides Id).
     public abstract class Entity
     {
         public Guid Id { get; protected set; }
@@ -18,7 +17,7 @@
             => Id.GetHashCode();
     }
 
-    // The outlet your aggregate root inherits from : Aggregateroot. It provides the Id property to any aggregate root that inherits it.
+    // Base class for aggregate roots.
     public abstract class Aggregateroot : Entity
     {
 

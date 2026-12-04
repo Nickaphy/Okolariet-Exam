@@ -3,13 +3,13 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    // The nicknames a user can select after completing a game or quiz.
-    public class NicknameWord : Aggregateroot // Get's id from the EntityHierarchy
+    // Nicknames a user can pick after finishing a quiz or game.
+    public class NicknameWord : Aggregateroot
     {
         public string Text { get; private set; } = "";
         public bool IsActive { get; private set; }
 
-        private NicknameWord() { } // For EF Core
+        private NicknameWord() { }
 
         public NicknameWord(string text, bool isActive = true)
         {

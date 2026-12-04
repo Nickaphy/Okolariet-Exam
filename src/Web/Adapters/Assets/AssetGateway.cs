@@ -6,7 +6,6 @@ using Web.Helpers;
 using Web.Ports.Assets;
 using Web.Ports.Helpers;
 
-//In here, if the API sends something back, it will unwrap; if it sends nothing, it will delete it and ensure it did (EnsureSuccess).
 namespace Web.Adapters.Assets
 {
     public class AssetGateway(IAssetsApi api) : IAssetGateway

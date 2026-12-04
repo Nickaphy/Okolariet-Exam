@@ -2,7 +2,7 @@
 {
     public class PasswordPolicy
     {
-        // 12, the same as the API (MinLength(12) on the requests) and openapi.yaml.
+        // Same as the API and openapi.yaml.
         public int MinLength { get; init; } = 12;
         public int MaxLength { get; init; } = 128;
         public bool RequireUppercase { get; init; } = true;

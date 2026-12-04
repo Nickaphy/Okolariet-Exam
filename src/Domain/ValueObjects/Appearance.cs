@@ -3,7 +3,7 @@ using Domain.Exceptions;
 
 namespace Domain.ValueObjects
 {
-    // Colours and font of a modded template. Presentation only. null means "use the default".
+    // Colours and font of a page. Null = use the default.
     public record Appearance
     {
         public static readonly Appearance Empty = new(null, null, null, null);
@@ -24,7 +24,7 @@ namespace Domain.ValueObjects
             FontFamily = fontFamily;
         }
 
-        // A colour must look like #82afbb - # followed by 6 hex digits.
+        // Must look like #82afbb.
         private static string? ValidateColor(string? color, string paramName)
         {
             if (color is null)

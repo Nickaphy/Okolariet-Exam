@@ -1,7 +1,7 @@
-using Application.Commands.AnswerCommands;   // CreateAnswerCommand, UpdateAnswerCommand, DeleteAnswerCommand
-using Application.ErrorMessages;             // NotFoundError, BusinessRuleError
-using Application.UseCases.Answers;          // the answer use cases
-using xUnitTests.ApplicationTests.Fakes;     // fakes
+using Application.Commands.AnswerCommands;
+using Application.ErrorMessages;
+using Application.UseCases.Answers;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

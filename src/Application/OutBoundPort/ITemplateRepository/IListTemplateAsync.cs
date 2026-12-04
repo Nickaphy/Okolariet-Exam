@@ -1,4 +1,4 @@
-using Domain.Entities;   // Template
+using Domain.Entities;
 
 namespace Application.OutBoundPort.ITemplateRepository
 {

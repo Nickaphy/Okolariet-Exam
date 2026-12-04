@@ -10,13 +10,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Staff
 {
-    // Use case for retrieving a staff member by ID
     public class GetStaffUseCase : IGetStaffUseCase
     {
         private readonly IGetByIdAsync getById;
 
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log;
 
         public GetStaffUseCase(IGetByIdAsync getById, ILogger<GetStaffUseCase>? logger = null)
@@ -34,11 +31,11 @@ namespace Application.UseCases.Staff
                     ? Result.Fail<StaffMember>(new NotFoundError("Staff member not found."))
                     : Result.Ok(member);
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetStaffUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

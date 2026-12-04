@@ -1,8 +1,8 @@
-using Application.Commands.ModdedTemplateCommands;          // ClearItemCommand
-using Application.ErrorMessages;                            // NotFoundError
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
-using Application.UseCases.ModdedTemplates;                 // ClearItemUseCase
-using Domain.Entities;                                      // ModdedTemplate, Template
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.ModdedTemplates

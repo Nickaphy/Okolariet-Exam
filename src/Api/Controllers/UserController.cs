@@ -13,14 +13,12 @@ namespace Api.Controllers
 [Route("api/v1/users")]
 public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCase getUserUseCase, IDeleteUserUseCase deleteUserUseCase, IClearQuizLeaderboardUseCase clearQuizLeaderboardUseCase, IListUsersUseCase listUsersUseCase) : ControllerBase
 {
-    // Create the User
     [AllowAnonymous]
     [HttpPost]
     public async Task<ActionResult<UserResponse>> Create(
         [FromBody] CreateUserRequest request,
         CancellationToken ct)
     {
-        // Create the application layer command record from the gathered request data
         var command = new CreateUserCommand(
             request.SessionId,
             request.ModdedTemplateId,
@@ -28,9 +26,8 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
             request.Nickname.SecondWordId,
             request.Nickname.Number);
 
-        var result = await createUserUseCase.PostUserAsync(command, ct); // Calls the inbound port for the application
+        var result = await createUserUseCase.PostUserAsync(command, ct);
 
-        // If the result is failed, return a problem response with the error details
         if (result.IsFailed)
             return this.ToProblem(result);
 
@@ -39,7 +36,6 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         return Created($"/api/v1/users/{response.Id}", response);
     }
 
-    // GET /api/v1/users/{userId}
     [AllowAnonymous]
     [HttpGet("{userId:guid}")]
     public async Task<ActionResult<UserResponse>> Get(
@@ -54,11 +50,9 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         return Ok(UserResponse.From(result.Value));
     }
    
-   // DELETE /api/v1/users/{userId}
    [HttpDelete("{userId:guid}")]
    public async Task<IActionResult> Delete(Guid userId, CancellationToken ct)
     {
-        // await the deletion 
         var result = await deleteUserUseCase.DeleteAsync(userId, ct);
 
         if (result.IsFailed)
@@ -82,49 +76,33 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         return NoContent();
     }
 
-    // GET /api/v1/users
-    // Returns a page of saved leaderboard entries.
-    // Example: /api/v1/users?sort=bestScore&page=1&pageSize=20
-    [AllowAnonymous] // Guests can view the leaderboard without logging in.
+    // A page of saved leaderboard entries, e.g. /api/v1/users?sort=bestScore&page=1&pageSize=20
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<PagedResponse<UserResponse>>> List(
-        // Guid? allows null. Omitting this filter includes entries from all quizzes.
         [FromQuery] Guid? moddedTemplateId = null,
 
-        // Only these two sorting options are accepted. Default is bestScore.
+        // Only bestScore or newest; default bestScore.
         [FromQuery, RegularExpression("^(bestScore|newest)$")]
         string sort = "bestScore",
 
-        // Page numbers start at 1. Each page contains up to pageSize entries.
         [FromQuery, Range(1, int.MaxValue)] int page = 1,
 
-        // Limit each page to 1-100 entries. Default is 20.
+        // 1-100 entries per page; default 20.
         [FromQuery, Range(1, 100)] int pageSize = 20,
         CancellationToken ct = default)
     {
-        // ASP.NET reads the parameters from the URL's query string.
-        // With [ApiController], invalid values caught by the attributes above
-        // produce HTTP 400 before this method's body runs.
-
-        // Call the Application layer through its inbound port.
-        // Pass the optional quiz filter, sorting option, and pagination settings.
         var result = await listUsersUseCase.ListAsync(
             moddedTemplateId, sort, page, pageSize, ct);
 
-        // Translate an Application failure into an HTTP problem response.
         if (result.IsFailed)
             return this.ToProblem(result);
 
-        // Unwrap the successful Result to access the PagedList<User>.
-        // It contains the domain entries and the pagination information.
         var entries = result.Value;
 
-        // Each User entity becomes a UserResponse (with its score).
         var items = entries.Items.Select(UserResponse.From).ToList();
 
-        // Return HTTP 200 with the entries and pagination information as JSON.
-        // TotalCount counts ALL matching entries before pagination.
-        // For example, Items might contain 20 entries while TotalCount is 135.
+        // TotalCount counts all matching entries before paging (Items may hold 20 while TotalCount is 135).
         return Ok(new PagedResponse<UserResponse>(
             items,
             entries.Page,

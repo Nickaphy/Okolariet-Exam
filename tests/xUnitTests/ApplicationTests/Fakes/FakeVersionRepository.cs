@@ -1,7 +1,7 @@
-using Application.OutBoundPort.IVersionRepository;   // the version ports
-using Domain.Entities;                               // PublishedVersion
-using Domain.ValueObjects;                           // VersionSnapshot, Appearance
-using FluentResults;                                 // Result
+using Application.OutBoundPort.IVersionRepository;
+using Domain.Entities;
+using Domain.ValueObjects;
+using FluentResults;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

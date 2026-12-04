@@ -4,10 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Database
 {
-    // Inserts a starter list of nickname words when the table is empty.
-    // The kiosk needs at least 10 active words to suggest nicknames, and DeleteWordUseCase refuses to go below 10,
-    // so a fresh database must start with enough words.
-    // The words satisfy the same rule as NicknameWordRequest: letters only, 2-20 characters.
+    // Inserts a starter list of nickname words when the table is empty. The kiosk needs at least 10 active words
+    // and DeleteWordUseCase won't go below 10.
     public sealed class NicknameWordSeeder(OkolarietDbContext db, ILogger<NicknameWordSeeder> logger)
     {
         private static readonly string[] Words =
@@ -26,7 +24,7 @@ namespace Infrastructure.Database
 
         public async Task SeedAsync(CancellationToken ct = default)
         {
-            // If any word exists, staff may have edited the list, so it is never added to or overwritten.
+            // If any word exists, staff may have edited the list, so never add to or overwrite it.
             if (await db.NicknameWords.AnyAsync(ct))
                 return;
 

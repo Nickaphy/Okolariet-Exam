@@ -15,8 +15,6 @@ namespace Application.UseCases.Nickname
         private readonly IGetAsync get;
         private readonly IRemoveAsync remove;
         private readonly ICountActiveAsync countActive;
-        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
         private readonly ILogger log;
 
         public DeleteWordUseCase(IGetAsync get, IRemoveAsync remove, ICountActiveAsync countActive, ILogger<DeleteWordUseCase>? logger = null)
@@ -34,17 +32,17 @@ namespace Application.UseCases.Nickname
                 if (word is null)
                     return Result.Fail(new NotFoundError("Nickname word not found."));
 
-                if (await countActive.CountActiveAsync(ct) <= 10)   // spec: the kiosk needs 10 words
+                if (await countActive.CountActiveAsync(ct) <= 10)   // the kiosk needs 10 words
                     return Result.Fail(new BusinessRuleError("At least 10 words must remain."));
 
                 await remove.RemoveAsync(word, ct);
                 return Result.Ok();
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteWordUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

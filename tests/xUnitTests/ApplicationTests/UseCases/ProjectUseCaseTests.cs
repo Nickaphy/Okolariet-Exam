@@ -1,9 +1,9 @@
-using Application.Commands.ProjectCommands;   // CreateProjectCommand, UpdateProjectCommand, DeleteProjectCommand
-using Application.ErrorMessages;              // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.UseCases.Projects;          // CreateProjectUseCase, UpdateProjectUseCase
-using Domain.Entities;                        // Project
-using Domain.ValueObjects;                    // Appearance
-using xUnitTests.ApplicationTests.Fakes;      // FakeProjectStore
+using Application.Commands.ProjectCommands;
+using Application.ErrorMessages;
+using Application.UseCases.Projects;
+using Domain.Entities;
+using Domain.ValueObjects;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

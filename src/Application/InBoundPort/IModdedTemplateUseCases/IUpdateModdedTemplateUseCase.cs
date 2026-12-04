@@ -1,6 +1,6 @@
-using Application.Commands.ModdedTemplateCommands;   // UpdateModdedTemplateCommand
-using Domain.Entities;                               // ModdedTemplate
-using FluentResults;                                 // Result
+using Application.Commands.ModdedTemplateCommands;
+using Domain.Entities;
+using FluentResults;
 
 namespace Application.InBoundPort.IModdedTemplateUseCases
 {

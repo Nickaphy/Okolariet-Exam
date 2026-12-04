@@ -13,13 +13,12 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Api.Controllers
 {
     // Log in, renew a login, log out.
-    // TO-DO create Password Reset
+    // TODO: password reset.
     [ApiController]
     [Route("api/v1/auth/tokens")]
     public sealed class AuthController : ControllerBase
     {
-        // POST /auth/tokens. The grant type decides what happens (see TokenRequest).
-        // Anonymous (you aren't logged in yet) and rate limited per client.
+        // The grant type decides what happens (see TokenRequest). Anonymous and rate limited.
         [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
         public async Task<IActionResult> CreateToken([FromBody] TokenRequest request,
             [FromServices] ILoginUseCase login,
@@ -47,16 +46,15 @@ namespace Api.Controllers
 
             if (result.IsFailed) return this.ToProblem(result);
 
-            // 201 Created, as in the contract. Tokens must never be cached by a browser or proxy.
+            // 201 as in the contract; tokens must never be cached.
             var t = result.Value;
             Response.Headers.CacheControl = "no-store";
             return StatusCode(StatusCodes.Status201Created,
                 new TokenResponse(t.AccessToken, "Bearer", t.AccessTokenExpiresAt, t.RefreshToken, t.RefreshTokenExpiresAt));
         }
 
-        // DELETE /auth/tokens/current: log out. [Authorize] = any logged-in staff member.
-        // The login is revoked, so its refresh token stops working. The access token itself is stateless
-        // and works until it expires (at most 15 minutes), so the editor throws it away too.
+        // Revokes the login, so its refresh token stops working. The access token is stateless and works until it expires
+        // (15 minutes at most), so the editor discards it too.
         [HttpDelete("current"), Authorize]
         public async Task<IActionResult> Logout([FromServices] ILogoutUseCase useCase, CancellationToken ct)
         {
@@ -64,7 +62,6 @@ namespace Api.Controllers
             return NoContent();
         }
 
-        // 400 with a ProblemDetails, the same shape as the automatic model validation errors.
         private IActionResult Invalid(string detail) =>
             Problem(detail: detail, statusCode: StatusCodes.Status400BadRequest, title: "Bad Request");
     }

@@ -3,7 +3,7 @@ using FluentResults;
 
 namespace Application.InBoundPort.IStatisticsUseCases
 {
-    // Inbound ports for the Statistics endpoints. Each method matches one endpoint in openapi.yaml.
+    // Inbound ports for the Statistics endpoints; each method matches one endpoint in openapi.yaml.
 
     // GET /projects/{projectId}/statistics (kiosk, anonymous)
     public interface IGetProjectStatisticsUseCase { Task<Result<ProjectStatistics>> GetAsync(Guid projectId, CancellationToken ct); }

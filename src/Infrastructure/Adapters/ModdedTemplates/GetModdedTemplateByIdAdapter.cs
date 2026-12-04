@@ -7,8 +7,7 @@ namespace Infrastructure.Adapters.ModdedTemplates
 {
     public sealed class GetModdedTemplateByIdAdapter(OkolarietDbContext db) : IGetModdedTemplateByIdAsync
     {
-        // Tracked on purpose: SetItem, ClearItem, Update and Delete change it and save it in the same request.
-        // Items are loaded through AutoInclude (see ModdedTemplateConfiguration).
+        // Tracked on purpose: SetItem, ClearItem, Update and Delete change it in the same request. Items are loaded via AutoInclude.
         public Task<ModdedTemplate?> GetModdedTemplateByIdAsync(Guid moddedTemplateId, CancellationToken ct) =>
             db.ModdedTemplates.FirstOrDefaultAsync(m => m.Id == moddedTemplateId, ct);
     }

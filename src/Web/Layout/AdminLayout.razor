@@ -2,7 +2,7 @@
 @inject AuthService Auth
 @inject NavigationManager Nav
 
-@* The frame around every admin page: the green menu on the left (logo, pages, who is logged in, log out) and the page itself. *@
+@* The frame around every admin page: the green menu on the left and the page itself. *@
 
 <div class="admin-shell">
     <aside class="sidebar">
@@ -50,7 +50,7 @@
 </div>
 
 @code {
-    // The menu on the left. NavLink marks the item whose address the current page starts with.
+    // NavLink marks the item whose address the current page starts with.
     private static readonly (string Href, string Icon, string Text)[] NavItems =
     [
         ("admin/projects", "slideshow", "Udstillinger"),

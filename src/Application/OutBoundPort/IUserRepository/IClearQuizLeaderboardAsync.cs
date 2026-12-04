@@ -4,9 +4,7 @@ namespace Application.OutBoundPort.IUserRepository;
 
 public interface IClearQuizLeaderboardAsync
 {
-    // Delete all User entries belonging to this configured quiz.
-    // Return false if the configured quiz does not exist.
-    // Return true for an existing quiz, including an empty leaderboard.
+    // Deletes all entries for this quiz. False if the quiz doesn't exist; true otherwise, also for an empty leaderboard.
     Task<bool> ClearAsync(
         Guid moddedTemplateId,
         CancellationToken ct);

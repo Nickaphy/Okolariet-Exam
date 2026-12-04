@@ -13,9 +13,8 @@ using Domain.Exceptions;
 
 namespace Application.UseCases.Staff
 {
-    // Sets a new password. Changing your own needs the current password; an admin resetting someone else's doesn't.
-    // Afterwards every login of that staff member is revoked (all devices, also the one that made the change),
-    // so a stolen or shared login can't keep refreshing with the old session.
+    // Changing your own password needs the current one; an admin resetting another's doesn't.
+    // All logins of that member are revoked afterwards.
     public class SetStaffPasswordUseCase : ISetStaffPasswordUseCase
     {
         private readonly IGetByIdAsync getById;
@@ -25,8 +24,6 @@ namespace Application.UseCases.Staff
         private readonly IRevokeAllLoginsForStaffAsync revokeAllLogins;
         private readonly TimeProvider time;
         private readonly IPasswordValidatorService _passwordValidator;
-        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
         private readonly ILogger log;
         public SetStaffPasswordUseCase(IGetByIdAsync getById, IUpdateAsync update, IHash hasher, IVerify verifyPassword,
                                        IRevokeAllLoginsForStaffAsync revokeAllLogins, TimeProvider time, ILogger<SetStaffPasswordUseCase>? logger = null)
@@ -54,21 +51,20 @@ namespace Application.UseCases.Staff
 
                 var changingOwn = cmd.Id == cmd.RequestedById;
                 if (changingOwn && (string.IsNullOrEmpty(cmd.CurrentPassword) || !verifyPassword.Verify(member.PasswordHash, cmd.CurrentPassword)))
-                    return Result.Fail(new BusinessRuleError("The current password is missing or wrong."));   // 422
+                    return Result.Fail(new BusinessRuleError("The current password is missing or wrong."));
 
                 member.PasswordHash = hasher.Hash(cmd.NewPassword);
                 await update.UpdateAsync(member, ct);
 
-                // The spec: all existing logins end. Their access tokens still work for at most 15 minutes (stateless JWT),
-                // but they can no longer be refreshed.
+                // Access tokens still work for up to 15 minutes but can no longer be refreshed.
                 await revokeAllLogins.RevokeAllLoginsForStaffAsync(member.Id, time.GetUtcNow(), ct);
                 return Result.Ok();
             }
-            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
+            catch (DomainException ex)
             {
                 return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogError(ex, "Unexpected error in {UseCase}.", nameof(SetStaffPasswordUseCase));
                 return Result.Fail(new UnexpectedError("An unexpected error occurred."));

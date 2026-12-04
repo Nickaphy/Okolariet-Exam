@@ -1,6 +1,6 @@
-using Application.Commands.ModdedTemplateCommands;   // SetItemCommand
-using Application.Helpers;                           // SetItemResult
-using FluentResults;                                 // Result
+using Application.Commands.ModdedTemplateCommands;
+using Application.Helpers;
+using FluentResults;
 
 namespace Application.InBoundPort.IModdedTemplateUseCases
 {

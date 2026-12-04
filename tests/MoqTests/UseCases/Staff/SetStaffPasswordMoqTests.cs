@@ -1,11 +1,11 @@
-using Application.Commands.StaffCommands;           // SetStaffPasswordCommand
-using Application.ErrorMessages;                    // NotFoundError, BusinessRuleError
-using Application.OutBoundPort.IPasswordHash;       // IHash, IVerify
+using Application.Commands.StaffCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IPasswordHash;
 using Application.OutBoundPort.AuthRepository.Logins;
-using Application.OutBoundPort.IStaffRepository;    // IGetByIdAsync, IUpdateAsync
-using Application.UseCases.Staff;                   // SetStaffPasswordUseCase
-using Domain.Entities;                              // StaffMember
-using Domain.Enums;                                 // StaffRole
+using Application.OutBoundPort.IStaffRepository;
+using Application.UseCases.Staff;
+using Domain.Entities;
+using Domain.Enums;
 using Moq;
 
 namespace MoqTests.UseCases.Staff

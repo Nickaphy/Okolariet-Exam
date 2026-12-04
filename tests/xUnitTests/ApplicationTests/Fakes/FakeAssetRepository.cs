@@ -1,7 +1,7 @@
-using Application.Helpers;                         // PagedList
-using Application.OutBoundPort.IAssetRepository;   // the asset ports
-using Domain.Entities;                             // Asset
-using Domain.Enums;                                // AssetKind
+using Application.Helpers;
+using Application.OutBoundPort.IAssetRepository;
+using Domain.Entities;
+using Domain.Enums;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

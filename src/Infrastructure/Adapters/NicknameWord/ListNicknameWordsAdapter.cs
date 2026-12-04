@@ -14,7 +14,7 @@ namespace Infrastructure.Adapters.Nickname
             var items = await db.NicknameWords
                 .AsNoTracking()
                 .OrderBy(w => w.Text)
-                .ThenBy(w => w.Id)   // tie-breaker, so pages never overlap
+                .ThenBy(w => w.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);

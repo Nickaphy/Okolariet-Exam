@@ -1,13 +1,13 @@
-using Application;                                          // SubmittedQuizAnswer
-using Application.Commands.QuizResultCommands;              // SubmitQuizResultCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, ConflictError
-using Application.OutBoundPort.IModdedTemplateRepository;   // ITemplateBelongsToProjectAsync
-using Application.OutBoundPort.IQuestionRepository;         // IGetQuestionByIdAsync
-using Application.OutBoundPort.IQuizResultRepository;       // ITryAddQuizResultAsync
-using Application.OutBoundPort.ISessionRepository;          // IGetSessionByIdAsync
-using Application.UseCases.QuizResults;                     // SubmitQuizResultUseCase
-using Domain.Entities;                                      // Session, Question, Answer, QuizResult
-using FluentResults;                                        // Result
+using Application;
+using Application.Commands.QuizResultCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.IQuizResultRepository;
+using Application.OutBoundPort.ISessionRepository;
+using Application.UseCases.QuizResults;
+using Domain.Entities;
+using FluentResults;
 using Moq;
 
 namespace MoqTests.UseCases.QuizResults

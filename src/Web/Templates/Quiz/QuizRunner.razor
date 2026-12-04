@@ -1,15 +1,9 @@
 @namespace Web.Templates.Quiz
 
-@* The quiz game that every quiz template shares. A quiz template only lays out ONE question screen
-   (between the <QuizRunner> tags); this component does everything around it:
-
-     Question  progress and points at the top, the template's question screen, then the feedback card
-     Finished  a short "quiz over" card. Only shown when no page follows the quiz: normally the guest is sent on
-               to the next page, which is the "Quiz – resultat og highscore" page (QuizResultPage).
-
-   The start screen is NOT part of the quiz any more: it is a page of its own ("Quiz – startskærm", QuizStart)
-   that staff can put before the quiz. Without it the quiz starts at question 1.
-   The code (rules, talking to the server) is in QuizRunner.razor.cs. *@
+@* The quiz game every quiz template shares. A template only lays out ONE question screen (between the <QuizRunner> tags); *@
+@* this component does the rest. Question = progress and points on top, the template's question screen, then the feedback card. *@
+@* Finished = a short "quiz over" card, shown only when no page follows (normally the guest is sent on to QuizResultPage). *@
+@* The start screen is a page of its own (QuizStart); without it the quiz starts at question 1. The code is in QuizRunner.razor.cs. *@
 
 <div class="qr">
     @if (Questions.Count == 0)

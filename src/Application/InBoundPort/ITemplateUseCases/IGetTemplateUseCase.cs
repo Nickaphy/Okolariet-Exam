@@ -1,5 +1,5 @@
-using Domain.Entities;   // Template
-using FluentResults;     // Result
+using Domain.Entities;
+using FluentResults;
 
 namespace Application.InBoundPort.ITemplateUseCases
 {

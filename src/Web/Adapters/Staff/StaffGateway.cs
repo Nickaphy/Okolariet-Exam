@@ -3,11 +3,10 @@ using Web.Api.Contracts;
 using Web.Helpers;
 using Web.Ports.Helpers;
 using Web.Ports.Staff;
-using localStaff = Web.Api.Contracts.Staff; //System is struggling to find the generic Staff, so i enforced a using with a local variable. It's functionally still just a normal Staff
+using localStaff = Web.Api.Contracts.Staff;
 
 namespace Web.Adapters.Staff
 {
-    // This is the Staff Gateway that implements the staff contracts from IStaffGateway. It is responsible for calling the Staff API
     public class StaffGateway (IStaffApi api) : IStaffGateway
     {
         public async Task<PagedResult<localStaff>> ListStaff(int page = 1, int pageSize = 20, CancellationToken ct = default)

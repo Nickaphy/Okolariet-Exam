@@ -1,6 +1,6 @@
 using Domain.Entities;
 using Domain.ValueObjects;
-using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {

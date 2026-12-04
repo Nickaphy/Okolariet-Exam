@@ -1,9 +1,9 @@
-using Application.Commands.ModdedTemplateCommands;          // DeleteModdedTemplateCommand
-using Application.ErrorMessages;                            // NotFoundError, ConflictError
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IIsLinkedFromButtonAsync, IDeleteModdedTemplateAsync
-using Application.OutBoundPort.IProjectRepository;          // IIsMainModdedTemplateAsync
-using Application.UseCases.ModdedTemplates;                 // DeleteModdedTemplateUseCase
-using Domain.Entities;                                      // ModdedTemplate
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.IProjectRepository;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.ModdedTemplates

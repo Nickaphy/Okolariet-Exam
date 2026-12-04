@@ -34,7 +34,7 @@ namespace Domain.Entities
             answers.Add(a);
             return a;
         }
-        // "Delete" is a soft delete, according to Output.cs
+        // Soft delete.
         public void Deactivate() => IsActive = false;
 
         public bool HasExactlyOneCorrectAnswer() => answers.Count(a => a.IsActive && a.IsCorrect) == 1;

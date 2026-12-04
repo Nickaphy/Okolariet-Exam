@@ -1,5 +1,5 @@
-using Application.OutBoundPort.IModdedTemplateRepository;   // the modded template ports
-using Domain.Entities;                                      // ModdedTemplate
+using Application.OutBoundPort.IModdedTemplateRepository;
+using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

@@ -1,9 +1,9 @@
-using Application.Commands.ModdedTemplateCommands;   // the modded template commands
-using Application.ErrorMessages;                     // NotFoundError, ConflictError, BusinessRuleError
-using Application.Helpers;                           // ETags
-using Application.UseCases.ModdedTemplates;          // the modded template use cases
-using Domain.ValueObjects;                           // Appearance
-using xUnitTests.ApplicationTests.Fakes;             // fakes
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.UseCases.ModdedTemplates;
+using Domain.ValueObjects;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
