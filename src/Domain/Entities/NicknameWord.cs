@@ -1,4 +1,5 @@
 ﻿using Domain.ValueObjects;
+using Domain.Exceptions;  
 
 namespace Domain.Entities
 {
@@ -19,7 +20,7 @@ namespace Domain.Entities
         public static void Validate (string text)
         {
             if (string.IsNullOrWhiteSpace(text))
-                throw new ArgumentException("Nickname text cannot be null or whitespace.", nameof(text));
+                throw new ValidationException("Nickname text cannot be null or whitespace.");
         }
         
         public static NicknameWord Create(string text, bool isActive = true)

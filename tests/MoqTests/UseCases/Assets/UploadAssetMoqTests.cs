@@ -110,7 +110,7 @@ namespace MoqTests.UseCases.Assets
             addAsset.Verify(a => a.AddAssetAsync(It.IsAny<Asset>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
-        // StartsWith, because ArgumentException adds " (Parameter 'originalName')" to the message.
+        // StartsWith, so a longer message from the domain still matches.
         [Theory]
         [InlineData("", 3L, "Name required.")]        // no name
         [InlineData("   ", 3L, "Name required.")]     // whitespace name

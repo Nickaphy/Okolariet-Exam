@@ -1,4 +1,5 @@
-using System.Text.RegularExpressions;   // Regex
+using System.Text.RegularExpressions;  
+using Domain.Exceptions; 
 
 namespace Domain.ValueObjects
 {
@@ -15,7 +16,7 @@ namespace Domain.ValueObjects
         public Appearance(string? backgroundColor, string? buttonColor, string? textColor, string? fontFamily)
         {
             if (fontFamily is not null && string.IsNullOrWhiteSpace(fontFamily))
-                throw new ArgumentException("Font family cannot be empty.", nameof(fontFamily));
+                throw new ValidationException("Font family cannot be empty.");
 
             BackgroundColor = ValidateColor(backgroundColor, nameof(backgroundColor));
             ButtonColor = ValidateColor(buttonColor, nameof(buttonColor));
@@ -29,7 +30,7 @@ namespace Domain.ValueObjects
             if (color is null)
                 return null;
             if (!Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$"))
-                throw new ArgumentException($"'{color}' does not follow colour code structure.", paramName);
+                throw new ValidationException($"'{color}' does not follow colour code structure.");
             return color;
         }
     }

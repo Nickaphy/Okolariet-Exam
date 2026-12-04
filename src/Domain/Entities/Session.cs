@@ -1,4 +1,5 @@
 using Domain.ValueObjects;
+using Domain.Exceptions; 
 
 namespace Domain.Entities
 {
@@ -20,7 +21,7 @@ namespace Domain.Entities
         {
             // Validate that the projectId is not empty
             if (projectId == Guid.Empty)
-                throw new ArgumentException("ProjectId cannot be an empty GUID.", nameof(projectId));
+                throw new ValidationException("ProjectId cannot be an empty GUID.");
 
             // Create a new Session object with the provided projectId and the current time
             return new Session(projectId, DateTime.UtcNow);

@@ -1,5 +1,6 @@
-using Domain.Enums;          // SlotKind
-using Domain.ValueObjects;   // Aggregateroot, Appearance
+using Domain.Enums;          
+using Domain.ValueObjects; 
+using Domain.Exceptions; 
 
 namespace Domain.Entities
 {
@@ -60,22 +61,22 @@ namespace Domain.Entities
         public ModdedTemplateItem SetItem(Template template, string slotKey, string? text, Asset? asset, Guid? targetModdedTemplateId)
         {
             if (template.Type != TemplateType)
-                throw new ArgumentException("This is not the template the modded template was built from.", nameof(template));
+                throw new UserInvalidInputException("This is not the template the modded template was built from.");
 
             var slot = template.FindSlot(slotKey)
-                ?? throw new ArgumentException($"The template has no slot called '{slotKey}'.", nameof(slotKey));
+                ?? throw new NotFoundException($"The template has no slot called '{slotKey}'.");
 
             if (text is not null && slot.MaxLength is int maxLength && text.Length > maxLength)
-                throw new ArgumentException($"The text in '{slotKey}' can be at most {maxLength} characters.", nameof(text));
+                throw new ValidationException($"The text in '{slotKey}' can be at most {maxLength} characters.");
 
             if (asset is not null && !asset.FitsSlot(slot.Kind))
-                throw new ArgumentException($"A {asset.Kind} file cannot go in a {slot.Kind} slot.", nameof(asset));
+                throw new UserInvalidInputException($"A {asset.Kind} file cannot go in a {slot.Kind} slot.");
 
             if (targetModdedTemplateId is not null && slot.Kind != SlotKind.Button)
-                throw new ArgumentException("Only buttons can lead to another modded template.", nameof(targetModdedTemplateId));
+                throw new UserInvalidInputException("Only buttons can lead to another modded template.");
 
             if (targetModdedTemplateId == Id)
-                throw new ArgumentException("A button cannot lead to its own modded template.", nameof(targetModdedTemplateId));
+                throw new UserInvalidInputException("A button cannot lead to its own modded template.");
 
             var item = FindItem(slotKey);
             if (item is null)
@@ -102,13 +103,13 @@ namespace Domain.Entities
         private static void ValidateIdleSeconds(int seconds)
         {
             if (seconds != 0 && (seconds < MinIdleSeconds || seconds > MaxIdleSeconds))
-                throw new ArgumentException($"The time before returning to the main menu must be 0 (never) or {MinIdleSeconds}-{MaxIdleSeconds} seconds.", nameof(seconds));
+                throw new ValidationException($"The time before returning to the main menu must be 0 (never) or {MinIdleSeconds}-{MaxIdleSeconds} seconds.");
         }
 
         private static void ValidateTitle(string title)
         {
             if (string.IsNullOrWhiteSpace(title) || title.Length > 120)
-                throw new ArgumentException("Title must be 1-120 characters.", nameof(title));
+                throw new ValidationException("Title must be 1-120 characters.");
         }
     }
 }

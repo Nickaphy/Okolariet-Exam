@@ -1,12 +1,15 @@
-using Application.Commands.ModdedTemplateCommands;          // SetItemCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.Helpers;                                  // SetItemResult
-using Application.InBoundPort.IModdedTemplateUseCases;      // ISetItemUseCase
-using Application.OutBoundPort.IAssetRepository;            // IGetAssetByIdAsync (yours, from Assets)
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
-using Application.OutBoundPort.ITemplateRepository;         // IGetTemplateByTypeAsync
-using Domain.Entities;                                      // Asset
-using FluentResults;                                        // Result
+using Application.Commands.ModdedTemplateCommands;         
+using Application.ErrorMessages;                        
+using Application.Helpers;                                
+using Application.InBoundPort.IModdedTemplateUseCases;   
+using Application.OutBoundPort.IAssetRepository;           
+using Application.OutBoundPort.IModdedTemplateRepository;  
+using Application.OutBoundPort.ITemplateRepository;       
+using Domain.Entities;                                     
+using FluentResults;                                        
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.ModdedTemplates
 {
@@ -14,8 +17,13 @@ namespace Application.UseCases.ModdedTemplates
         IGetModdedTemplateByIdAsync getModdedTemplate,
         IGetTemplateByTypeAsync getTemplate,
         IGetAssetByIdAsync getAsset,
-        IUpdateModdedTemplateAsync updateModdedTemplate) : ISetItemUseCase
+        IUpdateModdedTemplateAsync updateModdedTemplate,
+        ILogger<SetItemUseCase>? logger = null) : ISetItemUseCase
     {
+        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log = logger ?? NullLogger<SetItemUseCase>.Instance;
+
         public async Task<Result<SetItemResult>> SetItemAsync(SetItemCommand cmd, CancellationToken ct)
         {
             try
@@ -60,10 +68,14 @@ namespace Application.UseCases.ModdedTemplates
 
                 return Result.Ok(new SetItemResult(item, created));
             }
-            catch (ArgumentException ex)   // wrong slot, text too long, wrong file kind... thrown by the domain
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                return Result.Fail(new BusinessRuleError(ex.Message));
-                // 422
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(SetItemUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

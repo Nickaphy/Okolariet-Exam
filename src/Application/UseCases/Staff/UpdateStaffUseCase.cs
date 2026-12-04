@@ -8,6 +8,7 @@ using Application.OutBoundPort.IStaffRepository;
 using Domain.Entities;
 using Domain.Enums;
 using FluentResults;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Staff
 {
@@ -49,10 +50,14 @@ namespace Application.UseCases.Staff
                 await update.UpdateAsync(member, ct);
                 return Result.Ok(member);
             }
-            catch (Exception ex) // We do not return the exception to the user, as it can contain sensitive information. Instead we log it and return a generic error message.
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in UpdateStaffUseCase.");
-                return Result.Fail(new UnexpectedError("An unexpected error occurred while updating the staff member."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(UpdateStaffUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

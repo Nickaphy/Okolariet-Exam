@@ -6,6 +6,8 @@ using Application.OutBoundPort.IProjectRepository;
 using Application.OutBoundPort.IVersionRepository;
 using Domain.Entities;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Versions
 {
@@ -61,11 +63,14 @@ namespace Application.UseCases.Versions
 
                 return Result.Ok(version);
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                // Uventede fejl (fx databasen er utilgængelig) logges, men detaljerne vises ikke for brugeren.
-                log.LogError(ex, "Unexpected error in PublishVersionUseCase.");
-                return Result.Fail<PublishedVersion>(new UnexpectedError("An unexpected error occurred while publishing."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(PublishVersionUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

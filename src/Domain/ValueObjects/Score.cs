@@ -1,3 +1,5 @@
+using Domain.Exceptions;
+
 namespace Domain.ValueObjects
 {
     public class Score
@@ -14,11 +16,11 @@ namespace Domain.ValueObjects
         {
             // Total questions must be greater than zero to avoid division by zero and to ensure a valid score.
             if (totalQuestions <= 0)
-                throw new ArgumentException("Total questions must be greater than zero.", nameof(totalQuestions));
+                throw new ValidationException("Total questions must be greater than zero.");
 
             // Correct answers must be more than 0, and correct answers must be less than or equal to total questions
             if (correct < 0 || correct > totalQuestions)
-                throw new ArgumentException("Correct answers must be between 0 and total questions.", nameof(correct));
+                throw new ValidationException("Correct answers must be between 0 and total questions.");
 
             // Assign the values to the properties after validation
             Correct = correct;

@@ -1,5 +1,6 @@
 using Domain.Entities;       // PublishedVersion
 using Domain.ValueObjects;   // VersionSnapshot, Appearance
+using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
 
 namespace xUnitTests.DomainTests
 {
@@ -25,7 +26,7 @@ namespace xUnitTests.DomainTests
         [Fact]
         public void Create_without_project_throws()
         {
-            Assert.Throws<ArgumentException>(() => PublishedVersion.Create(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Snapshot));
+            Assert.Throws<ValidationException>(() => PublishedVersion.Create(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Snapshot));
         }
 
         // 0 is reserved for the draft preview, which is never saved.
@@ -34,7 +35,7 @@ namespace xUnitTests.DomainTests
         [InlineData(-1)]
         public void Create_with_version_number_below_1_throws(int versionNumber)
         {
-            Assert.Throws<ArgumentException>(() => PublishedVersion.Create(Guid.NewGuid(), versionNumber, DateTimeOffset.UnixEpoch, Snapshot));
+            Assert.Throws<ValidationException>(() => PublishedVersion.Create(Guid.NewGuid(), versionNumber, DateTimeOffset.UnixEpoch, Snapshot));
         }
 
         [Fact]

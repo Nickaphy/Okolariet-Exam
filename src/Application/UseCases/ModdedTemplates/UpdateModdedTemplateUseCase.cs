@@ -1,17 +1,25 @@
-using Application.Commands.ModdedTemplateCommands;          // UpdateModdedTemplateCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
-using Application.Helpers;                                  // ETags
-using Application.InBoundPort.IModdedTemplateUseCases;      // IUpdateModdedTemplateUseCase
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
-using Domain.Entities;                                      // ModdedTemplate
-using FluentResults;                                        // Result
+using Application.Commands.ModdedTemplateCommands;        
+using Application.ErrorMessages;                          
+using Application.Helpers;                               
+using Application.InBoundPort.IModdedTemplateUseCases;     
+using Application.OutBoundPort.IModdedTemplateRepository;  
+using Domain.Entities;                                    
+using FluentResults;                                     
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.ModdedTemplates
 {
     public class UpdateModdedTemplateUseCase(
         IGetModdedTemplateByIdAsync getModdedTemplate,
-        IUpdateModdedTemplateAsync updateModdedTemplate) : IUpdateModdedTemplateUseCase
+        IUpdateModdedTemplateAsync updateModdedTemplate,
+        ILogger<UpdateModdedTemplateUseCase>? logger = null) : IUpdateModdedTemplateUseCase
     {
+        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log = logger ?? NullLogger<UpdateModdedTemplateUseCase>.Instance;
+
         public async Task<Result<ModdedTemplate>> UpdateAsync(UpdateModdedTemplateCommand cmd, CancellationToken ct)
         {
             try
@@ -30,10 +38,14 @@ namespace Application.UseCases.ModdedTemplates
                 await updateModdedTemplate.UpdateModdedTemplateAsync(moddedTemplate, ct);
                 return Result.Ok(moddedTemplate);
             }
-            catch (ArgumentException ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                return Result.Fail(new BusinessRuleError(ex.Message));
-                // 422
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(UpdateModdedTemplateUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

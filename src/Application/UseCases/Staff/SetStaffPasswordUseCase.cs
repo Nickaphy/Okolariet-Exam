@@ -8,6 +8,8 @@ using Application.OutBoundPort.IPasswordHash;
 using Application.OutBoundPort.IStaffRepository;
 using Domain.Services;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Staff
 {
@@ -62,10 +64,14 @@ namespace Application.UseCases.Staff
                 await revokeAllLogins.RevokeAllLoginsForStaffAsync(member.Id, time.GetUtcNow(), ct);
                 return Result.Ok();
             }
-            catch(Exception ex) // Don't expose ex to the user, only log it.
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in SetStaffPasswordUseCase.");
-                return Result.Fail(new UnexpectedError($"An unexpected error occurred while setting the staff member's password"));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(SetStaffPasswordUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

@@ -6,6 +6,8 @@ using Application.InBoundPort.IProjectUseCases;
 using Application.OutBoundPort.IProjectRepository;
 using Domain.Entities;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Projects
 {
@@ -19,30 +21,27 @@ namespace Application.UseCases.Projects
 
         public async Task<Result<Project>> CreateAsync(CreateProjectCommand cmd, CancellationToken ct)
         {
-            // Regel: et nyt projekt har endnu ingen skærme og kan derfor ikke have en startskærm.
-            // Fejlen (BusinessRuleError) bliver til HTTP 422 i controlleren.
-            if (cmd.MainModdedTemplateId is not null)
-                return Result.Fail<Project>(new BusinessRuleError("A new project has no modded templates yet."));
-
             try
             {
-                // Project.Create validerer navnet og kaster ArgumentException, hvis det er ugyldigt.
+                // Regel: et nyt projekt har endnu ingen skærme og kan derfor ikke have en startskærm.
+                // Fejlen (BusinessRuleError) bliver til HTTP 422 i controlleren.
+                if (cmd.MainModdedTemplateId is not null)
+                    return Result.Fail<Project>(new BusinessRuleError("A new project has no modded templates yet."));
+
+                // Project.Create validerer navnet og kaster en ValidationException, hvis det er ugyldigt.
                 var project = Project.Create(cmd.Name, cmd.Appearance);
 
                 await add.AddAsync(project, ct);
                 return Result.Ok(project);
             }
-            catch (ArgumentException ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                // Ugyldigt input fra domænet. Beskeden er sikker at vise for brugeren.
-                return Result.Fail<Project>(new BusinessRuleError(ex.Message));
+                return Result.Fail(DomainErrors.From(ex));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
             {
-                // Uventede fejl (fx databasen er utilgængelig) logges, men detaljerne vises ikke for brugeren,
-                // da de kan indeholde interne oplysninger.
-                log.LogError(ex, "Unexpected error in CreateProjectUseCase.");
-                return Result.Fail<Project>(new UnexpectedError("An unexpected error occurred while creating the project."));
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(CreateProjectUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

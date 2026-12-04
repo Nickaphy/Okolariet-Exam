@@ -1,4 +1,5 @@
 using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace Domain.Entities
 {
@@ -41,7 +42,7 @@ namespace Domain.Entities
         private static void Validate(string text)
         {
             if (string.IsNullOrWhiteSpace(text) || text.Length > 500)
-                throw new ArgumentException("Question text must be 1-500 characters.", nameof(text));
+                throw new ValidationException("Question text must be 1-500 characters.");
         }
     }
 }

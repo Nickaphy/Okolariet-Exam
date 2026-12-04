@@ -1,4 +1,5 @@
 ﻿using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace Domain.Entities
 {
@@ -31,11 +32,11 @@ namespace Domain.Entities
         public static PublishedVersion Create(Guid projectId, int versionNumber, DateTimeOffset publishedAt, VersionSnapshot snapshot)
         {
             // Guid.Empty er et tomt id (kun nuller) og peger ikke på noget projekt.
-            if (projectId == Guid.Empty) throw new ArgumentException("ProjectId is required.", nameof(projectId));
+            if (projectId == Guid.Empty) throw new ValidationException("ProjectId is required.");
 
             // Versionsnummer 0 er reserveret til forhåndsvisning (draft), som aldrig gemmes.
             // Gemte versioner starter derfor på 1.
-            if (versionNumber < 1) throw new ArgumentException("Version numbers start at 1.", nameof(versionNumber));
+            if (versionNumber < 1) throw new ValidationException("Version numbers start at 1.");
 
             ArgumentNullException.ThrowIfNull(snapshot);
 

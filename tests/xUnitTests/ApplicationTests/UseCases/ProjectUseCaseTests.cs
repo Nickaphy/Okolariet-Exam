@@ -7,8 +7,8 @@ using xUnitTests.ApplicationTests.Fakes;      // FakeProjectStore
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
-    // ListProjectsUseCase, GetProjectUseCase and DeleteProjectUseCase live in MoreProjectUseCases.cs without a namespace,
-    // so they need no using.
+    // ListProjectsUseCase, GetProjectUseCase and DeleteProjectUseCase each have their own file in
+    // Application/UseCases/Projects and the same namespace as Create/UpdateProjectUseCase.
     public class ProjectUseCaseTests
     {
         private static readonly CancellationToken Ct = CancellationToken.None;

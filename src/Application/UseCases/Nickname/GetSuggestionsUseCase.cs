@@ -5,6 +5,8 @@ using Application.InBoundPort.INicknameUseCases;
 using Application.OutBoundPort.INicknameWordRepository;
 using Domain.Entities;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Nickname
 {
@@ -26,10 +28,14 @@ namespace Application.UseCases.Nickname
                 var words = await randomActive.GetRandomActiveAsync(SuggestionCount, ct);
                 return Result.Ok(words);
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in GetSuggestionsUseCase.");
-                return Result.Fail<IReadOnlyList<NicknameWord>>(new UnexpectedError("An unexpected error occurred while fetching nickname suggestions."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetSuggestionsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

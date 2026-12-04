@@ -4,7 +4,9 @@ using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
 using Application.InBoundPort.IStaffUseCases;
 using Application.OutBoundPort.IStaffRepository;
+using Application.Helpers;
 using Domain.Enums;
+using Domain.Exceptions;
 using FluentResults;
 
 namespace Application.UseCases.Staff
@@ -47,10 +49,14 @@ namespace Application.UseCases.Staff
                 await delete.DeleteAsync(member, ct);
                 return Result.Ok();
             }
-            catch (Exception ex) // Don't expose ex to the user, only log it.
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in DeleteStaffUseCase.");
-                return Result.Fail(new UnexpectedError($"An unexpected error occurred while deleting staff member"));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteStaffUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
             finally // Ensure we always release lock
             {

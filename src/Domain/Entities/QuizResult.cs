@@ -1,4 +1,5 @@
 using Domain.ValueObjects;
+using Domain.Exceptions; 
 
 
 namespace Domain.Entities
@@ -33,7 +34,7 @@ namespace Domain.Entities
         {
             // Rejects ampty sessionId
             if (sessionId == Guid.Empty)
-                throw new ArgumentException("SessionId cannot be empty.", nameof(sessionId));
+                throw new ValidationException("SessionId cannot be empty.");
             // Question cannot be null
             ArgumentNullException.ThrowIfNull(question);
             // Answer cannot be null
@@ -41,7 +42,7 @@ namespace Domain.Entities
 
             // The Answer must belong to the question
             if (answer.QuestionId != question.Id)
-                throw new ArgumentException("The answer must belong to the question", nameof(answer));
+                throw new UserInvalidInputException("The answer must belong to the question");
 
             // Return the QuizResult entity
             return new QuizResult(

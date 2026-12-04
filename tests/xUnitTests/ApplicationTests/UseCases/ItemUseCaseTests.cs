@@ -70,11 +70,12 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
-        public async Task SetItem_with_unknown_slot_is_BusinessRuleError()
+        public async Task SetItem_with_unknown_slot_is_NotFoundError()
         {
+            // The domain throws a NotFoundException: the slot doesn't exist in the template (404).
             var result = await SetItemUseCase().SetItemAsync(new SetItemCommand(menu.Id, "button99", "Hej", null, null), Ct);
 
-            Assert.True(result.HasError<BusinessRuleError>());
+            Assert.True(result.HasError<NotFoundError>());
             Assert.Empty(menu.Items);
             Assert.Equal(0, moddedTemplates.UpdateCount);
         }

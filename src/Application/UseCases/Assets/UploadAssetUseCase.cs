@@ -5,14 +5,23 @@ using Application.OutBoundPort.IFileStorage;
 using Application.ErrorMessages;
 using Domain.Entities;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Assets
 {
 public class UploadAssetUseCase(
     ISaveFileAsync saveFile,
     IAddAssetAsync addAsset,
-    TimeProvider time) : IUploadAssetUseCase
+    TimeProvider time,
+    ILogger<UploadAssetUseCase>? logger = null) : IUploadAssetUseCase
     {
+        // Unexpected errors (database down, a bug ...) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out: in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log = logger ?? NullLogger<UploadAssetUseCase>.Instance;
+
         public async Task<Result<Asset>> UploadAsync(UploadAssetCommand cmd, CancellationToken ct)
         {
             try
@@ -39,9 +48,14 @@ public class UploadAssetUseCase(
                 await addAsset.AddAssetAsync(asset, ct);
                 return Result.Ok(asset);
             }
-            catch (ArgumentException ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                return Result.Fail(new BusinessRuleError(ex.Message));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(UploadAssetUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

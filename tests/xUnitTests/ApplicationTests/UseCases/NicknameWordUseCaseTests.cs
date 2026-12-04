@@ -1,8 +1,8 @@
-using Application.Commands.NicknameCommands;   // AddNicknameWordCommand, DeleteNicknameWordCommand
-using Application.ErrorMessages;               // ConflictError, NotFoundError, BusinessRuleError
-using Application.UseCases.Nickname;           // AddWordUseCase, DeleteWordUseCase
-using Domain.Entities;                         // NicknameWord
-using xUnitTests.ApplicationTests.Fakes;       // FakeNicknameWordRepository
+using Application.Commands.NicknameCommands;  
+using Application.ErrorMessages;               
+using Application.UseCases.Nickname;        
+using Domain.Entities;                        
+using xUnitTests.ApplicationTests.Fakes;      
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
@@ -59,13 +59,14 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
-        public async Task Add_blank_word_throws_instead_of_returning_a_failed_result()
+        public async Task Add_blank_word_is_BusinessRuleError_and_adds_nothing()
         {
-            // Documents current behaviour: the entity throws and the use case doesn't catch it.
-            // The Api's [Required] attribute stops blank words before they get here.
+            // The entity throws a ValidationException; the use case's first catch turns it into a BusinessRuleError (422).
             var useCase = new AddWordUseCase(words, words);
 
-            await Assert.ThrowsAsync<ArgumentException>(() => useCase.AddWordAsync(new AddNicknameWordCommand(" "), Ct));
+            var result = await useCase.AddWordAsync(new AddNicknameWordCommand(" "), Ct);
+
+            Assert.True(result.HasError<BusinessRuleError>());
             Assert.Empty(words.Words);
         }
 

@@ -1,4 +1,5 @@
 using Domain.Entities;   // Question, Answer
+using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
 
 namespace xUnitTests.DomainTests
 {
@@ -34,13 +35,13 @@ namespace xUnitTests.DomainTests
         [InlineData("   ")]
         public void Create_with_blank_text_throws(string text)
         {
-            Assert.Throws<ArgumentException>(() => Question.Create(Guid.NewGuid(), text, null, 0));
+            Assert.Throws<ValidationException>(() => Question.Create(Guid.NewGuid(), text, null, 0));
         }
 
         [Fact]
         public void Create_with_501_characters_throws()
         {
-            Assert.Throws<ArgumentException>(() => Question.Create(Guid.NewGuid(), new string('a', 501), null, 0));
+            Assert.Throws<ValidationException>(() => Question.Create(Guid.NewGuid(), new string('a', 501), null, 0));
         }
 
         [Fact]
@@ -62,7 +63,7 @@ namespace xUnitTests.DomainTests
             var question = TestData.Question();
             var oldText = question.Text;
 
-            Assert.Throws<ArgumentException>(() => question.Update("", null, 0));
+            Assert.Throws<ValidationException>(() => question.Update("", null, 0));
             Assert.Equal(oldText, question.Text);
         }
 
@@ -95,7 +96,7 @@ namespace xUnitTests.DomainTests
         {
             var question = TestData.Question();
 
-            Assert.Throws<ArgumentException>(() => question.AddAnswer(new string('a', 201), false, null, 0));
+            Assert.Throws<ValidationException>(() => question.AddAnswer(new string('a', 201), false, null, 0));
             Assert.Empty(question.Answers);
         }
 
@@ -118,7 +119,7 @@ namespace xUnitTests.DomainTests
             var question = TestData.Question();
             var answer = question.AddAnswer("6", false, null, 0);
 
-            Assert.Throws<ArgumentException>(() => answer.Update(" ", false, null, 0));
+            Assert.Throws<ValidationException>(() => answer.Update(" ", false, null, 0));
         }
 
         [Fact]

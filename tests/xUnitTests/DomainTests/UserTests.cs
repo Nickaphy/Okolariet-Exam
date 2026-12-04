@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.ValueObjects;
+using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
 
 namespace xUnitTests.DomainTests
 {
@@ -24,7 +25,7 @@ namespace xUnitTests.DomainTests
         [Fact]
         public void Create_with_blank_nickname_throws()
         {
-            Assert.Throws<ArgumentException>(() =>
+            Assert.Throws<ValidationException>(() =>
                 User.Create(" ", Guid.NewGuid(), Guid.NewGuid(), new Score(1, 2)));
         }
     }

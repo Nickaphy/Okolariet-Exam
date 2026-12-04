@@ -1,5 +1,6 @@
 using Domain.Enums;
 using Domain.ValueObjects;
+using Domain.Exceptions;   
 
 namespace Domain.Entities
 {
@@ -36,8 +37,8 @@ namespace Domain.Entities
         public static Asset Create(AssetKind kind, string originalName, string storedName,
                                 string contentType, long sizeBytes, DateTimeOffset now)
         {
-            if (string.IsNullOrWhiteSpace(originalName)) throw new ArgumentException("Name required.", nameof(originalName));
-            if (sizeBytes <= 0) throw new ArgumentException("File is empty.", nameof(sizeBytes));
+            if (string.IsNullOrWhiteSpace(originalName)) throw new ValidationException("Name required.");
+            if (sizeBytes <= 0) throw new ValidationException("File is empty.");
             return new Asset { Kind = kind, OriginalName = originalName, StoredName = storedName,
                             ContentType = contentType, SizeBytes = sizeBytes, UploadedAt = now };
         }

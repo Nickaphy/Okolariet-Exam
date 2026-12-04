@@ -7,6 +7,7 @@ using Application.InBoundPort.IProjectUseCases;
 using Application.OutBoundPort.IProjectRepository;
 using Domain.Entities;
 using FluentResults;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Projects
 {
@@ -51,12 +52,14 @@ namespace Application.UseCases.Projects
                 await update.UpdateAsync(project, ct);
                 return Result.Ok(project);
             }
-            catch (ArgumentException ex) { return Result.Fail<Project>(new BusinessRuleError(ex.Message)); } // ugyldigt navn
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                // Uventede fejl logges, men detaljerne vises ikke for brugeren.
-                log.LogError(ex, "Unexpected error in UpdateProjectUseCase.");
-                return Result.Fail<Project>(new UnexpectedError("An unexpected error occurred while updating the project."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(UpdateProjectUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

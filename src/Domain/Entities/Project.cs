@@ -1,4 +1,5 @@
 ﻿using Domain.ValueObjects;
+using Domain.Exceptions; 
 
 namespace Domain.Entities
 {
@@ -31,15 +32,15 @@ namespace Domain.Entities
         private Project() { }
 
         // Valideringsreglerne for navnet. Static, så reglerne kan bruges uden at have et projekt.
-        // ArgumentException er standardfejlen for "ugyldig inputværdi".
+        // ValidationException (Domain/Exceptions): navnet har ikke den rigtige form.
         public static void Validate(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("Project name cannot be empty.", nameof(name));
+                throw new ValidationException("Project name cannot be empty.");
 
             // Trim() fjerner mellemrum i begge ender, så de ikke tæller med i længden.
             if (name.Trim().Length > NameMaxLength)
-                throw new ArgumentException($"Project name cannot be longer than {NameMaxLength} characters.", nameof(name));
+                throw new ValidationException($"Project name cannot be longer than {NameMaxLength} characters.");
         }
 
         // Eneste måde at oprette et nyt projekt på, så validering altid gennemføres.

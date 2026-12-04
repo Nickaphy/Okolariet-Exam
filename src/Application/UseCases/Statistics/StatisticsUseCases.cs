@@ -7,6 +7,7 @@ using Application.OutBoundPort.IProjectRepository;
 using Application.OutBoundPort.IQuestionRepository;
 using Application.OutBoundPort.IStatisticsRepository;
 using FluentResults;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Statistics
 {
@@ -29,10 +30,14 @@ namespace Application.UseCases.Statistics
                 var c = await counts.GetProjectResultCountsAsync(projectId, ct);
                 return Result.Ok(new ProjectStatistics(projectId, c.TotalSessions, c.TotalAnswers, Percent.Of(c.CorrectAnswers, c.TotalAnswers)));
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in GetProjectStatisticsUseCase.");
-                return Result.Fail<ProjectStatistics>(new UnexpectedError("An unexpected error occurred while reading project statistics."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetProjectStatisticsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
@@ -58,10 +63,14 @@ namespace Application.UseCases.Statistics
 
                 return Result.Ok(new QuestionStatistics(questionId, total, Percent.Of(c.CorrectAnswers, total), answers));
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in GetQuestionStatisticsUseCase.");
-                return Result.Fail<QuestionStatistics>(new UnexpectedError("An unexpected error occurred while reading question statistics."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetQuestionStatisticsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
@@ -82,10 +91,14 @@ namespace Application.UseCases.Statistics
                 await delete.DeleteProjectResultsAsync(projectId, ct);
                 return Result.Ok();
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in DeleteProjectResultsUseCase.");
-                return Result.Fail(new UnexpectedError("An unexpected error occurred while deleting project results."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteProjectResultsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
@@ -106,10 +119,14 @@ namespace Application.UseCases.Statistics
                 await delete.DeleteQuestionResultsAsync(questionId, ct);
                 return Result.Ok();
             }
-            catch (Exception ex)
+            catch (DomainException ex)   // a rule in the domain was broken (Domain/Exceptions): the message is safe to show
             {
-                log.LogError(ex, "Unexpected error in DeleteQuestionResultsUseCase.");
-                return Result.Fail(new UnexpectedError("An unexpected error occurred while deleting question results."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)   // database down, a bug ...: log it, show nothing
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteQuestionResultsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

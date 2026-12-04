@@ -1,5 +1,6 @@
 using Domain.Entities;   // Asset
 using Domain.Enums;      // AssetKind, SlotKind
+using Domain.Exceptions;   // ValidationException, UserInvalidInputException, NotFoundException
 
 namespace xUnitTests.DomainTests
 {
@@ -26,7 +27,7 @@ namespace xUnitTests.DomainTests
         [InlineData("  ")]
         public void Create_without_name_throws(string name)
         {
-            Assert.Throws<ArgumentException>(() =>
+            Assert.Throws<ValidationException>(() =>
                 Asset.Create(AssetKind.Image, name, "abc.png", "image/png", 10, DateTimeOffset.UnixEpoch));
         }
 
@@ -35,7 +36,7 @@ namespace xUnitTests.DomainTests
         [InlineData(-1)]
         public void Create_with_empty_file_throws(long size)
         {
-            Assert.Throws<ArgumentException>(() =>
+            Assert.Throws<ValidationException>(() =>
                 Asset.Create(AssetKind.Image, "cat.png", "abc.png", "image/png", size, DateTimeOffset.UnixEpoch));
         }
 

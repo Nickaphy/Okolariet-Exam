@@ -1,4 +1,5 @@
 using Domain.ValueObjects;
+using Domain.Exceptions;   // ValidationException
 
 namespace Domain.Entities
 {
@@ -42,7 +43,7 @@ namespace Domain.Entities
         {
             // Nickname cannot legally be blank
             if(string.IsNullOrWhiteSpace(nickname))
-                throw new ArgumentException("NickName cannot be blank.", nameof(nickname));
+                throw new ValidationException("NickName cannot be blank.");
             
             // There has to be a score
             ArgumentNullException.ThrowIfNull(score);

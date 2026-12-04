@@ -1,5 +1,6 @@
-using Domain.Enums;          // TemplateCategory
-using Domain.ValueObjects;   // SlotDefinition, AppearanceFieldDefinition, QuestionRules
+using Domain.Enums;       
+using Domain.ValueObjects;  
+using Domain.Exceptions; 
 
 namespace Domain.Entities
 {
@@ -46,11 +47,11 @@ namespace Domain.Entities
         QuestionRules? questionRules = null)
         {
             if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("Template type is required.", nameof(type));
+                throw new ValidationException("Template type is required.");
             if (string.IsNullOrWhiteSpace(displayName))
-                throw new ArgumentException("Display name is required.", nameof(displayName));
+                throw new ValidationException("Display name is required.");
             if (slots.Select(s => s.Key).Distinct().Count() != slots.Count)
-                throw new ArgumentException("Slot keys must be unique within a template.", nameof(slots));
+                throw new ValidationException("Slot keys must be unique within a template.");
             // A Quiz template without question rules is allowed: the start screen and the result page that go
             // around a quiz are in the Quiz category but hold no questions themselves (SupportsQuestions = false).
 
