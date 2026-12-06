@@ -1,0 +1,205 @@
+@namespace Web.Components.Editor
+
+@* One quiz question in the page editor: the question, its picture or video (if the template shows one),
+   and one field per answer with a radio button for the right answer.
+
+   Unlike the page's other fields, a question is saved with a button ("Gem spørgsmål"): the question, its answers
+   and which answer is right belong together, and a half-saved question (e.g. no right answer) must not reach the quiz.
+   Saved = null makes it the form for a NEW question ("Opret spørgsmål" / "Annullér").
+
+   The card keeps the unsaved changes itself (a QuestionDraft). When the page reloads after another change,
+   a card with unsaved changes keeps them; a card without changes shows the saved question again. *@
+
+<article class="question-card @(Saved is null ? "is-new" : null) @(Selected ? "is-selected" : null)" aria-labelledby="@($"{Id}-title")">
+    <header class="question-head">
+        <h3 id="@($"{Id}-title")">@(Saved is null ? "Nyt spørgsmål" : $"Spørgsmål {Number}")</h3>
+
+        @if (Saved is not null)
+        {
+            <div class="question-tools">
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Vis i forhåndsvisningen"
+                        aria-label="@($"Vis spørgsmål {Number} i forhåndsvisningen")" aria-pressed="@(Selected ? "true" : "false")"
+                        @onclick="() => OnPreview.InvokeAsync()">
+                    <Icon Name="visibility" />
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Ryk op" aria-label="@($"Ryk spørgsmål {Number} op")"
+                        disabled="@(Busy || !CanMoveUp)" @onclick="() => OnMove.InvokeAsync(-1)">
+                    <Icon Name="arrow_upward" />
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Ryk ned" aria-label="@($"Ryk spørgsmål {Number} ned")"
+                        disabled="@(Busy || !CanMoveDown)" @onclick="() => OnMove.InvokeAsync(1)">
+                    <Icon Name="arrow_downward" />
+                </button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" disabled="@Busy"
+                        aria-label="@($"Slet spørgsmål {Number}")" @onclick="() => OnDelete.InvokeAsync()">
+                    <Icon Name="delete" /> Slet
+                </button>
+            </div>
+        }
+    </header>
+
+    <div class="question-body">
+        <div>
+            <label for="@($"{Id}-text")" class="field-label">Spørgsmål</label>
+            <textarea id="@($"{Id}-text")" class="input" rows="2" maxlength="500" disabled="@Busy"
+                      placeholder="Fx Hvor mange ben har en edderkop?"
+                      @bind="draft.Text" @bind:event="oninput" @bind:after="Touch"></textarea>
+        </div>
+
+        @if (Media?.QuestionMedia is AssetKind questionKind)
+        {
+            <AssetField Id="@($"{Id}-media")" Label="@(questionKind == AssetKind.Video ? "Spørgsmålets video" : "Spørgsmålets billede (valgfrit)")"
+                        Kind="questionKind" Value="draft.AssetId" Assets="AssetsOf(questionKind)" Busy="Busy" Upload="Upload"
+                        OnChange="id => { draft.AssetId = id; Touch(); }" />
+        }
+
+        <fieldset class="answers">
+            <legend class="field-label">Svarmuligheder <span class="field-hint">— markér det rigtige svar</span></legend>
+
+            @for (var i = 0; i < draft.Answers.Count; i++)
+            {
+                var index = i;   // a copy for the lambdas below (the loop variable changes)
+                var answer = draft.Answers[index];
+
+                <div class="answer-row @(draft.CorrectIndex == index ? "is-correct" : null)" @key="index">
+                    <label class="correct-pick" title="Det rigtige svar">
+                        <input type="radio" name="@($"{Id}-correct")" checked="@(draft.CorrectIndex == index)" disabled="@Busy"
+                               @onchange="() => { draft.CorrectIndex = index; Touch(); }" />
+                        <span class="visually-hidden">Svar @(index + 1) er det rigtige</span>
+                    </label>
+
+                    <div class="answer-fields">
+                        <label for="@($"{Id}-answer-{index}")" class="visually-hidden">Svar @(index + 1)</label>
+                        <input id="@($"{Id}-answer-{index}")" class="input" maxlength="200" autocomplete="off" disabled="@Busy"
+                               placeholder="@($"Svar {index + 1}")"
+                               @bind="answer.Text" @bind:event="oninput" @bind:after="Touch" />
+
+                        @if (Media?.AnswerImages == true)
+                        {
+                            <AssetField Id="@($"{Id}-answer-{index}-image")" Label="@($"Billede til svar {index + 1}")"
+                                        Kind="AssetKind.Image" Value="answer.AssetId" Assets="AssetsOf(AssetKind.Image)" Busy="Busy" Upload="Upload"
+                                        OnChange="id => { answer.AssetId = id; Touch(); }" />
+                        }
+                    </div>
+                </div>
+            }
+        </fieldset>
+
+        @if (problem is not null)
+        {
+            <p class="form-error" role="alert">@problem</p>
+        }
+
+        <div class="question-actions">
+            @if (Saved is null)
+            {
+                <button type="button" class="btn btn-primary" disabled="@(Busy || saving)" @onclick="SaveAsync">
+                    <Icon Name="add" /> @(saving ? "Opretter…" : "Opret spørgsmål")
+                </button>
+                <button type="button" class="btn btn-ghost" disabled="@saving" @onclick="() => OnCancel.InvokeAsync()">Annullér</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary" disabled="@(Busy || saving || !dirty)" @onclick="SaveAsync">
+                    <Icon Name="save" /> @(saving ? "Gemmer…" : "Gem spørgsmål")
+                </button>
+                @if (dirty)
+                {
+                    <button type="button" class="btn btn-ghost" disabled="@saving" @onclick="Reset">Fortryd</button>
+                    <span class="unsaved"><Icon Name="edit" /> Ikke gemt</span>
+                }
+            }
+        </div>
+    </div>
+</article>
+
+@code {
+    // The saved question, or null for the "new question" form.
+    [Parameter] public Question? Saved { get; set; }
+
+    // 1-based position in the quiz (for the heading).
+    [Parameter] public int Number { get; set; }
+
+    // How many answer fields to show (the template's QuestionRules.AnswersPerQuestion).
+    [Parameter] public int AnswersPerQuestion { get; set; } = 4;
+
+    // Which media the template uses for questions and answers (null = none).
+    [Parameter] public QuizMedia? Media { get; set; }
+
+    // The whole media library (filtered per field below).
+    [Parameter] public IReadOnlyList<Asset> Assets { get; set; } = [];
+
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool CanMoveUp { get; set; }
+    [Parameter] public bool CanMoveDown { get; set; }
+
+    // Saves the draft. Returns null when it worked, or a Danish message.
+    [Parameter, EditorRequired] public Func<QuestionDraft, Task<string?>> Save { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<IBrowserFile, AssetKind, Task<(Asset? Asset, string? Error)>> Upload { get; set; } = default!;
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnPreview { get; set; }
+    [Parameter] public EventCallback<int> OnMove { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private QuestionDraft draft = QuestionDraft.New(4);
+    private Question? shown;       // the saved question the draft was made from
+    private bool dirty;            // the user changed something since then
+    private bool saving;
+    private string? problem;
+
+    private bool initialized;
+
+    protected override void OnParametersSet()
+    {
+        // The first time, and whenever the page hands in a newer saved question (after any reload):
+        // show it, unless the user is in the middle of editing this card.
+        if (!initialized || (!dirty && !ReferenceEquals(shown, Saved)))
+        {
+            Reset();
+            initialized = true;
+        }
+    }
+
+    private void Reset()
+    {
+        shown = Saved;
+        draft = Saved is null ? QuestionDraft.New(AnswersPerQuestion) : QuestionDraft.From(Saved, AnswersPerQuestion);
+        dirty = false;
+        problem = null;
+    }
+
+    private void Touch()
+    {
+        dirty = true;
+        problem = null;
+    }
+
+    private IReadOnlyList<Asset> AssetsOf(AssetKind kind) =>
+        Assets.Where(a => a.Kind == kind).OrderBy(a => a.OriginalName).ToList();
+
+    private async Task SaveAsync()
+    {
+        problem = draft.Problem(Media?.AnswerImages == true);
+        if (problem is not null) return;
+
+        saving = true;
+        try
+        {
+            problem = await Save(draft);
+            if (problem is not null) return;
+
+            // Saved: the page reloads and hands in the saved question, which then replaces the draft.
+            dirty = false;
+            shown = null;
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

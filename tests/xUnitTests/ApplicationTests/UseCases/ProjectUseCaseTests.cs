@@ -72,7 +72,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             var project = AddProject();
             var appearance = new Appearance("#0A6E8A", null, null, null);
 
-            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Skoven", null, appearance), Ct);
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Skoven", null, appearance, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal("Skoven", project.Name);
@@ -83,7 +83,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Update_unknown_project_is_NotFound()
         {
-            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(Guid.NewGuid(), "Skoven", null, null), Ct);
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(Guid.NewGuid(), "Skoven", null, null, "*"), Ct);
 
             Assert.True(result.HasError<NotFoundError>());
         }
@@ -95,7 +95,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             var screen = Guid.NewGuid();
             store.Screens.Add((screen, project.Id));
 
-            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Havet", screen, null), Ct);
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Havet", screen, null, "*"), Ct);
 
             Assert.True(result.IsSuccess);
             Assert.Equal(screen, project.MainModdedTemplateId);
@@ -108,7 +108,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             var screen = Guid.NewGuid();
             store.Screens.Add((screen, Guid.NewGuid()));   // the screen exists, but in another project
 
-            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Havet", screen, null), Ct);
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Havet", screen, null, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Null(project.MainModdedTemplateId);
@@ -120,7 +120,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         {
             var project = AddProject();
 
-            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "", null, null), Ct);
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "", null, null, "*"), Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal("Havet", project.Name);

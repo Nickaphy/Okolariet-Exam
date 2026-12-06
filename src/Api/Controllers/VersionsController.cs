@@ -5,11 +5,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
+namespace Api.Controllers;
+
 // Controlleren modtager HTTP-kald, kalder det rette use case og oversætter resultatet til et HTTP-svar.
 // Den indeholder ingen forretningsregler.
 [ApiController]
 // Alle endpoints kræver Admin-rollen, medmindre et endpoint markeres med [AllowAnonymous].
-[Authorize(Roles = "Admin")]
 // {projectId:guid} i stien er id'et på det projekt, versionerne hører til. Stien skal matche Generated/Output.cs.
 [Route("api/v1/projects/{projectId:guid}/versions")]
 public class VersionsController(

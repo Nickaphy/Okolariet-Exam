@@ -1,5 +1,5 @@
+using System.Buffers.Text;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components.Authorization;
 
@@ -51,7 +51,8 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider, IDisposa
 
         try
         {
-            using var doc = JsonDocument.Parse(Base64UrlDecode(parts[1]));
+            // The middle part of a JWT is the claims as JSON, written in Base64Url (Base64 that is safe in URLs).
+            using var doc = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[1]));
             foreach (var property in doc.RootElement.EnumerateObject())
             {
                 var type = property.Name == ClaimTypes.Role ? "role" : property.Name;
@@ -77,13 +78,6 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider, IDisposa
 
     private static string ClaimValue(JsonElement value) =>
         value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
-
-    private static byte[] Base64UrlDecode(string input)
-    {
-        var s = input.Replace('-', '+').Replace('_', '/');
-        s = s.PadRight(s.Length + (4 - s.Length % 4) % 4, '=');
-        return Convert.FromBase64String(s);
-    }
 
     public void Dispose() => _auth.AuthenticationChanged -= OnAuthenticationChanged;
 }

@@ -1,0 +1,147 @@
+.qr {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* A quiz without questions (only seen in previews: publishing such a quiz shows the same text in the kiosk). */
+.qr-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8cqh 8cqw;
+    font-size: 2.6cqw;
+    font-weight: 700;
+    opacity: 0.8;
+}
+
+/* ---- top bar while playing ---- */
+.qr-head {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    padding: 3cqh 4cqw 0;
+}
+
+.qr-progress-text {
+    flex: none;
+    font-size: 1.8cqw;
+    font-weight: 700;
+}
+
+.qr-progress {
+    flex: 1;
+    height: 1.6cqh;
+    border: max(1px, 0.18cqw) solid currentColor;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.qr-progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--tpl-button);
+    transition: width 0.3s ease;
+}
+
+.qr-points {
+    flex: none;
+    padding: 0.8cqh 1.6cqw;
+    border: max(1px, 0.18cqw) solid currentColor;
+    border-radius: 1cqw;
+    font-size: 1.8cqw;
+    font-weight: 700;
+}
+
+.qr-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 3cqh 4cqw 4cqh;
+}
+
+/* ---- feedback card after an answer (and the "quiz over" card) ---- */
+.qr-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--tpl-bg) 55%, transparent);
+    animation: qr-fade 0.2s ease;
+}
+
+/* The "quiz over" card has nothing behind it. */
+.qr-overlay-solid {
+    background: var(--tpl-bg);
+}
+
+.qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.4cqh;
+    min-width: 44cqw;
+    max-width: 60cqw;
+    padding: 5cqh 4cqw;
+    border-radius: 2cqw;
+    background: var(--tpl-bg);
+    color: var(--tpl-text);
+    border: max(1px, 0.25cqw) solid color-mix(in srgb, var(--tpl-text) 30%, transparent);
+    box-shadow: 0 2cqh 6cqh rgba(0, 0, 0, 0.3);
+    text-align: center;
+    animation: qr-pop 0.25s ease;
+}
+
+.qr-card-title {
+    margin: 0;
+    font-size: 4.6cqw;
+    font-weight: 800;
+}
+
+.qr-card-points {
+    padding: 0.8cqh 1.8cqw;
+    border: max(1px, 0.18cqw) solid currentColor;
+    border-radius: 999px;
+    font-size: 2cqw;
+    font-weight: 700;
+}
+
+.qr-card-text {
+    margin: 0;
+    font-size: 2.2cqw;
+}
+
+.qr-card ::deep .qr-card-button {
+    min-height: 10cqh;
+    padding: 0 3cqw;
+    font-size: 2.4cqw;
+}
+
+.qr-error {
+    margin: 0;
+    padding: 1cqh 2cqw;
+    border-radius: 1cqw;
+    background: color-mix(in srgb, var(--tpl-text) 12%, transparent);
+    font-size: 1.8cqw;
+    font-weight: 700;
+}
+
+.qr-error-floating {
+    position: absolute;
+    left: 50%;
+    bottom: 3cqh;
+    transform: translateX(-50%);
+}
+
+@keyframes qr-fade {
+    from { opacity: 0; }
+}
+
+@keyframes qr-pop {
+    from { transform: scale(0.9); opacity: 0; }
+}

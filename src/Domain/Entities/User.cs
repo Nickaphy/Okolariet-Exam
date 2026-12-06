@@ -1,4 +1,3 @@
-using System;
 using Domain.ValueObjects;
 
 namespace Domain.Entities
@@ -16,6 +15,16 @@ namespace Domain.Entities
         public Score Score {get; private set;} // Value object representing the user's score
         public DateTimeOffset CreatedAt { get; private set; } // Timestamp for sorting
 
+
+        // Only for EF Core, which creates an empty object and then fills it from the database.
+        // EF can't use the constructor below: the parameter "nickname" doesn't match the property
+        // "NickName", and Score is an owned type, which EF never passes through a constructor.
+        // The values are overwritten by EF straight away; the defaults just keep the compiler happy.
+        private User()
+        {
+            NickName = "";
+            Score = null!;
+        }
 
         // Private constructor to enforce the use of the factory method for creating User instances
         private User(string nickname, Guid moddedTemplateId, Guid sessionId, Score score)

@@ -1,31 +1,69 @@
-@host = https://localhost:7001
+//adminPassword and adminEmail should match the credentials from the .env file to work.
 
-### 1. Login -> 200
+//The idea with auth.http is to check if our rules for requests are actually being enforced.
+//For the requests in here to work, just fire up the sql an api containers (docker compose up -d --build sql api)
+
+//The requests generally have the same structure.
+//At the top we make some shortcuts for the variables.
+//The request checks themselves are as follows:
+//Line 1: 3 hashtags starts a new request - everything after the expected 201/401 response etc. are just comments.
+//Line 2: Request line/method url - Here we choose what to do (GET, POST etc.) and where "/auth/tokens"
+//Line 3: Headers, tell the server what format the body (line 5) is in. Only needed when there's a body.
+//Line 4: BLANK (Important to remember, or it will read the body as a part of the header).
+//Line 5: Body, the data the action/method needs/checks.
+
+//The HASHTAG @name lines etc. saves the response, so the other requests can reuse them.
+
+@host = http://localhost:5080/api/v1
+@adminEmail = admin@okolariet.com
+@adminPassword = FuttesPassword1%
+
+### 1. Login -> 201 with accessToken and refreshToken
 # @name login
 POST {{host}}/auth/tokens
 Content-Type: application/json
 
-{ "email": "admin@okolariet.dk", "password": "YourSeedPassword1!" }
+{ "grantType": "password", "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
 
-### 2. Protected endpoint with the token -> 200 (without the header -> 401)
-GET {{host}}/staff
+### 2. Wrong password -> 401 "Forkert e-mail eller adgangskode."
+POST {{host}}/auth/tokens
+Content-Type: application/json
+
+{ "grantType": "password", "email": "{{adminEmail}}", "password": "WrongPassword123!" }
+
+### 3. Protected endpoint without a token -> 401
+GET {{host}}/staff/me
+
+### 4. Same endpoint with the token -> 200, shows who is logged in
+GET {{host}}/staff/me
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 3. Refresh -> 200, new pair
+### 5. Refresh -> 201 with a new pair of tokens
 # @name refresh
-POST {{host}}/auth/tokens/refresh
+POST {{host}}/auth/tokens
 Content-Type: application/json
 
-{ "refreshToken": "{{login.response.body.$.refreshToken}}" }
+{ "grantType": "refresh_token", "refreshToken": "{{login.response.body.$.refreshToken}}" }
 
-### 4. Reuse the FIRST refresh token -> 401, and the login is now revoked
-POST {{host}}/auth/tokens/refresh
+### 6. Reuse the OLD refresh token -> 401, and the whole login is revoked
+POST {{host}}/auth/tokens
 Content-Type: application/json
 
-{ "refreshToken": "{{login.response.body.$.refreshToken}}" }
+{ "grantType": "refresh_token", "refreshToken": "{{login.response.body.$.refreshToken}}" }
 
-### 5. The new token from step 3 now also fails -> 401
-POST {{host}}/auth/tokens/refresh
+### 7a. New login for the logout check -> 201
+# @name login2
+POST {{host}}/auth/tokens
 Content-Type: application/json
 
-{ "refreshToken": "{{refresh.response.body.$.refreshToken}}" }
+{ "grantType": "password", "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### 7b. Log out -> 204
+DELETE {{host}}/auth/tokens/current
+Authorization: Bearer {{login2.response.body.$.accessToken}}
+
+### 7c. Refresh after logout -> 401 "Ugyldig session."
+POST {{host}}/auth/tokens
+Content-Type: application/json
+
+{ "grantType": "refresh_token", "refreshToken": "{{login2.response.body.$.refreshToken}}" }

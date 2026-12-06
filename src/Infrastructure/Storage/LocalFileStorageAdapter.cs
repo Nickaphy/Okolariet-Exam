@@ -13,8 +13,7 @@ namespace Infrastructure.Storage
         {
             // We pick the name ourselves, never the uploaded file's name.
             var storedName = $"{Guid.NewGuid():N}{ExtensionFor(contentType)}";
-            await using var file = new FileStream(PathFor(storedName), FileMode.CreateNew, FileAccess.Write,
-                                                  FileShare.None, 81920, useAsync: true);
+            await using var file = File.Create(PathFor(storedName));
             await content.CopyToAsync(file, ct);
             return storedName;
         }
@@ -25,13 +24,17 @@ namespace Infrastructure.Storage
             if (!File.Exists(path))
                 return Task.FromResult<Stream?>(null);
 
-            Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            Stream stream = File.OpenRead(path);
             return Task.FromResult<Stream?>(stream);
         }
 
+        // A file that is already gone (e.g. deleted by hand in the uploads folder) is fine: that is the result we want.
+        // The check matters: File.Delete throws if the folder itself has been deleted.
         public Task DeleteFileAsync(string storedName, CancellationToken ct)
         {
-            File.Delete(PathFor(storedName));   // does nothing if the file is already gone
+            var path = PathFor(storedName);
+            if (File.Exists(path))
+                File.Delete(path);
             return Task.CompletedTask;
         }
 

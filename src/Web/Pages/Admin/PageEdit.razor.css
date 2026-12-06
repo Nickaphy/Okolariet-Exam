@@ -1,0 +1,122 @@
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .back:hover {
+        color: var(--ink);
+        text-decoration: underline;
+    }
+
+.title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.title-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.template-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--surface-sunk);
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* ---- the fields (left) + preview (right), like the exhibition editor */
+.editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+}
+
+.editor-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+    .fields textarea {
+        resize: vertical;
+    }
+
+    .fields .field-hint {
+        margin: 0.3rem 0 0;
+    }
+
+.questions {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.add-question {
+    align-self: flex-start;
+}
+
+.preview-panel {
+    position: sticky;
+    top: 1.5rem;
+}
+
+.preview-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+}
+
+    .preview-steps .chip {
+        min-height: 32px;
+        padding: 0 0.8rem;
+        font-size: 0.85rem;
+    }
+
+.preview-stage {
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
+
+.callout {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+}
+
+@media (max-width: 1000px) {
+    .editor-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .preview-panel {
+        position: static;
+    }
+}

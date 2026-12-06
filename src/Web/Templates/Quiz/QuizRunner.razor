@@ -1,0 +1,73 @@
+@namespace Web.Templates.Quiz
+
+@* The quiz game that every quiz template shares. A quiz template only lays out ONE question screen
+   (between the <QuizRunner> tags); this component does everything around it:
+
+     Question  progress and points at the top, the template's question screen, then the feedback card
+     Finished  a short "quiz over" card. Only shown when no page follows the quiz: normally the guest is sent on
+               to the next page, which is the "Quiz – resultat og highscore" page (QuizResultPage).
+
+   The start screen is NOT part of the quiz any more: it is a page of its own ("Quiz – startskærm", QuizStart)
+   that staff can put before the quiz. Without it the quiz starts at question 1.
+   The code (rules, talking to the server) is in QuizRunner.razor.cs. *@
+
+<div class="qr">
+    @if (Questions.Count == 0)
+    {
+        <div class="qr-empty">
+            <p>Quizzen har ingen spørgsmål endnu.</p>
+        </div>
+    }
+    else if (phase == Phase.Question)
+    {
+        <header class="qr-head">
+            <span class="qr-progress-text">Spørgsmål @(index + 1) / @Questions.Count</span>
+            <span class="qr-progress" aria-hidden="true">
+                <span class="qr-progress-fill" style="width:@Display.CssWidth(100.0 * (index + 1) / Questions.Count)"></span>
+            </span>
+            <span class="qr-points">Point: @Points</span>
+        </header>
+
+        <div class="qr-body">
+            <CascadingValue Value="Turn">
+                @ChildContent
+            </CascadingValue>
+        </div>
+
+        @if (Turn.Answered)
+        {
+            <div class="qr-overlay">
+                <div class="qr-card" role="status">
+                    <h2 class="qr-card-title">@(lastWasCorrect ? "Rigtigt! 🎉" : "Ikke helt…")</h2>
+                    @if (lastWasCorrect)
+                    {
+                        <span class="qr-card-points">+@PointsPerAnswer point</span>
+                    }
+                    else
+                    {
+                        <p class="qr-card-text">Det rigtige svar er: <strong>@CorrectAnswerText</strong></p>
+                    }
+                    <button type="button" class="slot-button qr-card-button" @onclick="NextAsync">
+                        @NextButtonText
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (error is not null)
+        {
+            <p class="qr-error qr-error-floating" role="alert">@error</p>
+        }
+    }
+    else
+    {
+        <div class="qr-overlay qr-overlay-solid">
+            <div class="qr-card" role="status">
+                <h2 class="qr-card-title">Quizzen er slut</h2>
+                <p class="qr-card-text">Du fik <strong>@Correct ud af @history.Count</strong> rigtige.</p>
+                <span class="qr-card-points">@Points point</span>
+                <button type="button" class="slot-button qr-card-button" @onclick="Restart">↻ Spil igen</button>
+            </div>
+        </div>
+    }
+</div>

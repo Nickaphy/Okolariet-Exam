@@ -40,9 +40,12 @@ namespace xUnitTests.DomainTests
         }
 
         [Fact]
-        public void Quiz_without_question_rules_throws()
+        public void Quiz_without_question_rules_is_allowed_but_holds_no_questions()
         {
-            Assert.Throws<ArgumentException>(() => Template.Create("quiz", "Quiz", TemplateCategory.Quiz, []));
+            // E.g. the start screen before a quiz: a Quiz template, but without questions of its own.
+            var template = Template.Create("quiz-start", "Quiz – startskærm", TemplateCategory.Quiz, []);
+
+            Assert.False(template.SupportsQuestions());
         }
 
         [Fact]

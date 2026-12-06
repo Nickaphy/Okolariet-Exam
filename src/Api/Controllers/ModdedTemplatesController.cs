@@ -1,7 +1,8 @@
-using Api.Helpers;                                       // .ToProblem()
+﻿using Api.Helpers;                                       // .ToProblem()
 using Api.Requests.ModdedTemplateRequests;               // CreateModdedTemplateRequest, UpdateModdedTemplateRequest
 using Api.Responses.ModdedTemplateResponses;             // ModdedTemplateResponse, ModdedTemplateSummaryResponse
 using Application.Commands.ModdedTemplateCommands;       // the commands
+using Application.Helpers;                               // ETags
 using Application.InBoundPort.IModdedTemplateUseCases;   // the use case interfaces
 using Microsoft.AspNetCore.Authorization;                // [Authorize]
 using Microsoft.AspNetCore.Mvc;                          // ControllerBase, [HttpGet] ...
@@ -9,7 +10,6 @@ using Microsoft.AspNetCore.Mvc;                          // ControllerBase, [Htt
 namespace Api.Controllers
 {
     [ApiController]
-    [Authorize(Roles = "Admin")]
     [Route("api/v1")]
     public class ModdedTemplatesController(
         IListModdedTemplatesUseCase listModdedTemplatesUseCase,
@@ -34,6 +34,7 @@ namespace Api.Controllers
                 return this.ToProblem(result);
 
             var response = ModdedTemplateResponse.From(result.Value);
+            Response.Headers.ETag = ETags.For(result.Value);
             return CreatedAtAction(nameof(Get), new { moddedTemplateId = response.Id }, response);
         }
 
@@ -45,16 +46,23 @@ namespace Api.Controllers
                 return this.ToProblem(result);
 
             var details = result.Value;
+
+            // The ETag must come back in If-Match when the page is saved (optimistic concurrency, see ETags).
+            Response.Headers.ETag = ETags.For(details.ModdedTemplate);
             return Ok(ModdedTemplateResponse.From(details.ModdedTemplate, details.Questions));   // the only endpoint that includes questions
         }
 
         [HttpPut("modded-templates/{moddedTemplateId:guid}")]
         public async Task<ActionResult<ModdedTemplateResponse>> Update(Guid moddedTemplateId, [FromBody] UpdateModdedTemplateRequest request,
-            [FromHeader(Name = "If-Match")] string ifMatch, CancellationToken ct)
+            // Optional here, so a missing header gives 428 (the contract) instead of 400.
+            [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken ct)
         {
             var result = await updateModdedTemplateUseCase.UpdateAsync(
                 new UpdateModdedTemplateCommand(moddedTemplateId, request.Title, request.Appearance?.ToInput(), request.SortOrder, ifMatch), ct);
-            return result.IsFailed ? this.ToProblem(result) : Ok(ModdedTemplateResponse.From(result.Value));
+            if (result.IsFailed) return this.ToProblem(result);
+
+            Response.Headers.ETag = ETags.For(result.Value);   // the new tag, so the client can save again
+            return Ok(ModdedTemplateResponse.From(result.Value));
         }
 
         [HttpDelete("modded-templates/{moddedTemplateId:guid}")]

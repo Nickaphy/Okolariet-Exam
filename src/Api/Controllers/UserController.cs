@@ -5,9 +5,7 @@ using Application.InBoundPort.IUserUsecases;
 using Application.Commands.UserCommands;
 using Api.Responses.UserResponse;
 using Api.Requests.UserRequests;
-using Api.Responses;
 using System.ComponentModel.DataAnnotations;
-using System.Runtime.InteropServices;
 
 namespace Api.Controllers
 {
@@ -36,16 +34,7 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         if (result.IsFailed)
             return this.ToProblem(result);
 
-        // If the result is successful, create a response object and return it with a Created status
-        var user = result.Value;
-        var response = new UserResponse(
-            user.Id,
-            user.NickName,
-            user.ModdedTemplateId,
-            new ScoreResponse(
-                user.Score.Correct,
-                user.Score.TotalQuestions,
-                user.Score.Percentage));
+        var response = UserResponse.From(result.Value);
 
         return Created($"/api/v1/users/{response.Id}", response);
     }
@@ -62,21 +51,10 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         if (result.IsFailed)
             return this.ToProblem(result);
 
-        var user = result.Value;
-
-        // If the result is successful, create a response object and return it with a Created status
-        return Ok(new UserResponse(
-            user.Id,
-            user.NickName,
-            user.ModdedTemplateId,
-            new ScoreResponse(
-                user.Score.Correct,
-                user.Score.TotalQuestions,
-                user.Score.Percentage)));
+        return Ok(UserResponse.From(result.Value));
     }
    
    // DELETE /api/v1/users/{userId}
-   [Authorize(Roles = "Admin")] // Only admins can delete an entry
    [HttpDelete("{userId:guid}")]
    public async Task<IActionResult> Delete(Guid userId, CancellationToken ct)
     {
@@ -90,7 +68,6 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
     }
 
 
-    [Authorize(Roles = "Admin")]
     [HttpDelete("~/api/v1/modded-templates/{moddedTemplateId:guid}/users")]
     public async Task<IActionResult> ClearLeaderboard(
     Guid moddedTemplateId,
@@ -142,18 +119,8 @@ public class UserController(ICreateUserUseCase createUserUseCase, IGetUserUseCas
         // It contains the domain entries and the pagination information.
         var entries = result.Value;
 
-        // Select converts each User entity into a UserResponse.
-        // The nested ScoreResponse carries the correct count, total, and percentage.
-        // ToList executes this mapping and collects the response objects.
-        var items = entries.Items.Select(user => new UserResponse(
-            user.Id,
-            user.NickName,
-            user.ModdedTemplateId,
-            new ScoreResponse(
-                user.Score.Correct,
-                user.Score.TotalQuestions,
-                user.Score.Percentage)))
-            .ToList();
+        // Each User entity becomes a UserResponse (with its score).
+        var items = entries.Items.Select(UserResponse.From).ToList();
 
         // Return HTTP 200 with the entries and pagination information as JSON.
         // TotalCount counts ALL matching entries before pagination.

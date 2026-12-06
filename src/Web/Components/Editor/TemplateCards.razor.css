@@ -1,0 +1,102 @@
+﻿.cards-set {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cards-group {
+    margin: 1.25rem 0 0.6rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+    .cards-group:first-of-type {
+        margin-top: 0;
+    }
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+    .card:hover {
+        border-color: var(--ink-soft);
+    }
+
+    .card:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+/* The chosen card: a thick accent outline and a tinted background, plus the "Valgt" tag next to the name. */
+.card.card-selected {
+    border-color: var(--colour-accent-strong);
+    background: var(--colour-accent-soft);
+    box-shadow: 0 0 0 3px var(--colour-accent-strong);
+}
+
+.card-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+}
+
+.card-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--colour-accent-strong);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.card-text {
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.card-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.card-chip {
+    padding: 0.1rem 0.65rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+}
+
+/* The small live preview of the template on each card (replaces the old wireframe sketch). */
+.card-preview {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}

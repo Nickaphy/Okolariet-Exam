@@ -57,10 +57,13 @@ namespace Infrastructure.Adapters.Versions
                 .Where(a => assetIds.Contains(a.Id))
                 .ToDictionaryAsync(a => a.Id, a => a.Kind, ct);
 
-            AssetKind? KindOf(Guid? assetId) =>
-                assetId is Guid id && assetKinds.TryGetValue(id, out var kind) ? kind : null;
-
-            var questionsByScreen = questions.ToLookup(q => q.ModdedTemplateId);
+            // The kind of a file (image, video, audio), or null when there is no file.
+            AssetKind? KindOf(Guid? assetId)
+            {
+                if (assetId is null) return null;
+                if (assetKinds.TryGetValue(assetId.Value, out var kind)) return kind;
+                return null;
+            }
 
             var screenSnapshots = screens.Select(s => new ModdedTemplateSnapshot(
                 s.Id,
@@ -71,7 +74,8 @@ namespace Infrastructure.Adapters.Versions
                     .OrderBy(i => i.SlotKey)
                     .Select(i => new ItemSnapshot(i.SlotKey, i.Text, i.AssetId, KindOf(i.AssetId), i.TargetModdedTemplateId))
                     .ToList(),
-                questionsByScreen[s.Id]
+                questions
+                    .Where(q => q.ModdedTemplateId == s.Id)   // this screen's questions (already in order)
                     .Select(q => new QuestionSnapshot(
                         q.Id,
                         q.Text,

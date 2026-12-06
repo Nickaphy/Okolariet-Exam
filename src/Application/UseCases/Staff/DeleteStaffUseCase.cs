@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
 using Application.InBoundPort.IStaffUseCases;
@@ -15,8 +16,12 @@ namespace Application.UseCases.Staff
         private readonly IDeleteAsync delete;
         private readonly ICountAdminsAsync countAdmins;
         private static readonly SemaphoreSlim _Lock = new(1, 1); // Lock to prevent a double click or race condition from deleting the last admin.
-        public DeleteStaffUseCase(IGetByIdAsync getById, IDeleteAsync delete, ICountAdminsAsync countAdmins)
+        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
+        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
+        private readonly ILogger log;
+        public DeleteStaffUseCase(IGetByIdAsync getById, IDeleteAsync delete, ICountAdminsAsync countAdmins, ILogger<DeleteStaffUseCase>? logger = null)
         {
+            log = logger ?? NullLogger<DeleteStaffUseCase>.Instance;
             this.getById = getById;
             this.delete = delete;
             this.countAdmins = countAdmins;
@@ -36,12 +41,15 @@ namespace Application.UseCases.Staff
                 if (member.Role == StaffRole.Admin && await countAdmins.CountAdminsAsync(ct) <= 1)
                     return Result.Fail(new BusinessRuleError("You cannot delete the last admin."));   // 422
 
+                // The database deletes the member's logins and refresh tokens with them (cascade, see
+                // StaffLoginConfiguration), so a deleted member can't refresh. An access token they already
+                // have works for at most 15 more minutes.
                 await delete.DeleteAsync(member, ct);
                 return Result.Ok();
             }
-            catch (Exception ex) // Don't expose EX to the user, only log it.
+            catch (Exception ex) // Don't expose ex to the user, only log it.
             {
-                Debug.WriteLine($"Infrastructure Failure: {ex.Message}");
+                log.LogError(ex, "Unexpected error in DeleteStaffUseCase.");
                 return Result.Fail(new UnexpectedError($"An unexpected error occurred while deleting staff member"));
             }
             finally // Ensure we always release lock

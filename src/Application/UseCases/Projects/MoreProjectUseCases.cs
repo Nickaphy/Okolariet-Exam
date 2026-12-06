@@ -6,6 +6,8 @@ using Application.OutBoundPort.IProjectRepository;
 using Domain.Entities;
 using FluentResults;
 
+namespace Application.UseCases.Projects;
+
 // Henter én side af projektlisten (paging). Der er ingen forretningsregler at kontrollere,
 // så use casen sender blot sidenummer og sidestørrelse videre til databasen.
 // PagedList indeholder projekterne på siden samt sidenummer, sidestørrelse og samlet antal.

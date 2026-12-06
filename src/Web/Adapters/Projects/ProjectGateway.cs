@@ -1,4 +1,4 @@
-﻿using Web.Api;
+using Web.Api;
 using Web.Api.Contracts;
 using Web.Helpers;
 using Web.Ports.Helpers;
@@ -7,7 +7,7 @@ using Web.Ports.Projects;
 namespace Web.Adapters.Projects
 {
     // Implementerer IProjectGateway ved at kalde API'et gennem IProjectsApi (genereret af Refit).
-    // IProjectsApi leveres via dependency injection (registreret med AddApi<IProjectsApi>() i Program.cs).
+    // IProjectsApi leveres via dependency injection (registreret med AddGateway i Program.cs).
     //
     // Alle Refit-kald returnerer et IApiResponse, som både kan indeholde data og en fejl:
     //  - Unwrap() returnerer dataen, hvis kaldet lykkedes, og kaster ellers en GatewayException med statuskoden.
@@ -29,6 +29,13 @@ namespace Web.Adapters.Projects
 
         public async Task<Project> GetProject(Guid projectId, CancellationToken ct = default)
             => (await api.GetProject(projectId, ct)).Unwrap();
+
+        // ETag'en står i svarets headers, ikke i selve projektet, så den hentes ud her.
+        public async Task<Versioned<Project>> GetProjectWithETag(Guid projectId, CancellationToken ct = default)
+        {
+            var response = await api.GetProject(projectId, ct);
+            return new Versioned<Project>(response.Unwrap(), response.Headers?.ETag?.Tag);
+        }
 
         public async Task<Project> UpdateProject(Guid projectId, ProjectInput body, string ifMatch, CancellationToken ct = default)
             => (await api.UpdateProject(projectId, body, ifMatch, ct)).Unwrap();

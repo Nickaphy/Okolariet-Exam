@@ -6,6 +6,7 @@ using Application.OutBoundPort.AuthRepository.Tokens;
 using Application.OutBoundPort.IPasswordHash;
 using Application.OutBoundPort.ISessionRepository;
 using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.IQuizResultRepository;
 using Application.OutBoundPort.IUserRepository;
 using Application.OutBoundPort.IAssetRepository;
 using Application.OutBoundPort.IFileStorage;
@@ -14,6 +15,7 @@ using Application.OutBoundPort.IQuestionRepository;
 using Application.OutBoundPort.IQuizResultRepository;
 using Application.OutBoundPort.ITemplateRepository;
 using Infrastructure.Adapters.Auth;
+using Infrastructure.Adapters.QuizResults;
 using Infrastructure.Adapters.Sessions;
 using Infrastructure.Adapters.Staff;
 using Infrastructure.Adapters.Users;
@@ -21,10 +23,12 @@ using Infrastructure.Adapters.Assets;
 using Infrastructure.Adapters.ModdedTemplates;
 using Infrastructure.Adapters.Questions;
 using Infrastructure.Adapters.QuizResults;
+using Infrastructure.Adapters.Statistics;
+using Application.OutBoundPort.IStatisticsRepository;
 using Infrastructure.Adapters.Templates;
 using Infrastructure.Database;
 using Infrastructure.Security;
-using Infrastructure.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,6 +94,12 @@ namespace Infrastructure
             services.AddScoped<IListQuestionsByTemplateAsync, ListQuestionsByTemplateAdapter>();
             services.AddScoped<IUpdateQuestionAsync, UpdateQuestionAdapter>();
 
+            // Statistics DI
+            services.AddScoped<IGetProjectResultCountsAsync, GetProjectResultCountsAdapter>();
+            services.AddScoped<IGetQuestionResultCountsAsync, GetQuestionResultCountsAdapter>();
+            services.AddScoped<IDeleteProjectResultsAsync, DeleteProjectResultsAdapter>();
+            services.AddScoped<IDeleteQuestionResultsAsync, DeleteQuestionResultsAdapter>();
+
             // QuizResult DI
             services.AddScoped<ITryAddQuizResultAsync, TryAddQuizResultAdapter>();
             services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
@@ -111,6 +121,8 @@ namespace Infrastructure
             services.AddScoped<NicknamePorts.IGetAsync, GetNicknameWordAdapter>();
             services.AddScoped<NicknamePorts.IRemoveAsync, RemoveNicknameWordAdapter>();
             services.AddScoped<NicknamePorts.ICountActiveAsync, CountActiveNicknameWordsAdapter>();
+            services.AddScoped<NicknamePorts.IListPagedAsync, ListNicknameWordsAdapter>();
+            services.AddScoped<NicknamePorts.IGetRandomActiveAsync, GetRandomActiveNicknameWordsAdapter>();
 
             // Project DI
             services.AddScoped<IAddProjectAsync, AddProjectAdapter>();
@@ -123,16 +135,21 @@ namespace Infrastructure
             services.AddScoped<IIsMainModdedTemplateAsync, IsMainModdedTemplateAdapter>();
 
             // Session DI
-            services.AddScoped<IProjectExists, ProjectExistsAdapter>();
             services.AddScoped<ICreateSessionAsync, CreateSessionAdapter>();
             services.AddScoped<IGetSessionByIdAsync, GetSessionByIdAdapter>();
             services.AddScoped<IGetSessionSummaryAsync, GetSessionSummaryAdapter>();
 
             // User DI
+            services.AddScoped<ICreateUserAsync, CreateUserAdapter>();
             services.AddScoped<IClearQuizLeaderboardAsync, ClearQuizLeaderboardAdapter>();
             services.AddScoped<IDeleteUserAsync, DeleteUserAdapter>();
             services.AddScoped<IGetUserByIdAsync, GetUserByIdAdapter>();
             services.AddScoped<IListUsersAsync, ListUsersAdapter>();
+            services.AddScoped<ICreateUserAsync, CreateUserAdapter>();
+
+            // QuizResult DI
+            services.AddScoped<ITryAddQuizResultAsync, TryQuizResultAdapter>();
+            services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
 
             // Version DI
             services.AddScoped<IAddVersionAsync, AddVersionAdapter>();
@@ -140,17 +157,17 @@ namespace Infrastructure
             services.AddScoped<IGetLatestVersionAsync, GetLatestVersionAdapter>();
             services.AddScoped<IBuildSnapshotAsync, BuildSnapshotAdapter>();
 
-            // TEMPORARY: one shared instance behind all nine ports (singleton, so data survives between requests)
-            services.AddSingleton<InMemoryAuthStore>();
-            services.AddSingleton<IGetLoginLockoutAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<ISaveLoginLockoutAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IAddLoginAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IGetLoginByIdAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IUpdateLoginAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IRevokeAllLoginsForStaffAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IAddRefreshTokenAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IGetRefreshTokenByHashAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
-            services.AddSingleton<IUpdateRefreshTokenAsync>(sp => sp.GetRequiredService<InMemoryAuthStore>());
+            // Auth storage DI: logins, refresh tokens and lockouts in the database (StaffLogins, RefreshTokens,
+            // LoginLockouts), so a restart of the Host doesn't log everyone out or forget a lockout.
+            services.AddScoped<IGetLoginLockoutAsync, GetLoginLockoutAdapter>();
+            services.AddScoped<ISaveLoginLockoutAsync, SaveLoginLockoutAdapter>();
+            services.AddScoped<IAddLoginAsync, AddLoginAdapter>();
+            services.AddScoped<IGetLoginByIdAsync, GetLoginByIdAdapter>();
+            services.AddScoped<IUpdateLoginAsync, UpdateLoginAdapter>();
+            services.AddScoped<IRevokeAllLoginsForStaffAsync, RevokeAllLoginsForStaffAdapter>();
+            services.AddScoped<IAddRefreshTokenAsync, AddRefreshTokenAdapter>();
+            services.AddScoped<IGetRefreshTokenByHashAsync, GetRefreshTokenByHashAdapter>();
+            services.AddScoped<IUpdateRefreshTokenAsync, UpdateRefreshTokenAdapter>();
 
             // File storage DI
             // The adapter that reads and writes the files belongs to the Asset feature.
@@ -159,15 +176,37 @@ namespace Infrastructure
             // Seed data DI
             services.AddScoped<StaffSeeder>();
             services.AddScoped<NicknameWordSeeder>();
+            services.AddScoped<OttoOdderSeeder>();
 
-            var connectionString = configuration.GetConnectionString("Okolariet")
-                ?? throw new InvalidOperationException("ConnectionStrings__Okolariet is missing. Fill it in in .env.");
+            var connectionString = PreferIPv4ForLocalhost(configuration.GetConnectionString("Okolariet")
+                ?? throw new InvalidOperationException("ConnectionStrings__Okolariet is missing. Fill it in in .env."));
 
             // Give each request a database context connected to SQL Server.
             services.AddDbContext<OkolarietDbContext>(options =>
                 options.UseSqlServer(connectionString));
 
             return services;
+        }
+
+        // "Server=localhost,14330" → "Server=127.0.0.1,14330".
+        // The SQL container only listens on 127.0.0.1 (IPv4, see docker-compose.yml). On Windows "localhost" is
+        // often looked up as ::1 (IPv6) first, and the connection then times out instead of trying IPv4.
+        // Writing the IPv4 address here means "localhost" in .env works too. Any other server name is left alone.
+        private static string PreferIPv4ForLocalhost(string connectionString)
+        {
+            var builder = new SqlConnectionStringBuilder(connectionString);
+            var source = builder.DataSource.Trim();
+            var tcp = source.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase) ? "tcp:" : "";
+            var host = source[tcp.Length..];
+
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+                builder.DataSource = tcp + "127.0.0.1";
+            else if (host.StartsWith("localhost,", StringComparison.OrdinalIgnoreCase))
+                builder.DataSource = tcp + "127.0.0.1" + host["localhost".Length..];
+            else
+                return connectionString;
+
+            return builder.ConnectionString;
         }
 
         public static async Task InitializeInfrastructureAsync(this IServiceProvider services, IConfiguration config)
@@ -182,6 +221,7 @@ namespace Infrastructure
             await scope.ServiceProvider.GetRequiredService<StaffSeeder>()
               .SeedAsync(config["SeedAdmin:Email"], config["SeedAdmin:Password"]);
             await scope.ServiceProvider.GetRequiredService<NicknameWordSeeder>().SeedAsync();
+            await scope.ServiceProvider.GetRequiredService<OttoOdderSeeder>().SeedAsync();
         }
     }
 }

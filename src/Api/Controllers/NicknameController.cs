@@ -7,6 +7,8 @@ using Application.InBoundPort.INicknameUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+namespace Api.Controllers;
+
 [ApiController]
 [AllowAnonymous]  // Gets the 10 random words (suggestions) so the user can see them without being logged in.
 [Route("api/v1/nickname-suggestions")]
@@ -24,7 +26,6 @@ public class NicknameSuggestionsController(IGetSuggestionsAsync useCase) : Contr
 }
 
 [ApiController]
-[Authorize(Roles = "Admin")]
 [Route("api/v1/nickname-words")]
 public class NicknameWordsController(IListWordsAsync listWordsUseCase, IAddWordAsync addWordUseCase, IDeleteWordAsync deleteWordUseCase) : ControllerBase
 {

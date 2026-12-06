@@ -21,8 +21,16 @@ public static class ApiDependencyInjection
         // Controllers live in this assembly, so AddApplicationPart is done here and not in the Host
         services.AddControllers()
             .AddApplicationPart(typeof(ApiDependencyInjection).Assembly)
-            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(
-                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));   // Admin -> "admin" in JSON
+            .AddJsonOptions(o =>
+            {
+                o.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));   // Admin -> "admin" in JSON
+
+                // Leave null properties out of responses. The contract marks optional fields as
+                // "present when ..." (e.g. assetKind only when assetId is set), and the Web's generated
+                // client uses non-nullable enums for them: an explicit "assetKind": null would crash the kiosk.
+                o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+            });
         services.AddProblemDetails();
 
         // ---- JWT validation ----
@@ -73,10 +81,13 @@ public static class ApiDependencyInjection
                 };
             });
 
-        // ---- Authorization: everything is Admin-only unless [AllowAnonymous] or [Authorize] says otherwise ----
+        // ---- Authorization: THE one place the role is enforced (see Application/Auth/AuthRoles).
+        // Every endpoint needs a logged-in Admin, unless it says otherwise:
+        //   [AllowAnonymous] = the kiosk's public endpoints;   [Authorize] = any logged-in staff member (log out).
+        // Controllers don't repeat [Authorize(Roles = "Admin")]: the fallback policy already covers them.
         services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
-            .RequireRole("Admin")
+            .RequireRole(AuthRoles.Admin)
             .Build());
 
         // ---- Rate limit on login/refresh, per client IP ----
@@ -94,10 +105,12 @@ public static class ApiDependencyInjection
         });
 
         // ---- CORS for the Blazor app ----
-        var webOrigin = config["Cors:WebOrigin"]
-            ?? throw new InvalidOperationException("Cors:WebOrigin is missing in appsettings.json."); // prevents CORS errors, important since the Web and Host run on different ports.
+        // Cors:WebOrigin may list several origins separated by ';' (the Web's http and https launch profiles).
+        var webOrigins = (config["Cors:WebOrigin"]
+            ?? throw new InvalidOperationException("Cors:WebOrigin is missing in appsettings.json.")) // prevents CORS errors, important since the Web and Host run on different ports.
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         services.AddCors(o => o.AddDefaultPolicy(p => p
-            .WithOrigins(webOrigin)
+            .WithOrigins(webOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .WithExposedHeaders("ETag", "Location", "Retry-After")));

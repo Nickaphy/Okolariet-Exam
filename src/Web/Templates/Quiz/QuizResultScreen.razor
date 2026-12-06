@@ -1,0 +1,224 @@
+@namespace Web.Templates.Quiz
+
+@* The end of a quiz, drawn by the "Quiz – resultat og highscore" page (QuizResultPage).
+   Left: a few words (or the page's own heading), stars, "8 ud af 10 rigtige" and the points.
+   Right: first "save your highscore name" (NicknamePicker), then "Dine svar": a circle per question, and tapping one
+   shows the right answer. *@
+
+<div class="qe">
+    <section class="qe-score">
+        <h1 class="qe-title">@(string.IsNullOrWhiteSpace(Title) ? Praise : Title)</h1>
+        <p class="qe-stars" aria-label="@($"{Stars} af 4 stjerner")">
+            @for (var i = 1; i <= 4; i++)
+            {
+                <span aria-hidden="true">@(i <= Stars ? "★" : "☆")</span>
+            }
+        </p>
+        <p class="qe-count">@Correct ud af @History.Count rigtige</p>
+        <span class="qe-points">@(Correct * PointsPerAnswer) point</span>
+        @if (OnPlayAgain.HasDelegate)
+        {
+            <button type="button" class="slot-button qe-again" @onclick="OnPlayAgain">↻ Spil igen</button>
+        }
+    </section>
+
+    <section class="qe-panel @(nameDone && savedUserId is not null ? "qe-panel-with-leaderboard" : "")">
+        @if (!nameDone)
+        {
+            <NicknamePicker Demo="Demo" Save="SaveNameAsync" OnDone="FinishNameAsync" />
+        }
+        else
+        {
+            @if (savedAs is not null)
+            {
+                <p class="qe-saved">Gemt som <strong>@savedAs</strong> ★</p>
+            }
+
+            @if (savedUserId is not null)
+            {
+                <h2 class="qe-panel-title">Top 10</h2>
+                @if (topTen.Count > 0)
+                {
+                    <ol class="qe-leaderboard">
+                        @for (var index = 0; index < topTen.Count; index++)
+                        {
+                            var entry = topTen[index];
+                            <li>
+                                <strong>#@(index + 1)</strong> @entry.Nickname — @($"{entry.Score.Percentage:0.#} %")
+                                @if (entry.Id == savedUserId)
+                                {
+                                    <strong>(dig)</strong>
+                                }
+                            </li>
+                        }
+                        @if (ownEntry is not null)
+                        {
+                            <li value="@ownRank" class="qe-own-rank">
+                                <strong>#@ownRank</strong> @ownEntry.Nickname — @($"{ownEntry.Score.Percentage:0.#} %") <strong>(dig)</strong>
+                            </li>
+                        }
+                    </ol>
+                }
+                @if (loadingLeaderboard)
+                {
+                    <p class="qe-hint" role="status">Henter placering…</p>
+                }
+                else if (leaderboardError)
+                {
+                    <p class="qe-hint" role="status">Kunne ikke hente din placering.</p>
+                    <button type="button" class="slot-button" @onclick="LoadLeaderboardAsync">Prøv igen</button>
+                }
+            }
+
+            <h2 class="qe-panel-title">Dine svar</h2>
+            <div class="qe-dots">
+                @for (var i = 0; i < History.Count; i++)
+                {
+                    var number = i;   // a copy for the lambda below
+                    var answered = History[i];
+                    <button type="button" class="qe-dot @(answered.IsCorrect ? "" : "qe-dot-wrong") @(selected == i ? "qe-dot-on" : "")"
+                            aria-label="@($"Spørgsmål {i + 1}, {(answered.IsCorrect ? "rigtigt" : "forkert")}")"
+                            @onclick="() => selected = number">
+                        @(i + 1) @(answered.IsCorrect ? "✓" : "✗")
+                    </button>
+                }
+            </div>
+            @if (selected is int s && s < History.Count)
+            {
+                var answered = History[s];
+                <p class="qe-question">Spørgsmål @(s + 1): @answered.Question.Text</p>
+                <p class="qe-answer">Det rigtige svar: <strong>@TextOf(answered, answered.CorrectId)</strong></p>
+                @if (!answered.IsCorrect)
+                {
+                    <p class="qe-yours">Du svarede: @TextOf(answered, answered.ChosenId)</p>
+                }
+            }
+            else
+            {
+                <p class="qe-hint">Tryk på et spørgsmål for at se det rigtige svar.</p>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AnsweredQuestion> History { get; set; } = [];
+    [Parameter] public int PointsPerAnswer { get; set; }
+    [Parameter] public bool Demo { get; set; }
+    [Parameter] public Guid? SessionId { get; set; }
+
+    // The quiz page the highscore belongs to (the result is its own page, so it is not Scope.Page).
+    [Parameter, EditorRequired] public Guid QuizPageId { get; set; }
+
+    // The page's own heading. Empty = a few words that fit the score ("Flot klaret!").
+    [Parameter] public string? Title { get; set; }
+
+    // Called after the name is saved, so the same game can't be saved twice.
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnPlayAgain { get; set; }
+
+    [Inject] private IUserGateway UserGateway { get; set; } = default!;
+
+    private bool nameDone;
+    private string? savedAs;
+    private int? selected;
+    private Guid? savedUserId; // For exposing the leaderboard entry to the user.
+    private IReadOnlyList<User> topTen = [];
+    private User? ownEntry;
+    private int ownRank;
+    private bool loadingLeaderboard;
+    private bool leaderboardError;
+
+    private int Correct => History.Count(h => h.IsCorrect);
+
+    // 0-4 stars, e.g. 8 of 10 right = 3 stars, all right = 4.
+    private int Stars => History.Count == 0 ? 0 : (int)Math.Floor(4.0 * Correct / History.Count);
+
+    private string Praise => Stars switch
+    {
+        4 => "Fantastisk!",
+        3 => "Flot klaret!",
+        2 => "Godt gået!",
+        _ => "Godt forsøgt!"
+    };
+
+    private static string TextOf(AnsweredQuestion answered, Guid answerId) =>
+        answered.Question.Answers.FirstOrDefault(a => a.Id == answerId)?.Text ?? "";
+
+    // Handed to NicknamePicker: saves the result under the chosen name (POST /users).
+    // The server builds the name and counts the right answers itself; we only send the guest's choice.
+    private async Task<string?> SaveNameAsync(NicknameChoice choice)
+    {
+        if (Demo || SessionId is not Guid sessionId) return "I eksemplet bliver navnet ikke gemt.";
+
+        var (user, error) = await ApiCall.Get(() => UserGateway.CreateUser(new UserCreate
+        {
+            SessionId = sessionId,
+            ModdedTemplateId = QuizPageId,
+            Nickname = new NicknameInput { FirstWordId = choice.First.Id, SecondWordId = choice.Second.Id, Number = choice.Number }
+        }));
+        savedAs = user?.Nickname;
+        savedUserId = user?.Id; // Identify the exact leaderboard entry.
+
+        if (error is null) await OnSaved.InvokeAsync();
+        return error;
+    }
+
+    private async Task FinishNameAsync()
+    {
+        nameDone = true;
+        await LoadLeaderboardAsync();
+    }
+
+    private async Task LoadLeaderboardAsync()
+    {
+        if (savedUserId is not Guid userId || loadingLeaderboard)
+            return;
+
+        loadingLeaderboard = true;
+        leaderboardError = false;
+        topTen = [];
+        ownEntry = null;
+
+        try
+        {
+            // Search in API rank order, fetching up to 100 entries at a time.
+            const int pageSize = 100;
+            for (var page = 1; ; page++)
+            {
+                var (result, error) = await ApiCall.Get(
+                    () => UserGateway.ListUsers(QuizPageId, Sort.BestScore, page, pageSize));
+                if (error is not null || result is null)
+                    break;
+
+                if (page == 1)
+                    topTen = result.Items.Take(10).ToArray();
+
+                for (var index = 0; index < result.Items.Count; index++)
+                {
+                    var entry = result.Items[index];
+                    if (entry.Id != userId)
+                        continue;
+
+                    // Count the entries on earlier pages and the entries before this one.
+                    var rank = (result.Page - 1) * result.PageSize + index + 1;
+                    if (rank > 10)
+                    {
+                        ownEntry = entry;
+                        ownRank = rank;
+                    }
+                    return;
+                }
+
+                if (!result.HasNext || result.Items.Count == 0)
+                    break;
+            }
+
+            leaderboardError = true;
+        }
+        finally
+        {
+            loadingLeaderboard = false;
+        }
+    }
+}
