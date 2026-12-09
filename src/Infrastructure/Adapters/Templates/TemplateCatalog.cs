@@ -2,7 +2,7 @@
 using Domain.Enums;
 using Domain.ValueObjects;
 
-namespace Infrastructure.Templates
+namespace Infrastructure.Adapters.Templates
 {
     public static class TemplateCatalog
     {

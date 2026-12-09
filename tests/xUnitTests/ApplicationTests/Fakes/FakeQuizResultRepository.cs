@@ -1,11 +1,11 @@
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IQuizResultRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuizResultRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {
     public class FakeQuizResultRepository :
-        ITryAddQuizResultAsync, IListQuizResultsBySessionAsync, ITemplateBelongsToProjectAsync
+        ITryAddQuizResultAsync, IListQuizResultsBySessionAsync, IModdedTemplateBelongsToProjectAsync
     {
         public List<QuizResult> Results { get; } = new();
         public Guid QuizId { get; } = Guid.NewGuid();

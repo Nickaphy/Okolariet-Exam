@@ -7,13 +7,14 @@ using DotNetEnv;
 // Project references would couple the layers directly, so this "dummy" project wires them together
 // (Dependency Inversion Principle). It also starts the application and runs it until it stops.
 
-Env.TraversePath().Load();
+// Reads .env from the repository root. NoClobber: a real environment variable (Docker, CI, the integration tests) wins over .env.
+Env.NoClobber().TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
-    .AddAPI(builder.Configuration);
+    .AddApi(builder.Configuration);
 
 var app = builder.Build();
 
@@ -30,3 +31,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+// Lets the integration tests start the API in memory (WebApplicationFactory<Program>).
+public partial class Program { }

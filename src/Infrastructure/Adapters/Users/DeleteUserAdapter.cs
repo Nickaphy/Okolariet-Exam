@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.UserRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 

@@ -1,6 +1,6 @@
 ﻿using Application.Helpers;
-using Application.InBoundPort.IStaffUseCases;
-using Application.OutBoundPort.IStaffRepository;
+using Application.InBoundPort.StaffUseCases;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Entities;
 using FluentResults;
 using Application.ErrorMessages;

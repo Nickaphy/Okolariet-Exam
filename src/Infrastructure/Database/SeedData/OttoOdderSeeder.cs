@@ -1,18 +1,18 @@
-﻿using Application.InBoundPort.IVersionUseCases;
-using Application.OutBoundPort.IFileStorage;
+﻿using Application.InBoundPort.VersionUseCases;
+using Application.OutBoundPort.FileStorage;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
-using Infrastructure.Templates;
+using Infrastructure.Adapters.Templates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace Infrastructure.Database
+namespace Infrastructure.Database.SeedData
 {
     // Seeds the Otto Odder exhibition from the prototype, publishes it, and adds five guests who finished the "Hjælp Otto" quiz.
     // Runs only when there are no projects, so it never touches content staff have made.
     public sealed class OttoOdderSeeder(OkolarietDbContext db, IPublishVersionUseCase publish, ISaveFileAsync files,
-        ILogger<OttoOdderSeeder> logger)
+        TimeProvider time, ILogger<OttoOdderSeeder> logger)
     {
         // Area colours from the prototype; each area's pages override the button colour, the rest is inherited.
         private const string Green = "#2F855A";
@@ -190,7 +190,7 @@ namespace Infrastructure.Database
 
             var size = stream.Length;
             var storedName = await files.SaveFileAsync(stream, "image/png", ct);
-            var asset = Asset.Create(AssetKind.Image, $"{name}.png", storedName, "image/png", size, DateTimeOffset.UtcNow);
+            var asset = Asset.Create(AssetKind.Image, $"{name}.png", storedName, "image/png", size, time.GetUtcNow());
             db.Assets.Add(asset);
             return asset;
         }
@@ -199,7 +199,8 @@ namespace Infrastructure.Database
         {
             foreach (var (nickname, correct) in Guests)
             {
-                var session = Session.Create(projectId);
+                // The guests played version 1, which is published right after they are added.
+                var session = Session.Create(projectId, versionNumber: 1, time.GetUtcNow());
                 db.Sessions.Add(session);
 
                 // The first "correct" questions are answered right and the rest wrong, so the results match the saved score.
@@ -208,10 +209,10 @@ namespace Infrastructure.Database
                     var answer = i < correct
                         ? questions[i].Answers.Single(a => a.IsCorrect)
                         : questions[i].Answers.First(a => !a.IsCorrect);
-                    db.QuizResults.Add(QuizResult.Create(session.Id, questions[i], answer));
+                    db.QuizResults.Add(QuizResult.Create(session.Id, questions[i].Id, answer.Id, answer.IsCorrect));
                 }
 
-                db.Users.Add(User.Create(nickname, quizId, session.Id, new Score(correct, questions.Count)));
+                db.Users.Add(User.Create(nickname, quizId, session.Id, new Score(correct, questions.Count), time.GetUtcNow()));
             }
         }
 

@@ -1,9 +1,9 @@
 ﻿using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.InBoundPort.IStaffUseCases;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.IStaffRepository;
+using Application.InBoundPort.StaffUseCases;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Entities;
 using Domain.Services;
 using FluentResults;

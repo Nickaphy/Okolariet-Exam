@@ -2,10 +2,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.InBoundPort.IStatisticsUseCases;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.InBoundPort.StatisticsUseCases;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using FluentResults;
 using Domain.Exceptions;
 

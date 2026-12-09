@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.AssetRepository;
 using Domain.ValueObjects;
 
 namespace Application.Helpers

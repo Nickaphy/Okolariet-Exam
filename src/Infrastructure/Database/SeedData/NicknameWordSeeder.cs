@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace Infrastructure.Database
+namespace Infrastructure.Database.SeedData
 {
     // Inserts a starter list of nickname words when the table is empty. The kiosk needs at least 10 active words
     // and DeleteWordUseCase won't go below 10.

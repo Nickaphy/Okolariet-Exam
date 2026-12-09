@@ -4,7 +4,7 @@ using Domain.Exceptions;
 namespace Domain.Entities
 {
     // Nicknames a user can pick after finishing a quiz or game.
-    public class NicknameWord : Aggregateroot
+    public class NicknameWord : AggregateRoot
     {
         public string Text { get; private set; } = "";
         public bool IsActive { get; private set; }

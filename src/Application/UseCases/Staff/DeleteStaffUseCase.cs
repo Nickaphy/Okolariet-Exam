@@ -2,8 +2,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
-using Application.InBoundPort.IStaffUseCases;
-using Application.OutBoundPort.IStaffRepository;
+using Application.InBoundPort.StaffUseCases;
+using Application.OutBoundPort.StaffRepository;
 using Application.Helpers;
 using Domain.Enums;
 using Domain.Exceptions;

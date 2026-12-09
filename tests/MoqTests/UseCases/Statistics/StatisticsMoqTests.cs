@@ -1,8 +1,8 @@
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using Application.UseCases.Statistics;
 using Domain.Entities;
 using Moq;

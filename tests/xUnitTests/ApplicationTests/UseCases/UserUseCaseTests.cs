@@ -18,19 +18,19 @@ namespace xUnitTests.ApplicationTests.UseCases
         public async Task Create_saves_score_only_when_quiz_is_complete(bool complete)
         {
             var sessions = new FakeSessionRepository();
-            var session = Session.Create(sessions.ProjectId);
+            var session = Session.Create(sessions.ProjectId, 1, DateTimeOffset.UnixEpoch);
             sessions.Session = session;
             var results = new FakeQuizResultRepository { ProjectId = session.ProjectId };
-            var questions = new FakeQuestionRepository();
             var question = TestData.Question(results.QuizId);
             var answer = question.AddAnswer("8", true, null, 0);
-            questions.Questions.Add(question);
+            var versions = new FakeVersionRepository();
+            versions.Versions.Add(TestData.PublishedQuiz(session.ProjectId, results.QuizId, 1, question));
             var firstWord = NicknameWord.Create("blå");
             var secondWord = NicknameWord.Create("kat");
             repo.Words.AddRange([firstWord, secondWord]);
             if (complete)
-                results.Results.Add(QuizResult.Create(session.Id, question, answer));
-            var useCase = new CreateUserUseCase(repo, repo, sessions, results, questions, results);
+                results.Results.Add(QuizResult.Create(session.Id, question.Id, answer.Id, answer.IsCorrect));
+            var useCase = new CreateUserUseCase(repo, repo, sessions, versions, results, results, new FixedTimeProvider(DateTimeOffset.UnixEpoch));
             var command = new CreateUserCommand(session.Id, results.QuizId, firstWord.Id, secondWord.Id, 7);
 
             var result = await useCase.PostUserAsync(command, Ct);
@@ -52,7 +52,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Get_returns_saved_user()
         {
-            var user = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2));
+            var user = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2), DateTimeOffset.UnixEpoch);
             repo.User = user;
 
             var result = await new GetUserUseCase(repo).GetAsync(user.Id, Ct);
@@ -82,7 +82,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Delete_removes_saved_user()
         {
-            var user = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2));
+            var user = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2), DateTimeOffset.UnixEpoch);
             repo.User = user;
 
             var result = await new DeleteUserUseCase(repo).DeleteAsync(user.Id, Ct);
@@ -94,7 +94,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Clear_removes_quiz_leaderboard_entry()
         {
-            repo.User = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2));
+            repo.User = User.Create("BlåKat7", repo.QuizId, Guid.NewGuid(), new Score(1, 2), DateTimeOffset.UnixEpoch);
 
             var result = await new ClearQuizLeaderboardUseCase(repo).ClearAsync(repo.QuizId, Ct);
 

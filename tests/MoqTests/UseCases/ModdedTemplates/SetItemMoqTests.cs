@@ -1,9 +1,9 @@
 using Application.Commands.ModdedTemplateCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.OutBoundPort.IAssetRepository;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.ITemplateRepository;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.TemplateRepository;
 using Application.UseCases.ModdedTemplates;
 using Domain.Entities;
 using Domain.Enums;

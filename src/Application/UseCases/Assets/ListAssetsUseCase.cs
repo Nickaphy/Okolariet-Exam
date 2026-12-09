@@ -1,5 +1,5 @@
-using Application.OutBoundPort.IAssetRepository;
-using Application.InBoundPort.IAssetUseCases;
+using Application.OutBoundPort.AssetRepository;
+using Application.InBoundPort.AssetUseCases;
 using Domain.Entities;
 using Domain.Enums;
 using FluentResults;

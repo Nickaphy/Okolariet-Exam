@@ -1,6 +1,6 @@
-using Application.OutBoundPort.IAssetRepository;
-using Application.InBoundPort.IAssetUseCases;
-using Application.OutBoundPort.IFileStorage;  
+using Application.OutBoundPort.AssetRepository;
+using Application.InBoundPort.AssetUseCases;
+using Application.OutBoundPort.FileStorage;  
 using Domain.Entities;
 using FluentResults;
 using Application.ErrorMessages;

@@ -1,6 +1,6 @@
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.UserRepository;
 using Application.UseCases.Users;
 using Domain.Entities;
 using Moq;

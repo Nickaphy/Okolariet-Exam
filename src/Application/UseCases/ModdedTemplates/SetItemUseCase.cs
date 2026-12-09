@@ -1,10 +1,10 @@
 using Application.Commands.ModdedTemplateCommands;         
 using Application.ErrorMessages;                        
 using Application.Helpers;                                
-using Application.InBoundPort.IModdedTemplateUseCases;   
-using Application.OutBoundPort.IAssetRepository;           
-using Application.OutBoundPort.IModdedTemplateRepository;  
-using Application.OutBoundPort.ITemplateRepository;       
+using Application.InBoundPort.ModdedTemplateUseCases;   
+using Application.OutBoundPort.AssetRepository;           
+using Application.OutBoundPort.ModdedTemplateRepository;  
+using Application.OutBoundPort.TemplateRepository;       
 using Domain.Entities;                                     
 using FluentResults;                                        
 using Domain.Exceptions;

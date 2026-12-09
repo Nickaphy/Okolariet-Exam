@@ -2,10 +2,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
-using Application.InBoundPort.IStaffUseCases;
+using Application.InBoundPort.StaffUseCases;
 using Application.OutBoundPort.AuthRepository.Logins;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Services;
 using FluentResults;
 using Application.Helpers;

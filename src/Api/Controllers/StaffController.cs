@@ -3,7 +3,7 @@ using Api.Helpers;
 using Api.Requests.StaffRequests;
 using Api.Responses.StaffResponses;
 using Application.Commands.StaffCommands;
-using Application.InBoundPort.IStaffUseCases;
+using Application.InBoundPort.StaffUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

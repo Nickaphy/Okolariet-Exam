@@ -1,8 +1,8 @@
 using Application.Commands.QuestionCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.OutBoundPort.IAssetRepository;
-using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.QuestionRepository;
 using Application.UseCases.Questions;
 using Domain.Entities;
 using Moq;

@@ -1,7 +1,7 @@
 using Application.Commands.ProjectCommands;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.OutBoundPort.IProjectRepository;
+using Application.OutBoundPort.ProjectRepository;
 using Application.UseCases.Projects;
 using Domain.Entities;
 using Moq;

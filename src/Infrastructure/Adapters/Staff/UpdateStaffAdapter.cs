@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 
@@ -8,7 +8,7 @@ namespace Infrastructure.Adapters.Staff
     {
         public async Task UpdateAsync(StaffMember staff, CancellationToken ct)
         {
-            db.Staff.Update(staff);
+            // No db.Update(): the entity is tracked (GetStaffByIdAdapter), so change detection saves exactly what changed.
             await db.SaveChangesAsync(ct);
         }
     }

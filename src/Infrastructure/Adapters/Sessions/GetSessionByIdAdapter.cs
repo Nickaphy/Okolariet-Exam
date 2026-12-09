@@ -1,6 +1,6 @@
 using Domain.Entities;
 using Infrastructure.Database;
-using Application.OutBoundPort.ISessionRepository;
+using Application.OutBoundPort.SessionRepository;
 
 namespace Infrastructure.Adapters.Sessions
 {

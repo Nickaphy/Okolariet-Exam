@@ -3,7 +3,7 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    public class User : Aggregateroot
+    public class User : AggregateRoot
     {
         public string NickName {get; private set;}
         public Guid ModdedTemplateId {get; private set;}
@@ -19,24 +19,24 @@ namespace Domain.Entities
             Score = null!;
         }
 
-        private User(string nickname, Guid moddedTemplateId, Guid sessionId, Score score)
+        private User(string nickname, Guid moddedTemplateId, Guid sessionId, Score score, DateTimeOffset createdAt)
         {
             NickName = nickname;
             ModdedTemplateId = moddedTemplateId;
             SessionId = sessionId;
             Score = score;
-            CreatedAt = DateTimeOffset.UtcNow;
+            CreatedAt = createdAt;
 
         }
 
-        public static User Create(string nickname, Guid moddedTemplateId, Guid sessionId, Score score)
+        public static User Create(string nickname, Guid moddedTemplateId, Guid sessionId, Score score, DateTimeOffset createdAt)
         {
             if(string.IsNullOrWhiteSpace(nickname))
                 throw new ValidationException("NickName cannot be blank.");
             
             ArgumentNullException.ThrowIfNull(score);
             
-            return new User(nickname, moddedTemplateId, sessionId, score);
+            return new User(nickname, moddedTemplateId, sessionId, score, createdAt);
         }
         
     }

@@ -1,6 +1,6 @@
 ﻿using Api.Helpers;
 using Api.Responses.TemplateResponses;
-using Application.InBoundPort.ITemplateUseCases;
+using Application.InBoundPort.TemplateUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

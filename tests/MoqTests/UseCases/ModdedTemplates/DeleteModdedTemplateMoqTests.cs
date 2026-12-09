@@ -1,7 +1,7 @@
 using Application.Commands.ModdedTemplateCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IProjectRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.ProjectRepository;
 using Application.UseCases.ModdedTemplates;
 using Domain.Entities;
 using Moq;

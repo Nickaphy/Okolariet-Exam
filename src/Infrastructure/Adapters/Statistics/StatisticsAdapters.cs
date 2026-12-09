@@ -1,5 +1,5 @@
 using Application.Helpers;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 

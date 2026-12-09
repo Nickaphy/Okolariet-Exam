@@ -1,7 +1,7 @@
 using Application.Commands.AssetCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IAssetRepository;
-using Application.OutBoundPort.IFileStorage;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.FileStorage;
 using Application.UseCases.Assets;
 using Domain.Entities;
 using Domain.Enums;

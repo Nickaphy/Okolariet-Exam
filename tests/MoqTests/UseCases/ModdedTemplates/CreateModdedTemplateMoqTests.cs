@@ -1,8 +1,8 @@
 using Application.Commands.ModdedTemplateCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.ITemplateRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.TemplateRepository;
 using Application.UseCases.ModdedTemplates;
 using Domain.Entities;
 using Domain.ValueObjects;

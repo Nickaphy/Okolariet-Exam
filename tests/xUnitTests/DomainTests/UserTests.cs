@@ -13,7 +13,7 @@ namespace xUnitTests.DomainTests
             var sessionId = Guid.NewGuid();
             var score = new Score(1, 2);
 
-            var user = User.Create("BlåKat7", quizId, sessionId, score);
+            var user = User.Create("BlåKat7", quizId, sessionId, score, DateTimeOffset.UnixEpoch);
 
             Assert.NotEqual(Guid.Empty, user.Id);
             Assert.Equal("BlåKat7", user.NickName);
@@ -26,7 +26,7 @@ namespace xUnitTests.DomainTests
         public void Create_with_blank_nickname_throws()
         {
             Assert.Throws<ValidationException>(() =>
-                User.Create(" ", Guid.NewGuid(), Guid.NewGuid(), new Score(1, 2)));
+                User.Create(" ", Guid.NewGuid(), Guid.NewGuid(), new Score(1, 2), DateTimeOffset.UnixEpoch));
         }
     }
 }

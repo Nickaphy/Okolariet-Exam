@@ -1,9 +1,9 @@
 using Application.Commands.ModdedTemplateCommands;         
 using Application.ErrorMessages;                           
-using Application.InBoundPort.IModdedTemplateUseCases;      
-using Application.OutBoundPort.IModdedTemplateRepository;   
-using Application.OutBoundPort.IProjectRepository;         
-using Application.OutBoundPort.ITemplateRepository;         
+using Application.InBoundPort.ModdedTemplateUseCases;      
+using Application.OutBoundPort.ModdedTemplateRepository;   
+using Application.OutBoundPort.ProjectRepository;         
+using Application.OutBoundPort.TemplateRepository;         
 using Domain.Entities;                                   
 using FluentResults;                                      
 using Application.Helpers;

@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.QuestionRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 

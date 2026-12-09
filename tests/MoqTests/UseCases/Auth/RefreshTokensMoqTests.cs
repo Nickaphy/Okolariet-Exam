@@ -5,7 +5,7 @@ using Application.Helpers.Interfaces;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
 using Application.OutBoundPort.AuthRepository.Tokens;
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.StaffRepository;
 using Application.UseCases.Auth;
 using Domain.Entities;
 using Domain.Entities.AuthEntities;

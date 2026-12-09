@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IVersionRepository;
+using Application.OutBoundPort.VersionRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;

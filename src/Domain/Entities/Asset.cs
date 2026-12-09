@@ -5,7 +5,7 @@ using Domain.Exceptions;
 namespace Domain.Entities
 {
     // The uploaded files (images, audio, video) that slots can use.
-    public class Asset : Aggregateroot
+    public class Asset : AggregateRoot
     {
         public AssetKind Kind { get; private set; }
         public string OriginalName { get; private set; } = "";

@@ -1,6 +1,6 @@
 using Application.ErrorMessages;
-using Application.InBoundPort.IUserUsecases;
-using Application.OutBoundPort.IUserRepository;
+using Application.InBoundPort.UserUseCases;
+using Application.OutBoundPort.UserRepository;
 using Domain.Entities;
 using FluentResults;
 using Application.Helpers;

@@ -2,7 +2,7 @@
 using Api.Requests.ItemRequests;
 using Api.Responses.ModdedTemplateResponses;
 using Application.Commands.ModdedTemplateCommands;
-using Application.InBoundPort.IModdedTemplateUseCases;
+using Application.InBoundPort.ModdedTemplateUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

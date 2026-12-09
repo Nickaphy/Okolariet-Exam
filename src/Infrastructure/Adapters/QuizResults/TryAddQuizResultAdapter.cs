@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IQuizResultRepository;
+using Application.OutBoundPort.QuizResultRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 using Microsoft.Data.SqlClient;

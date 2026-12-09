@@ -1,17 +1,16 @@
 ﻿using Application.Helpers;
 using Application.Helpers.Interfaces;
-using Application.InBoundPort;
 using Application.InBoundPort.AuthUseCases;
-using Application.InBoundPort.INicknameUseCases;
-using Application.InBoundPort.IProjectUseCases;
-using Application.InBoundPort.IStaffUseCases;
-using Application.InBoundPort.IQuestionUseCases;
-using Application.InBoundPort.IAssetUseCases;
-using Application.InBoundPort.ITemplateUseCases;
-using Application.InBoundPort.IModdedTemplateUseCases;
-using Application.InBoundPort.IQuizResultUseCases;
-using Application.InBoundPort.IUserUsecases;
-using Application.InBoundPort.ISessionUseCase;
+using Application.InBoundPort.NicknameUseCases;
+using Application.InBoundPort.ProjectUseCases;
+using Application.InBoundPort.StaffUseCases;
+using Application.InBoundPort.QuestionUseCases;
+using Application.InBoundPort.AssetUseCases;
+using Application.InBoundPort.TemplateUseCases;
+using Application.InBoundPort.ModdedTemplateUseCases;
+using Application.InBoundPort.QuizResultUseCases;
+using Application.InBoundPort.UserUseCases;
+using Application.InBoundPort.SessionUseCases;
 using Application.UseCases.Auth;
 using Application.UseCases.Nickname;
 using Application.UseCases.Projects;
@@ -27,9 +26,9 @@ using Domain.Services;
 using Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Application.InBoundPort.IVersionUseCases;
+using Application.InBoundPort.VersionUseCases;
 using Application.UseCases.Versions;
-using Application.InBoundPort.IStatisticsUseCases;
+using Application.InBoundPort.StatisticsUseCases;
 using Application.UseCases.Statistics;
 namespace Application
 {
@@ -48,10 +47,10 @@ namespace Application
             services.AddScoped<IDeleteQuestionResultsUseCase, DeleteQuestionResultsUseCase>();
 
             // Nickname
-            services.AddScoped<IAddWordAsync, AddWordUseCase>();
-            services.AddScoped<IDeleteWordAsync, DeleteWordUseCase>();
-            services.AddScoped<IListWordsAsync, ListWordsUseCase>();
-            services.AddScoped<IGetSuggestionsAsync, GetSuggestionsUseCase>();
+            services.AddScoped<IAddWordUseCase, AddWordUseCase>();
+            services.AddScoped<IDeleteWordUseCase, DeleteWordUseCase>();
+            services.AddScoped<IListWordsUseCase, ListWordsUseCase>();
+            services.AddScoped<IGetSuggestionsUseCase, GetSuggestionsUseCase>();
 
             // Staff
             services.AddScoped<IListStaffUseCase, ListStaffUseCase>();
@@ -107,7 +106,7 @@ namespace Application
             services.AddScoped<ISetItemUseCase, SetItemUseCase>();
             services.AddScoped<IClearItemUseCase, ClearItemUseCase>();
             // Sessions
-            services.AddScoped<IPostSessionAsync, AddSessionUseCase>();
+            services.AddScoped<ICreateSessionUseCase, CreateSessionUseCase>();
             services.AddScoped<IGetSessionUseCase, GetSessionUseCase>();
 
 

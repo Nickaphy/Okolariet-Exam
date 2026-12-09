@@ -1,6 +1,6 @@
 using Api.Helpers;
 using Api.Responses.StatisticsResponses;
-using Application.InBoundPort.IStatisticsUseCases;
+using Application.InBoundPort.StatisticsUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

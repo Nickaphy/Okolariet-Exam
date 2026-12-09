@@ -1,4 +1,7 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Api.Requests.SessionRequests
 {
-    public record SessionRequest(Guid ProjectId);
+    // VersionNumber = the published version the kiosk shows; leave it out to play the latest.
+    public record SessionRequest(Guid ProjectId, [Range(1, int.MaxValue)] int? VersionNumber = null);
 }

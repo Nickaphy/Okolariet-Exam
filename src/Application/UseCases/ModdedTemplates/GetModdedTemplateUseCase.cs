@@ -1,8 +1,8 @@
 using Application.ErrorMessages;                          
 using Application.Helpers;                                  
-using Application.InBoundPort.IModdedTemplateUseCases;      
-using Application.OutBoundPort.IModdedTemplateRepository;  
-using Application.OutBoundPort.IQuestionRepository;        
+using Application.InBoundPort.ModdedTemplateUseCases;      
+using Application.OutBoundPort.ModdedTemplateRepository;  
+using Application.OutBoundPort.QuestionRepository;        
 using FluentResults;                                        
 using Domain.Exceptions;
 using Microsoft.Extensions.Logging;

@@ -1,7 +1,7 @@
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IAssetRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.InBoundPort.IQuestionUseCases;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.InBoundPort.QuestionUseCases;
 using Domain.Entities;
 using FluentResults;
 using Application.Commands.QuestionCommands;

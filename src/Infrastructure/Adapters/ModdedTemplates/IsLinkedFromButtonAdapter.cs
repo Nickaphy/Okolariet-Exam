@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 

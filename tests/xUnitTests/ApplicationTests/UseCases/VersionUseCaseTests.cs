@@ -22,7 +22,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         private PublishVersionUseCase PublishUseCase() =>
-            new(projects, versions, versions, versions, projects, new FixedTimeProvider(Now));
+            new(projects, versions, versions, versions, new FixedTimeProvider(Now));
 
         private PublishedVersion AddVersion(Guid projectId, int versionNumber)
         {
@@ -49,7 +49,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             await PublishUseCase().PublishAsync(project.Id, Ct);
 
             Assert.Equal(1, project.LatestVersionNumber);
-            Assert.Equal(1, projects.UpdateCount);
+            Assert.Single(versions.Versions);
         }
 
         [Fact]
@@ -77,7 +77,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         public async Task Publish_saves_the_snapshot_that_was_built()
         {
             var snapshot = FakeVersionRepository.EmptySnapshot();
-            versions.SnapshotResult = Result.Ok(snapshot);
+            versions.SnapshotResult = Result.Ok(FakeVersionRepository.Built(snapshot));
 
             var result = await PublishUseCase().PublishAsync(project.Id, Ct);
 
@@ -87,14 +87,13 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Publish_when_project_cannot_be_published_returns_that_error_and_saves_nothing()
         {
-            versions.SnapshotResult = Result.Fail<VersionSnapshot>(new BusinessRuleError("No start screen."));
+            versions.SnapshotResult = Result.Fail<BuiltSnapshot>(new BusinessRuleError("No start screen."));
 
             var result = await PublishUseCase().PublishAsync(project.Id, Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Empty(versions.Versions);
             Assert.Null(project.LatestVersionNumber);
-            Assert.Equal(0, projects.UpdateCount);
         }
 
         [Fact]
@@ -163,7 +162,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         public async Task Draft_returns_the_built_snapshot_without_saving_a_version()
         {
             var snapshot = FakeVersionRepository.EmptySnapshot();
-            versions.SnapshotResult = Result.Ok(snapshot);
+            versions.SnapshotResult = Result.Ok(FakeVersionRepository.Built(snapshot));
 
             var result = await new GetDraftVersionUseCase(projects, versions).GetDraftAsync(project.Id, Ct);
 
@@ -174,7 +173,7 @@ namespace xUnitTests.ApplicationTests.UseCases
         [Fact]
         public async Task Draft_when_project_cannot_be_shown_returns_that_error()
         {
-            versions.SnapshotResult = Result.Fail<VersionSnapshot>(new BusinessRuleError("No start screen."));
+            versions.SnapshotResult = Result.Fail<BuiltSnapshot>(new BusinessRuleError("No start screen."));
 
             var result = await new GetDraftVersionUseCase(projects, versions).GetDraftAsync(project.Id, Ct);
 

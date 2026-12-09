@@ -9,8 +9,7 @@ namespace Infrastructure.Adapters.Auth
     {
         public async Task UpdateLoginAsync(StaffLogin login, CancellationToken ct = default)
         {
-            // Normally tracked already; attach it if not.
-            if (db.Entry(login).State == EntityState.Detached) db.StaffLogins.Update(login);
+            // No db.Update(): the entity is tracked (GetLoginByIdAdapter), so change detection saves exactly what changed.
             await db.SaveChangesAsync(ct);
         }
     }

@@ -50,5 +50,17 @@ namespace xUnitTests
 
         public static Question Question(Guid? moddedTemplateId = null, int sortOrder = 0)
             => Domain.Entities.Question.Create(moddedTemplateId ?? Guid.NewGuid(), "Hvor mange ben har en edderkop?", null, sortOrder);
+
+        // A published version with one quiz page holding the given questions (active answers only, correct answers in the key).
+        public static PublishedVersion PublishedQuiz(Guid projectId, Guid quizId, int versionNumber, params Question[] questions)
+        {
+            var page = new ModdedTemplateSnapshot(quizId, QuizType, "Quiz", null, [],
+                questions.Select(q => new QuestionSnapshot(q.Id, q.Text, null, null,
+                    q.Answers.Where(a => a.IsActive).Select(a => new AnswerSnapshot(a.Id, a.Text, null, null, a.SortOrder)).ToList()))
+                .ToList());
+            var correct = questions.ToDictionary(q => q.Id, q => q.Answers.Single(a => a.IsActive && a.IsCorrect).Id);
+            return PublishedVersion.Create(projectId, versionNumber, DateTimeOffset.UnixEpoch,
+                new VersionSnapshot(Appearance.Empty, quizId, [page]), correct);
+        }
     }
 }

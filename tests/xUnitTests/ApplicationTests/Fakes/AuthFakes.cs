@@ -4,8 +4,8 @@ using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
 using Application.OutBoundPort.AuthRepository.Tokens;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Entities;
 using Domain.Entities.AuthEntities;
 

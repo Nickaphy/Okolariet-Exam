@@ -1,7 +1,7 @@
 ﻿using Application.ErrorMessages;
-using Application.InBoundPort.IVersionUseCases;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IVersionRepository;
+using Application.InBoundPort.VersionUseCases;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.VersionRepository;
 using Domain.ValueObjects;
 using FluentResults;
 using Application.Helpers;
@@ -24,7 +24,10 @@ namespace Application.UseCases.Versions
                     return Result.Fail<VersionSnapshot>(new NotFoundError("Project not found."));
 
                 // Returns the snapshot, or 422 if the project isn't ready; nothing is saved.
-                return await build.BuildAsync(projectId, ct);
+                var built = await build.BuildAsync(projectId, ct);
+                if (built.IsFailed)
+                    return built.ToResult<VersionSnapshot>();
+                return Result.Ok(built.Value.Snapshot);
             }
             catch (DomainException ex)
             {

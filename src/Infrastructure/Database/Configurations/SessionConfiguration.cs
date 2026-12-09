@@ -12,8 +12,8 @@ namespace Infrastructure.Database.Configurations
             b.HasKey(s => s.Id);
             b.Property(s => s.Id).ValueGeneratedNever();
 
-            // StartedAt is get-only; mapping it explicitly lets EF use its backing field.
             b.Property(s => s.StartedAt).IsRequired();
+            b.Property(s => s.VersionNumber).IsRequired();
 
             b.HasOne<Project>().WithMany().HasForeignKey(s => s.ProjectId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(s => s.ProjectId);

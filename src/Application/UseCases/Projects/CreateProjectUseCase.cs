@@ -2,8 +2,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.Commands.ProjectCommands;
 using Application.ErrorMessages;
-using Application.InBoundPort.IProjectUseCases;
-using Application.OutBoundPort.IProjectRepository;
+using Application.InBoundPort.ProjectUseCases;
+using Application.OutBoundPort.ProjectRepository;
 using Domain.Entities;
 using FluentResults;
 using Application.Helpers;

@@ -1,6 +1,6 @@
 ﻿using Application.ErrorMessages;
-using Application.OutBoundPort.INicknameWordRepository;
-using Application.InBoundPort.INicknameUseCases;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.InBoundPort.NicknameUseCases;
 using FluentResults;
 using Application.Commands.NicknameCommands;
 using Application.Helpers;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Nickname
 {
-    public class DeleteWordUseCase : IDeleteWordAsync
+    public class DeleteWordUseCase : IDeleteWordUseCase
     {
         private readonly IGetAsync get;
         private readonly IRemoveAsync remove;

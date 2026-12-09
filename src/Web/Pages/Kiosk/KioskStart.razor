@@ -14,7 +14,7 @@
     @if (current is not null)
     {
         <div class="screen">
-            <TemplateHost Page="current" Inherited="version?.Appearance" ProjectId="ProjectId" Pages="pages" OnNavigate="GoTo" />
+            <TemplateHost Page="current" Inherited="version?.Appearance" ProjectId="ProjectId" VersionNumber="version?.VersionNumber" Pages="pages" OnNavigate="GoTo" />
         </div>
 
         @* Always there (also when empty), so the screen above never jumps. *@

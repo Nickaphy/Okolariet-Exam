@@ -1,7 +1,7 @@
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.InBoundPort.IUserUsecases;
-using Application.OutBoundPort.IUserRepository;
+using Application.InBoundPort.UserUseCases;
+using Application.OutBoundPort.UserRepository;
 using Domain.Entities;
 using FluentResults;
 using Domain.Exceptions;

@@ -6,7 +6,8 @@ namespace Web.Ports.Sessions
     // the server says whether it was right.
     public interface ISessionGateway
     {
-        Task<Session> CreateSession(Guid projectId, CancellationToken ct = default);
+        // versionNumber = the published version the kiosk shows, so the server scores against what the guest sees.
+        Task<Session> CreateSession(Guid projectId, int? versionNumber, CancellationToken ct = default);
         Task<QuizResult> SubmitResult(Guid sessionId, Guid questionId, Guid answerId, CancellationToken ct = default);
         Task<SessionSummary> GetSession(Guid sessionId, CancellationToken ct = default);
     }

@@ -1,6 +1,6 @@
 ﻿using Api.Helpers;
 using Api.Responses.VersionResponses;
-using Application.InBoundPort.IVersionUseCases;
+using Application.InBoundPort.VersionUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

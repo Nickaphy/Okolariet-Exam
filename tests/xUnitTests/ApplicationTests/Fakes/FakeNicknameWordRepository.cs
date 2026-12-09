@@ -1,4 +1,4 @@
-using Application.OutBoundPort.INicknameWordRepository;
+using Application.OutBoundPort.NicknameWordRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes

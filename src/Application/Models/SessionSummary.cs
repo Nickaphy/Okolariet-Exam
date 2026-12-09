@@ -2,7 +2,7 @@ namespace Application.Models
 {
     public record SessionSummary(
         Guid Id,
-        DateTime StartedAt,
+        DateTimeOffset StartedAt,
         int TotalQuestions,
         int Answered,
         int Correct,

@@ -1,8 +1,8 @@
 using Application.Commands.ModdedTemplateCommands;        
 using Application.ErrorMessages;                          
 using Application.Helpers;                               
-using Application.InBoundPort.IModdedTemplateUseCases;     
-using Application.OutBoundPort.IModdedTemplateRepository;  
+using Application.InBoundPort.ModdedTemplateUseCases;     
+using Application.OutBoundPort.ModdedTemplateRepository;  
 using Domain.Entities;                                    
 using FluentResults;                                     
 using Domain.Exceptions;

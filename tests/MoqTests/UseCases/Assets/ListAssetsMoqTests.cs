@@ -1,5 +1,5 @@
 using Application.Helpers;
-using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.AssetRepository;
 using Application.UseCases.Assets;
 using Domain.Entities;
 using Domain.Enums;

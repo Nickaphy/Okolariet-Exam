@@ -1,6 +1,6 @@
 using Application.Commands.QuestionCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.QuestionRepository;
 using Application.UseCases.Questions;
 using Domain.Entities;
 using Moq;

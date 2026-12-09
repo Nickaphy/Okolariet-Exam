@@ -9,7 +9,7 @@ namespace Infrastructure.Adapters.Auth
     {
         public async Task UpdateRefreshTokenAsync(RefreshTokenEntity token, CancellationToken ct = default)
         {
-            if (db.Entry(token).State == EntityState.Detached) db.RefreshTokens.Update(token);
+            // No db.Update(): the entity is tracked (GetRefreshTokenByHashAdapter), so change detection saves exactly what changed.
             await db.SaveChangesAsync(ct);
         }
     }

@@ -71,12 +71,16 @@ namespace Web.Templates
         Guid? projectId,
         AssetUrls assets,
         EventCallback<Guid> navigate,
-        IReadOnlyDictionary<Guid, PageContent>? pages = null)
+        IReadOnlyDictionary<Guid, PageContent>? pages = null,
+        int? versionNumber = null)
     {
         public PageContent Page { get; } = page;
 
         // Only the kiosk sets it: a quiz needs it to start a guest session.
         public Guid? ProjectId { get; } = projectId;
+
+        // Only the kiosk sets it: the published version on screen, sent with the guest session so answers are scored against it.
+        public int? VersionNumber { get; } = versionNumber;
 
         public Template? Definition { get; } = definition;
 

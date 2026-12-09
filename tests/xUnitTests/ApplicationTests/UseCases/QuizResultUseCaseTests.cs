@@ -2,6 +2,7 @@ using Application.Commands.QuizResultCommands;
 using Application.ErrorMessages;
 using Application.UseCases.QuizResults;
 using Domain.Entities;
+using Domain.ValueObjects;
 using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
@@ -10,22 +11,25 @@ namespace xUnitTests.ApplicationTests.UseCases
     {
         private static readonly CancellationToken Ct = CancellationToken.None;
         private readonly FakeQuizResultRepository repo = new();
+        private readonly FakeQuestionRepository questions = new();
+        private readonly FakeVersionRepository versions = new();
         private readonly SubmitQuizResultUseCase useCase;
         private readonly SubmitQuizResultCommand command;
+        private readonly Question question;
+        private readonly Answer correctAnswer;
         private readonly Answer wrongAnswer;
 
         public QuizResultUseCaseTests()
         {
             var sessions = new FakeSessionRepository();
-            var session = Session.Create(sessions.ProjectId);
+            var session = Session.Create(sessions.ProjectId, 1, DateTimeOffset.UnixEpoch);
             sessions.Session = session;
-            repo.ProjectId = session.ProjectId;
-            var questions = new FakeQuestionRepository();
-            var question = TestData.Question(repo.QuizId);
-            var correctAnswer = question.AddAnswer("8", true, null, 0);
+            question = TestData.Question(repo.QuizId);
+            correctAnswer = question.AddAnswer("8", true, null, 0);
             wrongAnswer = question.AddAnswer("6", false, null, 1);
             questions.Questions.Add(question);
-            useCase = new SubmitQuizResultUseCase(sessions, questions, repo, repo);
+            versions.Versions.Add(TestData.PublishedQuiz(session.ProjectId, repo.QuizId, 1, question));
+            useCase = new SubmitQuizResultUseCase(sessions, versions, questions, repo);
             command = new SubmitQuizResultCommand(session.Id, question.Id, correctAnswer.Id);
         }
 
@@ -40,7 +44,21 @@ namespace xUnitTests.ApplicationTests.UseCases
 
             Assert.True(result.IsSuccess);
             Assert.Equal(isCorrect, Assert.Single(repo.Results).IsCorrect);
-            Assert.Equal(command.AnswerId, result.Value.CorrectAnswerId);
+            Assert.Equal(correctAnswer.Id, result.Value.CorrectAnswerId);
+        }
+
+        [Fact]
+        public async Task Submit_is_scored_against_the_published_version_not_the_draft()
+        {
+            // After publishing, staff make the other answer the correct one in the draft.
+            question.ReplaceAnswers([
+                new AnswerData(correctAnswer.Id, "8", null, false, 0),
+                new AnswerData(wrongAnswer.Id, "6", null, true, 1)]);
+
+            var result = await useCase.SubmitAsync(command, Ct);
+
+            Assert.True(result.Value.RecordResult.IsCorrect);
+            Assert.Equal(correctAnswer.Id, result.Value.CorrectAnswerId);
         }
 
         [Fact]
@@ -49,6 +67,26 @@ namespace xUnitTests.ApplicationTests.UseCases
             var result = await useCase.SubmitAsync(command with { AnswerId = Guid.NewGuid() }, Ct);
 
             Assert.True(result.HasError<BusinessRuleError>());
+            Assert.Empty(repo.Results);
+        }
+
+        [Fact]
+        public async Task Submit_question_that_is_not_in_the_version_fails()
+        {
+            var result = await useCase.SubmitAsync(command with { QuestionId = Guid.NewGuid() }, Ct);
+
+            Assert.True(result.HasError<BusinessRuleError>());
+            Assert.Empty(repo.Results);
+        }
+
+        [Fact]
+        public async Task Submit_after_the_question_was_deleted_is_NotFound()
+        {
+            questions.Questions.Clear();   // the page was deleted after publishing
+
+            var result = await useCase.SubmitAsync(command, Ct);
+
+            Assert.True(result.HasError<NotFoundError>());
             Assert.Empty(repo.Results);
         }
 

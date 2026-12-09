@@ -1,27 +1,29 @@
-using Application;
 using Application.Commands.QuizResultCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IQuizResultRepository;
-using Application.OutBoundPort.ISessionRepository;
+using Application.Models;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.QuizResultRepository;
+using Application.OutBoundPort.SessionRepository;
+using Application.OutBoundPort.VersionRepository;
 using Application.UseCases.QuizResults;
 using Domain.Entities;
+using Domain.ValueObjects;
 using FluentResults;
 using Moq;
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.QuizResults
 {
-    // Spec (contracts/openapi.yaml, POST /results): the server checks correctness.
-    // The question must belong to the session's project and be active, and the answer must belong
-    // to that question (otherwise 422). A question can be answered once per session (otherwise 409).
+    // Spec (contracts/openapi.yaml, POST /results): the server checks correctness against the published version the
+    // session plays. The question and the answer must be part of that version (otherwise 422); a question deleted after
+    // publishing is 404. A question can be answered once per session (otherwise 409).
     public class SubmitQuizResultMoqTests
     {
         private static readonly CancellationToken Ct = CancellationToken.None;
 
         private readonly Mock<IGetSessionByIdAsync> getSession = new();
+        private readonly Mock<IGetVersionAsync> getVersion = new();
         private readonly Mock<IGetQuestionByIdAsync> getQuestion = new();
-        private readonly Mock<ITemplateBelongsToProjectAsync> belongs = new();
         private readonly Mock<ITryAddQuizResultAsync> addResult = new();
 
         private readonly Guid projectId = Guid.NewGuid();
@@ -32,27 +34,22 @@ namespace MoqTests.UseCases.QuizResults
 
         public SubmitQuizResultMoqTests()
         {
-            session = Session.Create(projectId);
-            (question, correct, wrong) = ExistingQuestion();
+            session = Session.Create(projectId, 1, MockTime.Now);
+            question = Question.Create(Guid.NewGuid(), "Hvad spiser en sæl?", null, 1);
+            correct = question.AddAnswer("Fisk", true, null, 1);
+            wrong = question.AddAnswer("Græs", false, null, 2);
+
             getSession.Setup(g => g.GetSessionByIdAsync(session.Id, It.IsAny<CancellationToken>())).ReturnsAsync(session);
+            getVersion.Setup(g => g.GetVersionAsync(projectId, 1, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(PublishedQuiz.Of(projectId, question.ModdedTemplateId, 1, question));
+            getQuestion.Setup(g => g.GetQuestionByIdAsync(question.Id, It.IsAny<CancellationToken>())).ReturnsAsync(question);
             addResult.Setup(a => a.TryAddAsync(It.IsAny<QuizResult>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         }
 
-        private SubmitQuizResultUseCase CreateUseCase() => new(getSession.Object, getQuestion.Object, belongs.Object, addResult.Object);
+        private SubmitQuizResultUseCase CreateUseCase() => new(getSession.Object, getVersion.Object, getQuestion.Object, addResult.Object);
 
         private Task<Result<SubmittedQuizAnswer>> Submit(Guid answerId, Guid? questionId = null)
             => CreateUseCase().SubmitAsync(new SubmitQuizResultCommand(session.Id, questionId ?? question.Id, answerId), Ct);
-
-        // A question in this session's project with one correct and one wrong answer, "in the database".
-        private (Question, Answer Correct, Answer Wrong) ExistingQuestion(bool inSessionsProject = true)
-        {
-            var q = Question.Create(Guid.NewGuid(), "Hvad spiser en sæl?", null, 1);
-            var c = q.AddAnswer("Fisk", true, null, 1);
-            var w = q.AddAnswer("Græs", false, null, 2);
-            getQuestion.Setup(g => g.GetQuestionByIdAsync(q.Id, It.IsAny<CancellationToken>())).ReturnsAsync(q);
-            belongs.Setup(b => b.BelongsToProjectAsync(q.ModdedTemplateId, projectId, It.IsAny<CancellationToken>())).ReturnsAsync(inSessionsProject);
-            return (q, c, w);
-        }
 
         private void AssertNothingSaved()
             => addResult.Verify(a => a.TryAddAsync(It.IsAny<QuizResult>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -83,6 +80,18 @@ namespace MoqTests.UseCases.QuizResults
         }
 
         [Fact]
+        public async Task Changes_to_the_draft_after_publishing_do_not_change_the_score()
+        {
+            // Staff swap the correct answer and remove the old one in the draft; the guest still plays version 1.
+            question.ReplaceAnswers([new AnswerData(wrong.Id, "Græs", null, true, 2)]);
+
+            var result = await Submit(correct.Id);
+
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value.RecordResult.IsCorrect);
+        }
+
+        [Fact]
         public async Task Answering_the_same_question_twice_is_Conflict()
         {
             addResult.Setup(a => a.TryAddAsync(It.IsAny<QuizResult>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
@@ -104,9 +113,11 @@ namespace MoqTests.UseCases.QuizResults
         }
 
         [Fact]
-        public async Task Unknown_question_is_NotFound()
+        public async Task Question_deleted_after_publishing_is_NotFound()
         {
-            var result = await Submit(correct.Id, questionId: Guid.NewGuid());
+            getQuestion.Setup(g => g.GetQuestionByIdAsync(question.Id, It.IsAny<CancellationToken>())).ReturnsAsync((Question?)null);
+
+            var result = await Submit(correct.Id);
 
             Assert.True(result.HasError<NotFoundError>());
             AssertNothingSaved();
@@ -115,22 +126,9 @@ namespace MoqTests.UseCases.QuizResults
         // ---------- 422 ----------
 
         [Fact]
-        public async Task Deleted_question_is_BusinessRuleError()
+        public async Task Question_that_is_not_in_the_version_is_BusinessRuleError()
         {
-            question.Deactivate();
-
-            var result = await Submit(correct.Id);
-
-            Assert.True(result.HasError<BusinessRuleError>());
-            AssertNothingSaved();
-        }
-
-        [Fact]
-        public async Task Question_from_another_project_is_BusinessRuleError()
-        {
-            var (otherQuestion, otherCorrect, _) = ExistingQuestion(inSessionsProject: false);
-
-            var result = await Submit(otherCorrect.Id, questionId: otherQuestion.Id);
+            var result = await Submit(correct.Id, questionId: Guid.NewGuid());
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertNothingSaved();
@@ -139,43 +137,29 @@ namespace MoqTests.UseCases.QuizResults
         [Fact]
         public async Task Answer_from_another_question_is_BusinessRuleError()
         {
-            var (_, answerToOtherQuestion, _) = ExistingQuestion();
-
-            var result = await Submit(answerToOtherQuestion.Id);
+            var result = await Submit(Guid.NewGuid());
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertNothingSaved();
         }
 
         [Fact]
-        public async Task Deleted_answer_is_BusinessRuleError()
+        public async Task Answer_added_after_publishing_is_BusinessRuleError()
         {
-            wrong.Deactivate();
+            var added = question.AddAnswer("Krebs", false, null, 3);   // only in the draft
 
-            var result = await Submit(wrong.Id);
+            var result = await Submit(added.Id);
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertNothingSaved();
         }
 
         [Fact]
-        public async Task Question_without_a_correct_answer_is_BusinessRuleError()
+        public async Task Missing_version_is_BusinessRuleError()
         {
-            correct.Deactivate();   // only the wrong answer is left
+            getVersion.Setup(g => g.GetVersionAsync(projectId, 1, It.IsAny<CancellationToken>())).ReturnsAsync((PublishedVersion?)null);
 
-            var result = await Submit(wrong.Id);
-
-            Assert.True(result.HasError<BusinessRuleError>());
-            AssertNothingSaved();
-        }
-
-        [Fact]
-        public async Task Question_with_two_correct_answers_is_BusinessRuleError()
-        {
-            var (twoCorrect, first, _) = ExistingQuestion();
-            twoCorrect.AddAnswer("Blæksprutte", true, null, 3);
-
-            var result = await Submit(first.Id, questionId: twoCorrect.Id);
+            var result = await Submit(correct.Id);
 
             Assert.True(result.HasError<BusinessRuleError>());
             AssertNothingSaved();

@@ -3,7 +3,7 @@ using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    public class Question : Aggregateroot
+    public class Question : AggregateRoot
     {
         private readonly List<Answer> answers = new();
 

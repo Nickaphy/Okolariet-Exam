@@ -5,7 +5,7 @@ using Domain.Exceptions;
 namespace Domain.Entities
 {
     // A staff member's filled-in copy of a Template, owned by a Project.
-    public class ModdedTemplate : Aggregateroot
+    public class ModdedTemplate : AggregateRoot
     {
         private readonly List<ModdedTemplateItem> items = new();
 

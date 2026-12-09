@@ -2,7 +2,7 @@
 using Api.Helpers;
 using Api.Responses.AssetResponses;
 using Application.Commands.AssetCommands;
-using Application.InBoundPort.IAssetUseCases;
+using Application.InBoundPort.AssetUseCases;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

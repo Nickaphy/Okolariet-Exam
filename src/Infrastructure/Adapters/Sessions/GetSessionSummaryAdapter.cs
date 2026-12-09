@@ -1,5 +1,5 @@
 using Application.Models;
-using Application.OutBoundPort.ISessionRepository;
+using Application.OutBoundPort.SessionRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,14 +14,15 @@ namespace Infrastructure.Adapters.Sessions
             if (session is null)
                 return null;
 
-            var projectTemplateIds = db.ModdedTemplates
-                .Where(template => template.ProjectId == session.ProjectId)
-                .Select(template => template.Id);
+            // The questions of the published version this session plays, not of the draft.
+            var version = await db.PublishedVersions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.ProjectId == session.ProjectId && v.VersionNumber == session.VersionNumber, ct);
 
-            var projectQuestionIds = db.Questions
-                .Where(question => question.IsActive &&
-                    projectTemplateIds.Contains(question.ModdedTemplateId))
-                .Select(question => question.Id);
+            var projectQuestionIds = (version?.Snapshot.ModdedTemplates ?? [])
+                .SelectMany(page => page.Questions)
+                .Select(question => question.Id)
+                .ToList();
 
             var projectResults = db.QuizResults
                 .Where(result => projectQuestionIds.Contains(result.QuestionId));
@@ -30,7 +31,7 @@ namespace Infrastructure.Adapters.Sessions
                 .Where(result => result.SessionId == session.Id);
 
 
-            var totalQuestions = await projectQuestionIds.CountAsync(ct);
+            var totalQuestions = projectQuestionIds.Count;
             var answered = await sessionResults.CountAsync(ct);
             var correct = await sessionResults.CountAsync(result => result.IsCorrect, ct);
 

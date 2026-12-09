@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IFileStorage;
+using Application.OutBoundPort.FileStorage;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Storage

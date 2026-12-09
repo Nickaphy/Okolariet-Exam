@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 

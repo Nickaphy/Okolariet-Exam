@@ -1,87 +1,65 @@
 using Application.Commands.QuizResultCommands;
 using Application.ErrorMessages;
-using Application.InBoundPort.IQuizResultUseCases;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IQuizResultRepository;
-using Application.OutBoundPort.ISessionRepository;
-using Domain.Entities;
-using Application;
-using FluentResults;
 using Application.Helpers;
+using Application.InBoundPort.QuizResultUseCases;
+using Application.Models;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.QuizResultRepository;
+using Application.OutBoundPort.SessionRepository;
+using Application.OutBoundPort.VersionRepository;
+using Domain.Entities;
 using Domain.Exceptions;
+using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.QuizResults;
 
+// Records a guest's answer. The answer is checked against the published version the session plays (not the draft),
+// so editing or republishing never changes the score of a guest who is already playing.
 public class SubmitQuizResultUseCase(
     IGetSessionByIdAsync getSession,
+    IGetVersionAsync getVersion,
     IGetQuestionByIdAsync getQuestion,
-    ITemplateBelongsToProjectAsync templateBelongsToProject,
     ITryAddQuizResultAsync addResult,
     ILogger<SubmitQuizResultUseCase>? logger = null) : ISubmitQuizResultUseCase
 {
     private readonly ILogger log = logger ?? NullLogger<SubmitQuizResultUseCase>.Instance;
 
-    public async Task<Result<SubmittedQuizAnswer>> SubmitAsync(
-        SubmitQuizResultCommand command,
-        CancellationToken ct)
+    public async Task<Result<SubmittedQuizAnswer>> SubmitAsync(SubmitQuizResultCommand command, CancellationToken ct)
     {
         try
         {
             var session = await getSession.GetSessionByIdAsync(command.SessionId, ct);
-
             if (session is null)
-                return Result.Fail<SubmittedQuizAnswer>(
-                    new NotFoundError("Session not found."));
+                return Result.Fail<SubmittedQuizAnswer>(new NotFoundError("Session not found."));
 
-            var question = await getQuestion.GetQuestionByIdAsync(command.QuestionId, ct);
+            var version = await getVersion.GetVersionAsync(session.ProjectId, session.VersionNumber, ct);
+            if (version is null)
+                return Result.Fail<SubmittedQuizAnswer>(new BusinessRuleError("The published version this session plays no longer exists."));
 
+            var question = version.FindQuestion(command.QuestionId);
             if (question is null)
                 return Result.Fail<SubmittedQuizAnswer>(
-                    new NotFoundError("Question not found."));
+                    new BusinessRuleError("The question is not part of the published version this session plays."));
 
-            if (!question.IsActive)
+            if (question.Answers.All(answer => answer.Id != command.AnswerId))
+                return Result.Fail<SubmittedQuizAnswer>(new BusinessRuleError("Select an answer belonging to this question."));
+
+            if (version.CorrectAnswerFor(question.Id) is not Guid correctAnswerId)
+                return Result.Fail<SubmittedQuizAnswer>(new BusinessRuleError("The question has no correct answer in this version."));
+
+            // The result is stored against the question's row. If staff deleted the whole page after publishing, the row is gone.
+            if (await getQuestion.GetQuestionByIdAsync(question.Id, ct) is null)
                 return Result.Fail<SubmittedQuizAnswer>(
-                    new BusinessRuleError("The question is inactive."));
+                    new NotFoundError("The question has been deleted. Publish the exhibition again."));
 
-            var belongsToProject = await templateBelongsToProject.BelongsToProjectAsync(
-                question.ModdedTemplateId, session.ProjectId, ct);
-
-            if (!belongsToProject)
-                return Result.Fail<SubmittedQuizAnswer>(
-                    new BusinessRuleError(
-                        "The question must belong to the session's project."));
-
-            var answer = question.Answers.FirstOrDefault(
-                answer => answer.Id == command.AnswerId && answer.IsActive);
-
-            if (answer is null)
-                return Result.Fail<SubmittedQuizAnswer>(
-                    new BusinessRuleError(
-                        "Select an active answer belonging to this question."));
-
-            var correctAnswers = question.Answers
-                .Where(answer => answer.IsActive && answer.IsCorrect)
-                .ToList();
-
-            if (correctAnswers.Count != 1)
-                return Result.Fail<SubmittedQuizAnswer>(
-                    new BusinessRuleError(
-                        "The question must have exactly one active correct answer."));
-
-            var correctAnswerId = correctAnswers[0].Id;
-
-            var quizResult = QuizResult.Create(session.Id, question, answer);
+            var quizResult = QuizResult.Create(session.Id, question.Id, command.AnswerId, command.AnswerId == correctAnswerId);
 
             if (!await addResult.TryAddAsync(quizResult, ct))
-                return Result.Fail<SubmittedQuizAnswer>(
-                    new ConflictError(
-                        "This session has already answered this question."));
+                return Result.Fail<SubmittedQuizAnswer>(new ConflictError("This session has already answered this question."));
 
-            return Result.Ok(
-                new SubmittedQuizAnswer(quizResult, correctAnswerId));
+            return Result.Ok(new SubmittedQuizAnswer(quizResult, correctAnswerId));
         }
         catch (DomainException ex)
         {

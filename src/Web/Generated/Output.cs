@@ -3004,6 +3004,14 @@ public PublishedAnswerAssetKind AssetKind { get; set; }
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid ProjectId { get; set; }
 
+        /// <summary>
+        /// The published version the kiosk shows. Omit to play the latest.
+        /// </summary>
+
+        [JsonPropertyName("versionNumber")]
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int? VersionNumber { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -3026,6 +3034,9 @@ public PublishedAnswerAssetKind AssetKind { get; set; }
         [JsonPropertyName("projectId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid ProjectId { get; set; }
+
+        [JsonPropertyName("versionNumber")]
+        public int VersionNumber { get; set; }
 
         [JsonPropertyName("startedAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

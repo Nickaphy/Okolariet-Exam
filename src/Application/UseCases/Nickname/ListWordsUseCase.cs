@@ -2,8 +2,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.InBoundPort.INicknameUseCases;
-using Application.OutBoundPort.INicknameWordRepository;
+using Application.InBoundPort.NicknameUseCases;
+using Application.OutBoundPort.NicknameWordRepository;
 using Domain.Entities;
 using FluentResults;
 using Domain.Exceptions;
@@ -11,7 +11,7 @@ using Domain.Exceptions;
 namespace Application.UseCases.Nickname
 {
     // One page of the approved word list. Page limits are re-checked so the use case is safe on its own.
-    public class ListWordsUseCase(IListPagedAsync listPaged, ILogger<ListWordsUseCase>? logger = null) : IListWordsAsync
+    public class ListWordsUseCase(IListPagedAsync listPaged, ILogger<ListWordsUseCase>? logger = null) : IListWordsUseCase
     {
         private readonly ILogger log = logger ?? NullLogger<ListWordsUseCase>.Instance;
 

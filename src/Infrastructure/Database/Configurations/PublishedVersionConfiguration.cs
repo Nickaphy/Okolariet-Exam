@@ -16,6 +16,9 @@ namespace Infrastructure.Database.Configurations
 
             b.Property(v => v.Snapshot).HasConversion(JsonConversions.SnapshotConverter).IsRequired();
 
+            // The answer key is stored beside the snapshot (see PublishedVersion.CorrectAnswers).
+            b.Property(v => v.CorrectAnswers).HasConversion(JsonConversions.CorrectAnswersConverter).IsRequired();
+
             b.HasOne<Project>().WithMany().HasForeignKey(v => v.ProjectId).OnDelete(DeleteBehavior.Cascade);
 
             // Two concurrent publishes can't get the same version number: the second insert fails.

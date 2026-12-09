@@ -4,7 +4,7 @@ using Domain.Exceptions;
 namespace Domain.Entities
 {
     // One exhibition: shared appearance and start page. All its pages (ModdedTemplates) belong to it.
-    public class Project : Aggregateroot
+    public class Project : AggregateRoot
     {
         // Limit comes from the API contract (openapi.yaml).
         public const int NameMaxLength = 120;

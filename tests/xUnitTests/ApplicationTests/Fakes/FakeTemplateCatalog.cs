@@ -1,4 +1,4 @@
-using Application.OutBoundPort.ITemplateRepository;
+using Application.OutBoundPort.TemplateRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes

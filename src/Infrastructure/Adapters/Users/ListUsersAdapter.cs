@@ -1,5 +1,5 @@
 using Application.Helpers;
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.UserRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;

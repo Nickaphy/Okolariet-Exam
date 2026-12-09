@@ -1,6 +1,6 @@
 using Application.Commands.NicknameCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.INicknameWordRepository;
+using Application.OutBoundPort.NicknameWordRepository;
 using Application.UseCases.Nickname;
 using Domain.Entities;
 using Moq;

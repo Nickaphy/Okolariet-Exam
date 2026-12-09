@@ -22,6 +22,9 @@ namespace Infrastructure.Database
 
         private static string ToJson<T>(T value) => JsonSerializer.Serialize(value, Options);
 
+        public static readonly ValueConverter<IReadOnlyDictionary<Guid, Guid>, string> CorrectAnswersConverter =
+            new(v => ToJson(v), v => CorrectAnswersFromJson(v));
+
         // A missing or empty value falls back to Appearance.Empty.
         private static Appearance AppearanceFromJson(string json) =>
             JsonSerializer.Deserialize<Appearance>(json, Options) ?? Appearance.Empty;
@@ -29,5 +32,8 @@ namespace Infrastructure.Database
         // Snapshots are immutable and written in full, so never null.
         private static VersionSnapshot SnapshotFromJson(string json) =>
             JsonSerializer.Deserialize<VersionSnapshot>(json, Options)!;
+
+        private static IReadOnlyDictionary<Guid, Guid> CorrectAnswersFromJson(string json) =>
+            JsonSerializer.Deserialize<Dictionary<Guid, Guid>>(json, Options) ?? new Dictionary<Guid, Guid>();
     }
 }

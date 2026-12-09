@@ -1,126 +1,90 @@
 using System.Globalization;
 using Application.Commands.UserCommands;
 using Application.ErrorMessages;
-using Application.InBoundPort.IUserUsecases;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.INicknameWordRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IQuizResultRepository;
-using Application.OutBoundPort.ISessionRepository;
-using Application.OutBoundPort.IUserRepository;
+using Application.Helpers;
+using Application.InBoundPort.UserUseCases;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuizResultRepository;
+using Application.OutBoundPort.SessionRepository;
+using Application.OutBoundPort.UserRepository;
+using Application.OutBoundPort.VersionRepository;
 using Domain.Entities;
+using Domain.Exceptions;
 using Domain.ValueObjects;
 using FluentResults;
-using Application.Helpers;
-using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Users;
 
+// Saves a guest's score on a quiz's leaderboard. The server builds the nickname and calculates the score itself,
+// counting the questions of the published version the session plays.
 public class CreateUserUseCase(
     ICreateUserAsync createUser,
     IGetAsync getWord,
     IGetSessionByIdAsync getSession,
-    ITemplateBelongsToProjectAsync templateBelongsToProject,
-    IListQuestionsByTemplateAsync listQuestions,
+    IGetVersionAsync getVersion,
+    IModdedTemplateBelongsToProjectAsync pageBelongsToProject,
     IListQuizResultsBySessionAsync listResults,
+    TimeProvider time,
     ILogger<CreateUserUseCase>? logger = null) : ICreateUserUseCase
 {
     private readonly ILogger log = logger ?? NullLogger<CreateUserUseCase>.Instance;
 
-    public async Task<Result<User>> PostUserAsync(
-        CreateUserCommand command,
-        CancellationToken ct)
+    public async Task<Result<User>> PostUserAsync(CreateUserCommand command, CancellationToken ct)
     {
         try
         {
             if (command.FirstWordId == command.SecondWordId)
-                return Result.Fail<User>(
-                    new BusinessRuleError("Choose two different nickname words."));
+                return Result.Fail<User>(new BusinessRuleError("Choose two different nickname words."));
 
             if (command.Number < 0 || command.Number > 99)
-                return Result.Fail<User>(
-                    new BusinessRuleError("The nickname number must be 0 to 99."));
+                return Result.Fail<User>(new BusinessRuleError("The nickname number must be 0 to 99."));
 
             var firstWord = await getWord.GetAsync(command.FirstWordId, ct);
             var secondWord = await getWord.GetAsync(command.SecondWordId, ct);
 
-            if (firstWord is null || secondWord is null ||
-                !firstWord.IsActive || !secondWord.IsActive)
-            {
-                return Result.Fail<User>(
-                    new BusinessRuleError("Choose two active approved words."));
-            }
+            if (firstWord is null || secondWord is null || !firstWord.IsActive || !secondWord.IsActive)
+                return Result.Fail<User>(new BusinessRuleError("Choose two active approved words."));
 
             var textInfo = CultureInfo.GetCultureInfo("da-DK").TextInfo;
-
             var nickname = textInfo.ToTitleCase(firstWord.Text)
                 + textInfo.ToTitleCase(secondWord.Text)
                 + command.Number.ToString(CultureInfo.InvariantCulture);
 
             var session = await getSession.GetSessionByIdAsync(command.SessionId, ct);
-
             if (session is null)
-                return Result.Fail<User>(
-                    new NotFoundError("Session not found."));
+                return Result.Fail<User>(new NotFoundError("Session not found."));
 
-            var belongsToProject =
-                await templateBelongsToProject.BelongsToProjectAsync(
-                    command.ModdedTemplateId, session.ProjectId, ct);
+            var version = await getVersion.GetVersionAsync(session.ProjectId, session.VersionNumber, ct);
+            var quiz = version?.FindPage(command.ModdedTemplateId);
+            if (quiz is null)
+                return Result.Fail<User>(new BusinessRuleError("The quiz must belong to the session's project."));
 
-            if (!belongsToProject)
-                return Result.Fail<User>(
-                    new BusinessRuleError(
-                        "The quiz must belong to the session's project."));
-
-            var questions = await listQuestions.ListQuestionsByTemplateAsync(
-                command.ModdedTemplateId, ct);
-
-            var questionIds = questions
-                .Where(question => question.IsActive)
-                .Select(question => question.Id)
-                .ToHashSet();
-
+            var questionIds = quiz.Questions.Select(question => question.Id).ToHashSet();
             if (questionIds.Count == 0)
-                return Result.Fail<User>(
-                    new BusinessRuleError("The quiz has no active questions."));
+                return Result.Fail<User>(new BusinessRuleError("The quiz has no questions."));
+
+            // The score is stored against the quiz page's row. If staff deleted the page after publishing, it is gone.
+            if (!await pageBelongsToProject.BelongsToProjectAsync(command.ModdedTemplateId, session.ProjectId, ct))
+                return Result.Fail<User>(new NotFoundError("The quiz has been deleted. Publish the exhibition again."));
 
             var results = await listResults.ListBySessionAsync(session.Id, ct);
+            var quizResults = results.Where(result => questionIds.Contains(result.QuestionId)).ToList();
 
-            var quizResults = results
-                .Where(result => questionIds.Contains(result.QuestionId))
-                .ToList();
-
-            var answeredCount = quizResults
-                .Select(result => result.QuestionId)
-                .Distinct()
-                .Count();
-
+            var answeredCount = quizResults.Select(result => result.QuestionId).Distinct().Count();
             if (answeredCount != questionIds.Count)
-                return Result.Fail<User>(
-                    new BusinessRuleError(
-                        "Answer every question before saving your score."));
+                return Result.Fail<User>(new BusinessRuleError("Answer every question before saving your score."));
 
-            var correctCount = quizResults
-                .Where(result => result.IsCorrect)
-                .Select(result => result.QuestionId)
-                .Distinct()
-                .Count();
-
+            var correctCount = quizResults.Where(result => result.IsCorrect).Select(result => result.QuestionId).Distinct().Count();
             var score = new Score(correctCount, questionIds.Count);
 
-            var user = User.Create(
-                nickname,
-                command.ModdedTemplateId,
-                session.Id,
-                score);
+            var user = User.Create(nickname, command.ModdedTemplateId, session.Id, score, time.GetUtcNow());
 
             // One score per session and quiz; the unique index decides, also for simultaneous saves (the adapter returns false instead of throwing).
             if (!await createUser.CreateUserAsync(user, ct))
-                return Result.Fail<User>(
-                    new ConflictError(
-                        "This session has already saved a score for this quiz."));
+                return Result.Fail<User>(new ConflictError("This session has already saved a score for this quiz."));
 
             return Result.Ok(user);
         }

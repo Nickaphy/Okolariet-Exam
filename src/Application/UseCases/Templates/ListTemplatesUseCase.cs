@@ -1,5 +1,5 @@
-using Application.InBoundPort.ITemplateUseCases;   
-using Application.OutBoundPort.ITemplateRepository; 
+using Application.InBoundPort.TemplateUseCases;   
+using Application.OutBoundPort.TemplateRepository; 
 using Domain.Entities;                              
 using FluentResults;                                 
 using Application.ErrorMessages;

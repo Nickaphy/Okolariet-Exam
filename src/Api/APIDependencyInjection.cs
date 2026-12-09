@@ -16,7 +16,7 @@ namespace Api;
 
 public static class ApiDependencyInjection
 {
-    public static IServiceCollection AddAPI(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration config)
     {
         // Controllers live in this assembly, so they're registered here and not in the Host.
         services.AddControllers()

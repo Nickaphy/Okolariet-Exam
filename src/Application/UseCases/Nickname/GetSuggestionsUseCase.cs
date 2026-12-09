@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.ErrorMessages;
-using Application.InBoundPort.INicknameUseCases;
-using Application.OutBoundPort.INicknameWordRepository;
+using Application.InBoundPort.NicknameUseCases;
+using Application.OutBoundPort.NicknameWordRepository;
 using Domain.Entities;
 using FluentResults;
 using Application.Helpers;
@@ -11,7 +11,7 @@ using Domain.Exceptions;
 namespace Application.UseCases.Nickname
 {
     // 10 random active words for the kiosk's nickname builder; all of them if fewer than 10 are active.
-    public class GetSuggestionsUseCase(IGetRandomActiveAsync randomActive, ILogger<GetSuggestionsUseCase>? logger = null) : IGetSuggestionsAsync
+    public class GetSuggestionsUseCase(IGetRandomActiveAsync randomActive, ILogger<GetSuggestionsUseCase>? logger = null) : IGetSuggestionsUseCase
     {
         private readonly ILogger log = logger ?? NullLogger<GetSuggestionsUseCase>.Instance;
 

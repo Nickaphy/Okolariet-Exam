@@ -1,4 +1,4 @@
-using Application.OutBoundPort.ISessionRepository;
+using Application.OutBoundPort.SessionRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 

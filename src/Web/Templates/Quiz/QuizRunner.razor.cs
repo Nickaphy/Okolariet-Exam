@@ -117,7 +117,7 @@ namespace Web.Templates.Quiz
                 if (Scope.ProjectId is not Guid projectId)
                     return (null, "Quizzen kan kun spilles på skærmen i udstillingen.");
 
-                var (session, sessionError) = await ApiCall.Get(() => SessionGateway.CreateSession(projectId));
+                var (session, sessionError) = await ApiCall.Get(() => SessionGateway.CreateSession(projectId, Scope.VersionNumber));
                 if (sessionError is not null) return (null, sessionError);
                 sessionId = session!.Id;
             }

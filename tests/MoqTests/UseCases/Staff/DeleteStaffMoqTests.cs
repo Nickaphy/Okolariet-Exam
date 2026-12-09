@@ -1,6 +1,6 @@
 using Application.Commands.StaffCommands;
 using Application.ErrorMessages;
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.StaffRepository;
 using Application.UseCases.Staff;
 using Domain.Entities;
 using Domain.Enums;

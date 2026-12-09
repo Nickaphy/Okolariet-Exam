@@ -1,10 +1,10 @@
 ﻿using Application.Commands.StaffCommands;
-using Application.InBoundPort.IStaffUseCases;
-using Application.OutBoundPort.IStaffRepository;
+using Application.InBoundPort.StaffUseCases;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Enums;
 using Microsoft.Extensions.Logging;
 
-namespace Infrastructure.Database
+namespace Infrastructure.Database.SeedData
 {
     // Creates the first admin when Staff is empty, using SeedAdmin__Email and SeedAdmin__Password from .env.
     // Goes through CreateStaffUseCase, so it gets the same normalisation, password policy and hashing.

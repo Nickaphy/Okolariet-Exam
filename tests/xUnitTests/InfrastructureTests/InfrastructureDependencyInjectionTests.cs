@@ -3,16 +3,16 @@ using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
 using Application.OutBoundPort.AuthRepository.Tokens;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.IStaffRepository;
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.StaffRepository;
+using Application.OutBoundPort.UserRepository;
 using Infrastructure;
 using Infrastructure.Adapters.Auth;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using NicknamePorts = Application.OutBoundPort.INicknameWordRepository;
-using Application.InBoundPort.IStaffUseCases;
+using NicknamePorts = Application.OutBoundPort.NicknameWordRepository;
+using Application.InBoundPort.StaffUseCases;
 using Application.UseCases.Staff;
 
 namespace xUnitTests.InfrastructureTests

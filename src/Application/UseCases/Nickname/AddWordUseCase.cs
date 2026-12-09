@@ -1,6 +1,6 @@
 ﻿using Application.ErrorMessages;
-using Application.OutBoundPort.INicknameWordRepository;
-using Application.InBoundPort.INicknameUseCases;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.InBoundPort.NicknameUseCases;
 using Domain.Entities;
 using FluentResults;
 using Application.Commands.NicknameCommands;
@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Nickname
 {
-    public class AddWordUseCase : IAddWordAsync
+    public class AddWordUseCase : IAddWordUseCase
     {
         private readonly IExistsAsync exists;
         private readonly IAddAsync add;

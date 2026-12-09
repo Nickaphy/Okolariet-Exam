@@ -3,19 +3,17 @@ using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
 using Application.OutBoundPort.AuthRepository.Tokens;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.ISessionRepository;
-using Application.OutBoundPort.IStaffRepository;
-using Application.OutBoundPort.IQuizResultRepository;
-using Application.OutBoundPort.IUserRepository;
-using Application.OutBoundPort.IAssetRepository;
-using Application.OutBoundPort.IFileStorage;
-using Application.OutBoundPort.IModdedTemplateRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IQuizResultRepository;
-using Application.OutBoundPort.ITemplateRepository;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.SessionRepository;
+using Application.OutBoundPort.StaffRepository;
+using Application.OutBoundPort.UserRepository;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.FileStorage;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.QuizResultRepository;
+using Application.OutBoundPort.TemplateRepository;
 using Infrastructure.Adapters.Auth;
-using Infrastructure.Adapters.QuizResults;
 using Infrastructure.Adapters.Sessions;
 using Infrastructure.Adapters.Staff;
 using Infrastructure.Adapters.Users;
@@ -24,18 +22,19 @@ using Infrastructure.Adapters.ModdedTemplates;
 using Infrastructure.Adapters.Questions;
 using Infrastructure.Adapters.QuizResults;
 using Infrastructure.Adapters.Statistics;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using Infrastructure.Adapters.Templates;
 using Infrastructure.Database;
+using Infrastructure.Database.SeedData;
 using Infrastructure.Security;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using NicknamePorts = Application.OutBoundPort.INicknameWordRepository;
+using NicknamePorts = Application.OutBoundPort.NicknameWordRepository;
 using Infrastructure.Adapters.Nickname;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IVersionRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.VersionRepository;
 using Infrastructure.Adapters.Projects;
 using Infrastructure.Adapters.Versions;
 using Infrastructure.Storage;
@@ -85,7 +84,6 @@ namespace Infrastructure
             services.AddScoped<IListModdedTemplatesByProjectAsync, ListModdedTemplatesByProjectAdapter>();
             services.AddScoped<ITemplateSupportsQuestionsAsync, TemplateSupportsQuestionsAdapter>();
             services.AddScoped<IUpdateModdedTemplateAsync, UpdateModdedTemplateAdapter>();
-            services.AddScoped<ITemplateBelongsToProjectAsync, ModdedTemplateBelongsToProjectAdapter>();
 
             // Questions (answers are saved through their question)
             services.AddScoped<IAddQuestionAsync, AddQuestionAdapter>();
@@ -144,15 +142,12 @@ namespace Infrastructure
             services.AddScoped<IDeleteUserAsync, DeleteUserAdapter>();
             services.AddScoped<IGetUserByIdAsync, GetUserByIdAdapter>();
             services.AddScoped<IListUsersAsync, ListUsersAdapter>();
-            services.AddScoped<ICreateUserAsync, CreateUserAdapter>();
-
-            services.AddScoped<ITryAddQuizResultAsync, TryQuizResultAdapter>();
-            services.AddScoped<IListQuizResultsBySessionAsync, ListQuizResultsBySessionAdapter>();
 
             // Versions
             services.AddScoped<IAddVersionAsync, AddVersionAdapter>();
             services.AddScoped<IListVersionsAsync, ListVersionsAdapter>();
             services.AddScoped<IGetLatestVersionAsync, GetLatestVersionAdapter>();
+            services.AddScoped<IGetVersionAsync, GetVersionAdapter>();
             services.AddScoped<IBuildSnapshotAsync, BuildSnapshotAdapter>();
 
             // Auth storage: logins, refresh tokens and lockouts live in the database, so a Host restart doesn't log everyone out or forget a lockout.
@@ -204,8 +199,9 @@ namespace Infrastructure
         public static async Task InitializeInfrastructureAsync(this IServiceProvider services, IConfiguration config)
         {
             using var scope = services.CreateScope();
-            // Creates the database and tables if missing; never updates an existing one, so after an entity change drop it (docker compose down -v).
-            await scope.ServiceProvider.GetRequiredService<OkolarietDbContext>().Database.EnsureCreatedAsync();
+            // Applies the EF Core migrations (src/Infrastructure/Migrations) that the database doesn't have yet. Creates the database
+            // on the first start, and updates an existing one after a model change without losing its data.
+            await scope.ServiceProvider.GetRequiredService<OkolarietDbContext>().Database.MigrateAsync();
 
             Directory.CreateDirectory(scope.ServiceProvider.GetRequiredService<IOptions<FileStorageSettings>>().Value.FullRootPath);
 
