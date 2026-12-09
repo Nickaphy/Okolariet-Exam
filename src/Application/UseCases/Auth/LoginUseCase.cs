@@ -7,12 +7,15 @@ using Application.Helpers.Interfaces;
 using Application.InBoundPort.AuthUseCases;
 using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
-using Application.OutBoundPort.IPasswordHash;
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.PasswordHashing;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Entities.AuthEntities;
 using Domain.ValueObjects;
 using FluentResults;
 using Microsoft.Extensions.Options;
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Auth
 {
@@ -27,6 +30,8 @@ namespace Application.UseCases.Auth
         private readonly ITokenIssuer tokenIssuer;
         private readonly TimeProvider time;
         private readonly IOptions<JwtSettings> settings;
+        private readonly ILogger log;
+
         public LoginUseCase(IGetByEmailAsync getStaffByEmail,
                             IGetLoginLockoutAsync getLoginLockout,
                             ISaveLoginLockoutAsync saveLoginLockout,
@@ -35,8 +40,10 @@ namespace Application.UseCases.Auth
                             IVerifyDummy verifyDummy,
                             ITokenIssuer tokenIssuer,
                             TimeProvider time,
-                            IOptions<JwtSettings> settings)
+                            IOptions<JwtSettings> settings,
+                            ILogger<LoginUseCase>? logger = null)
         {
+            log = logger ?? NullLogger<LoginUseCase>.Instance;
             this.getStaffByEmail = getStaffByEmail;
             this.getLoginLockout = getLoginLockout;
             this.saveLoginLockout = saveLoginLockout;
@@ -52,46 +59,58 @@ namespace Application.UseCases.Auth
 
         public async Task<Result<AuthTokens>> ExecuteAsync(LoginCommand command, CancellationToken ct = default)
         {
-            var email = EmailNormalizer.Normalize(command.Email); //Normalize email to prevent wierd uppercase
-            var now = time.GetUtcNow();
-
-            var lockout = await getLoginLockout.GetLoginLockoutAsync(email, ct) ?? new LoginLockout { Email = email }; // Validates whether user has tried to many times, and is thus locked out.
-            if (lockout.LockedUntil > now)
-                return Result.Fail(new TooManyRequestsError("For mange log-in forsøg, prøv igen om 15 minutter", 15*60));
-
-            var staff = await getStaffByEmail.GetByEmailAsync(email, ct); //Get staff by email, emails are always unique
-            var valid = staff is null
-                ? verifyDummy.VerifyDummy(command.Password) //Verify validity
-                : verify.Verify(staff.PasswordHash, command.Password);
-
-            if (!valid) // Counts the amount of failed attempts, if it's 5, they get locked out
+            try
             {
-                lockout.FailedAttempts++;
-                if (lockout.FailedAttempts >= MaxFailedAttempts)
+                var email = EmailNormalizer.Normalize(command.Email);
+                var now = time.GetUtcNow();
+
+                var lockout = await getLoginLockout.GetLoginLockoutAsync(email, ct) ?? new LoginLockout { Email = email };
+                if (lockout.LockedUntil > now)
+                    return Result.Fail(new TooManyRequestsError("For mange log-in forsøg, prøv igen om 15 minutter", 15*60));
+
+                var staff = await getStaffByEmail.GetByEmailAsync(email, ct);
+                var valid = staff is null
+                    ? verifyDummy.VerifyDummy(command.Password)
+                    : verify.Verify(staff.PasswordHash, command.Password);
+
+                if (!valid) // 5 failed attempts lock the e-mail.
                 {
-                    lockout.LockedUntil = now + LockoutDuration;
-                    lockout.FailedAttempts = 0;
+                    lockout.FailedAttempts++;
+                    if (lockout.FailedAttempts >= MaxFailedAttempts)
+                    {
+                        lockout.LockedUntil = now + LockoutDuration;
+                        lockout.FailedAttempts = 0;
+                    }
+                    await saveLoginLockout.SaveLoginLockoutAsync(lockout, ct);
+                    return Result.Fail(new UnauthorizedError("Forkert e-mail eller adgangskode."));
                 }
-                await saveLoginLockout.SaveLoginLockoutAsync(lockout, ct);
-                return Result.Fail(new UnauthorizedError("Forkert e-mail eller adgangskode."));
+
+                if (lockout.FailedAttempts > 0 || lockout.LockedUntil is not null)
+                {
+                    lockout.FailedAttempts = 0;
+                    lockout.LockedUntil = null;
+                    await saveLoginLockout.SaveLoginLockoutAsync(lockout, ct);
+                }
+
+                var login = new StaffLogin
+                {
+                    StaffId = staff!.Id,
+                    CreatedAt = now,
+                    ExpiresAt = now.AddHours(settings.Value.RefreshTokenHours)
+                };
+                await addLogin.AddLoginAsync(login, ct);
+
+                return await tokenIssuer.IssueAsync(staff, login, ct);
             }
-
-            if (lockout.FailedAttempts > 0 || lockout.LockedUntil is not null) // saves the amount
+            catch (DomainException ex)
             {
-                lockout.FailedAttempts = 0;
-                lockout.LockedUntil = null;
-                await saveLoginLockout.SaveLoginLockoutAsync(lockout, ct);
+                return Result.Fail(DomainErrors.From(ex));
             }
-
-            var login = new StaffLogin //Actually creates the login token
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                StaffId = staff!.Id,
-                CreatedAt = now,
-                ExpiresAt = now.AddHours(settings.Value.RefreshTokenHours)
-            };
-            await addLogin.AddLoginAsync(login, ct);
-
-            return await tokenIssuer.IssueAsync(staff, login, ct);
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(LoginUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
+            }
         }
     }
 }

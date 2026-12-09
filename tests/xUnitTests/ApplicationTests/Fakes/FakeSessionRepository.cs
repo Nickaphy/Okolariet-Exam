@@ -1,6 +1,6 @@
 using Application.Models;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.ISessionRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.SessionRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes

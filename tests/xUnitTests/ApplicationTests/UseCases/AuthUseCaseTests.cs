@@ -1,15 +1,15 @@
-﻿using Application.Auth;                        // JwtSettings
-using Application.Commands.AuthCommands;       // LoginCommand, RefreshTokenCommand, LogoutCommand
-using Application.ErrorMessages;               // UnauthorizedError, TooManyRequestsError
-using Application.Helpers;                     // TokenIssuer
-using Application.UseCases.Auth;               // LoginUseCase, RefreshTokensUseCase, LogoutUseCase
-using Domain.Entities;                         // StaffMember
-using Domain.Entities.AuthEntities;            // StaffLogin, RefreshToken, LoginLockout
-using Application.Commands.StaffCommands;      // SetStaffPasswordCommand
-using Application.UseCases.Staff;              // SetStaffPasswordUseCase
-using Domain.Enums;                            // StaffRole
-using Microsoft.Extensions.Options;            // Options.Create
-using xUnitTests.ApplicationTests.Fakes;       // fakes
+﻿using Application.Auth;
+using Application.Commands.AuthCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.UseCases.Auth;
+using Domain.Entities;
+using Domain.Entities.AuthEntities;
+using Application.Commands.StaffCommands;
+using Application.UseCases.Staff;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

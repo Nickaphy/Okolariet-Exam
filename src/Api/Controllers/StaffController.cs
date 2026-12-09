@@ -3,14 +3,13 @@ using Api.Helpers;
 using Api.Requests.StaffRequests;
 using Api.Responses.StaffResponses;
 using Application.Commands.StaffCommands;
-using Application.InBoundPort.IStaffUseCases;
+using Application.InBoundPort.StaffUseCases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers
 {
-    // This is a general controller for managing staff members. It provides endpoints for listing, creating, retrieving, updating, deleting staff members, and setting their passwords.
-    // All endpoints are secured and require the user to have the "Admin" role.
+    // Manage staff members. All endpoints require the Admin role.
     [ApiController]
     [Route("api/v1/staff")]
     public class StaffController(IListStaffUseCase listStaffUseCase, 
@@ -20,7 +19,7 @@ namespace Api.Controllers
                                 IDeleteStaffUseCase deleteStaffUseCase, 
                                 ISetStaffPasswordUseCase setStaffPasswordUseCase) : ControllerBase
     {
-        [HttpGet] // All staff members, paginated. Admin only.
+        [HttpGet]
         public async Task<ActionResult<PagedResponse<StaffResponse>>> List(
             [FromQuery, Range(1, int.MaxValue)] int page = 1,
             [FromQuery, Range(1, 100)] int pageSize = 20,
@@ -28,7 +27,7 @@ namespace Api.Controllers
         {
             var result = await listStaffUseCase.ListAsync(page, pageSize, ct);
             if (result.IsFailed) 
-                return this.ToProblem(result); // Uses .ToProblem extension method to convert FluentResults errors into HTTP responses.
+                return this.ToProblem(result);
 
             var p = result.Value;
             return Ok(new PagedResponse<StaffResponse>(
@@ -43,17 +42,17 @@ namespace Api.Controllers
                 return this.ToProblem(result);
 
             var response = StaffResponse.From(result.Value);
-            return CreatedAtAction(nameof(Get), new { staffId = response.Id }, response); // CreatedAtAction returns a 201 (201 = Created) Created response with a Location header pointing to the newly created resource.
+            return CreatedAtAction(nameof(Get), new { staffId = response.Id }, response);
         }
 
-        [HttpGet("me")] // Get the currently logged-in staff member's information
+        [HttpGet("me")]
         public async Task<ActionResult<StaffResponse>> GetCurrent(CancellationToken ct) 
         {
             var result = await getStaffUseCase.GetAsync(User.GetStaffId(), ct);
             return result.IsFailed ? this.ToProblem(result) : Ok(StaffResponse.From(result.Value));
         }
 
-        [HttpGet("{staffId:guid}")] //Get a specific staff member's information by their ID
+        [HttpGet("{staffId:guid}")]
         public async Task<ActionResult<StaffResponse>> Get(Guid staffId, CancellationToken ct)
         {
             var result = await getStaffUseCase.GetAsync(staffId, ct);
@@ -74,7 +73,7 @@ namespace Api.Controllers
             return result.IsFailed ? this.ToProblem(result) : NoContent();
         }
 
-        [HttpPut("{staffId:guid}/password")] // Endpoint for changing a staff member's password. Requires the current password for verification. May need changes in the future to allow admins to reset passwords without knowing the current password.
+        [HttpPut("{staffId:guid}/password")]
         public async Task<IActionResult> SetPassword(Guid staffId, [FromBody] SetStaffPasswordRequest request, CancellationToken ct)
         {
             var result = await setStaffPasswordUseCase.SetPasswordAsync(

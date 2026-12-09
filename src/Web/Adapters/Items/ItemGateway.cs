@@ -1,7 +1,7 @@
-using Web.Api;             // IItemsApi
-using Web.Api.Contracts;   // ModdedTemplateItem, ModdedTemplateItemInput
-using Web.Helpers;         // .Unwrap(), .EnsureSuccess()
-using Web.Ports.Items;     // IItemGateway
+using Web.Api;
+using Web.Api.Contracts;
+using Web.Helpers;
+using Web.Ports.Items;
 
 namespace Web.Adapters.Items
 {

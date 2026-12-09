@@ -1,8 +1,8 @@
-using Application.Commands.NicknameCommands;                // DeleteNicknameWordCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
-using Application.OutBoundPort.INicknameWordRepository;     // IGetAsync, IRemoveAsync, ICountActiveAsync
-using Application.UseCases.Nickname;                        // DeleteWordUseCase
-using Domain.Entities;                                      // NicknameWord
+using Application.Commands.NicknameCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.UseCases.Nickname;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Nickname

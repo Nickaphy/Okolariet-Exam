@@ -3,12 +3,9 @@
 @attribute [Authorize]
 @inject ITemplateGateway TemplateGateway
 
-@* Every template the app can draw, with example content. Lets you test a template and the themes
-   without a published exhibition (quizzes can be played in demo mode).
-
-   It also checks the contract between the app and the server: every template here should exist in the
-   server's catalog (TemplateCatalog) and the other way round. The names come from the server, which is the
-   only place they are written. *@
+@* Every template the app can draw, with example content, to test templates and themes without a published exhibition *@
+@* (quizzes can be played in demo mode). It also checks the contract with the server: every template here should exist *@
+@* in the server's catalog (TemplateCatalog) and vice versa; the names come from the server. *@
 
 <PageTitle>Skabeloner · Økolariet</PageTitle>
 
@@ -88,7 +85,6 @@ else if (missingInApp.Count > 0)
     private bool empty;
     private Notice? notice;
 
-    // The server's catalog (null until loaded, or when the server can't be reached).
     private IReadOnlyList<Template>? serverTemplates;
     private string? serverError;
     private List<string> missingInApp = [];
@@ -97,7 +93,7 @@ else if (missingInApp.Count > 0)
     {
         (serverTemplates, serverError) = await ApiCall.Get(() => TemplateGateway.ListTemplates());
 
-        // Templates the server offers but this app has no component for (staff could pick them, and the kiosk couldn't draw them).
+        // Templates the server offers but this app can't draw (staff could pick them, the kiosk couldn't show them).
         missingInApp = (serverTemplates ?? [])
             .Where(t => TemplateRegistry.Find(t.Type) is null)
             .Select(t => t.DisplayName)
@@ -106,14 +102,12 @@ else if (missingInApp.Count > 0)
 
     private Template? DefinitionOf(TemplateEntry entry) => serverTemplates?.FirstOrDefault(t => t.Type == entry.Type);
 
-    // The server's name for the template; the type key when the server is unknown.
     private string NameOf(TemplateEntry entry) => DefinitionOf(entry)?.DisplayName ?? entry.Type;
 
-    // In the gallery a tapped button only says that it works (there is no next page to go to).
+    // A tapped button only says it works (there is no next page in the gallery).
     private void ShowTap(TemplateEntry entry) =>
         notice = Notice.Info($"Knappen i «{NameOf(entry)}» virker. I kiosken fører den videre til næste side.");
 
-    // The example content (or nothing, with "Tomme felter"), drawn with the chosen theme.
     private PageContent PageFor(TemplateEntry entry)
     {
         var page = empty ? PageContent.Empty(entry.Type) : entry.Sample();

@@ -1,20 +1,38 @@
-using Application.ErrorMessages;                     // NotFoundError
-using Application.InBoundPort.ITemplateUseCases;     // IGetTemplateUseCase
-using Application.OutBoundPort.ITemplateRepository;  // IGetTemplateByTypeAsync
-using Domain.Entities;                               // Template
-using FluentResults;                                 // Result
+using Application.ErrorMessages;                  
+using Application.InBoundPort.TemplateUseCases;   
+using Application.OutBoundPort.TemplateRepository;  
+using Domain.Entities;                             
+using FluentResults;                                
+using Application.Helpers;
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Templates
 {
-    public class GetTemplateUseCase(IGetTemplateByTypeAsync getTemplate) : IGetTemplateUseCase
+    public class GetTemplateUseCase(IGetTemplateByTypeAsync getTemplate, ILogger<GetTemplateUseCase>? logger = null) : IGetTemplateUseCase
     {
+        private readonly ILogger log = logger ?? NullLogger<GetTemplateUseCase>.Instance;
+
         public async Task<Result<Template>> GetAsync(string templateType, CancellationToken ct)
         {
-            var template = await getTemplate.GetTemplateByTypeAsync(templateType, ct);
-            if (template is null)
-                return Result.Fail(new NotFoundError($"Template '{templateType}' not found."));   // 404
+            try
+            {
+                var template = await getTemplate.GetTemplateByTypeAsync(templateType, ct);
+                if (template is null)
+                    return Result.Fail(new NotFoundError($"Template '{templateType}' not found."));
 
-            return Result.Ok(template);
+                return Result.Ok(template);
+            }
+            catch (DomainException ex)
+            {
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetTemplateUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
+            }
         }
     }
 }

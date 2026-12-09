@@ -3,14 +3,10 @@
 @attribute [Authorize]
 @inject PageEditor Editing
 
-@* The content of ONE page in an exhibition ("Indhold" in the editor). From the top:
-   1. the page's name (only staff see it);
-   2. one field per slot of the template: text, image, video or sound. Each field saves when it is left
-      (or when a file is chosen), like the texts on the main menu;
-   3. for quizzes: the questions, each with its answers and the right answer (QuestionCard, saved with a button);
-   4. on the right: a live preview of the page, the way the kiosk draws it.
-   Buttons and the order of pages are NOT edited here, but in the exhibition overview (ProjectEdit).
-   The page reloads the page's data after every change, so the preview always shows what is saved. *@
+@* The content of ONE page ("Indhold"): the page's name (only staff see it); one field per slot (text, image, video or sound), *@
+@* each saved when left or when a file is chosen; for quizzes the questions with their answers (QuestionCard, saved with a button); *@
+@* and a live preview on the right. Buttons and page order are edited in the exhibition overview (ProjectEdit). *@
+@* The page's data is reloaded after every change, so the preview always shows what is saved. *@
 
 <PageTitle>@(model?.Page.Title ?? "Indhold") · Økolariet</PageTitle>
 
@@ -63,6 +59,21 @@ else
                         <input id="page-title" class="input" value="@model.Page.Title" maxlength="120" autocomplete="off"
                                disabled="@busy" @onchange="e => RenameAsync(e.Value?.ToString() ?? string.Empty)" />
                         <p class="field-hint">Kun til jer: navnet står i oversigten, ikke på skærmen.</p>
+                    </div>
+
+                    <div>
+                        <label for="page-idle" class="field-label">Tilbage til forsiden efter</label>
+                        <div class="idle-row">
+                            <input id="page-idle" class="input idle-input" type="number" inputmode="numeric"
+                                   min="0" max="@PageEditor.MaxIdleSeconds" step="5" value="@model.Page.IdleSeconds"
+                                   disabled="@busy" @onchange="e => SaveIdleSecondsAsync(e.Value?.ToString())" />
+                            <span>sekunder uden berøring</span>
+                        </div>
+                        <p class="field-hint">
+                            Går gæsten væk fra skærmen, vender den tilbage til forsiden efter så lang tid.
+                            Skriv 0 for aldrig, ellers mellem @PageEditor.MinIdleSeconds og @PageEditor.MaxIdleSeconds.
+                            Standard: quiz 60, fakta 120, menuer 0.
+                        </p>
                     </div>
 
                     @foreach (var slot in model.ContentSlots)

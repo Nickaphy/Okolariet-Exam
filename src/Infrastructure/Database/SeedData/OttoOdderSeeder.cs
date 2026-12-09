@@ -1,30 +1,25 @@
-﻿using Application.InBoundPort.IVersionUseCases;
-using Application.OutBoundPort.IFileStorage;
+﻿using Application.InBoundPort.VersionUseCases;
+using Application.OutBoundPort.FileStorage;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
-using Infrastructure.Templates;
+using Infrastructure.Adapters.Templates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace Infrastructure.Database
+namespace Infrastructure.Database.SeedData
 {
-    // Seeds the Otto Odder exhibition from the prototype, publishes it, and adds five guests
-    // who have finished the "Hjælp Otto" quiz and saved a score.
-    // The database only exists locally, so this is the content everyone starts from after "docker compose down -v".
-    // It only runs when there are no projects, so it never touches content staff have made.
+    // Seeds the Otto Odder exhibition from the prototype, publishes it, and adds five guests who finished the "Hjælp Otto" quiz.
+    // Runs only when there are no projects, so it never touches content staff have made.
     public sealed class OttoOdderSeeder(OkolarietDbContext db, IPublishVersionUseCase publish, ISaveFileAsync files,
-        ILogger<OttoOdderSeeder> logger)
+        TimeProvider time, ILogger<OttoOdderSeeder> logger)
     {
-        // Area colours from the prototype. Each area's pages override the button colour;
-        // everything else is inherited from the project's appearance.
+        // Area colours from the prototype; each area's pages override the button colour, the rest is inherited.
         private const string Green = "#2F855A";
         private const string Orange = "#DD6B20";
         private const string Blue = "#247BA0";
         private const string Purple = "#805AD5";
 
-        // "Hjælp Otto" is the prototype's sorting game quiz.
-        // The four answers are steps of the waste hierarchy.
         private static readonly string[] Solutions =
             ["Genbrug eller reparation", "Genanvendelse", "Anden nyttiggørelse", "Bortskaffelse"];
 
@@ -38,7 +33,6 @@ namespace Infrastructure.Database
             ("en papæske", 1),
         ];
 
-        // The four offers at RessourceCenter Vejle, with Otto's tip for each (texts from the prototype).
         private static readonly (string Name, string Description, string Tip)[] RcvOffers =
         [
             ("Læringsbroen",
@@ -55,8 +49,7 @@ namespace Infrastructure.Database
                 "Måske kan en andens gamle ting blive din nye favorit."),
         ];
 
-        // The Otto pictures in SeedData/Images, embedded through Infrastructure.csproj.
-        // The plain ones are portrait, "-4x3" fit the step images and "bg-" are 16:9 backgrounds with Otto at one side.
+        // The Otto pictures in SeedData/Images (embedded via Infrastructure.csproj): plain = portrait, "-4x3" = step images, "bg-" = 16:9 backgrounds.
         private static readonly string[] OttoPictures =
         [
             "otto-standing", "otto-waving", "otto-lying",
@@ -64,7 +57,6 @@ namespace Infrastructure.Database
             "otto-bg-standing", "otto-bg-waving", "otto-bg-lying",
         ];
 
-        // Nickname (two seeded words plus a number) and how many of the six questions the guest got right.
         private static readonly (string Nickname, int Correct)[] Guests =
         [
             ("ModigOdder42", 6),
@@ -79,7 +71,7 @@ namespace Infrastructure.Database
             if (await db.Projects.AnyAsync(ct))
                 return;
 
-            // Saved first, so the pages and questions below can point at them.
+            // Saved first, so pages and questions can point at them.
             var otto = new Dictionary<string, Asset>();
             foreach (var name in OttoPictures)
                 otto[name] = await AddPictureAsync(name, ct);
@@ -91,7 +83,6 @@ namespace Infrastructure.Database
 
             var pages = new PageBuilder(db, project.Id);
 
-            // The start screen, where Otto says hello. "Videre" leads to the front page menu.
             var welcome = pages.Add("fact-image-text", "Velkommen")
                 .Text("title", "Hej! Jeg er Otto Odder")
                 .Text("body", "Jeg er en nysgerrig odder, der gerne vil passe på naturen. " +
@@ -104,8 +95,7 @@ namespace Infrastructure.Database
                 .Image("background", otto["otto-bg-standing"]);
             welcome.Next(menu);
 
-            // Path 1 is the waste hierarchy on one page. The texts are kept short so they fit inside the step cards
-            // next to Otto. The cards already show the step number, so the headings have none.
+            // Path 1: the waste hierarchy on one page. The texts are short so they fit the step cards, which already show the step number.
             var hierarchy = pages.Add("fact-steps", "Affaldshierarkiet")
                 .Text("title", "Affaldshierarkiet")
                 .Text("step1", "Forebyggelse")
@@ -118,7 +108,7 @@ namespace Infrastructure.Database
                 .Text("step4Text", "Resten bliver til energi. Deponi er sidste udvej.")
                 .StepPictures(otto["otto-standing-4x3"], otto["otto-waving-4x3"], otto["otto-lying-4x3"], otto["otto-standing-4x3"]);
 
-            // Path 2 is the "Hjælp Otto" quiz, with its start page before and its result page after.
+            // Path 2: the "Hjælp Otto" quiz, with its start page before and result page after.
             var quizStart = pages.Add("quiz-start", "Hjælp Otto: start", Orange)
                 .Text("title", "Hjælp Otto")
                 .Text("intro", "Otto har fundet seks ting. Hjælp ham med at finde den bedste løsning for hver af dem.")
@@ -130,7 +120,6 @@ namespace Infrastructure.Database
             quizStart.Next(quiz);
             quiz.Next(quizResult);
 
-            // Otto is shown with every question, in turn standing, waving and lying.
             Asset[] questionPictures = [otto["otto-standing"], otto["otto-waving"], otto["otto-lying"]];
             var questions = OttosThings.Select((thing, index) =>
             {
@@ -142,7 +131,7 @@ namespace Infrastructure.Database
             }).ToList();
             db.Questions.AddRange(questions);
 
-            // Path 3 explains what happens to an aluminium can.
+            // Path 3: what happens to an aluminium can.
             var aluminium = pages.Add("fact-steps", "Aluminiums rejse", Blue)
                 .Text("title", "Aluminiums rejse")
                 .Text("step1", "Indsamling")
@@ -155,7 +144,7 @@ namespace Infrastructure.Database
                 .Text("step4Text", "Aluminium smeltes og bliver til nye ting.")
                 .StepPictures(otto["otto-lying-4x3"], otto["otto-standing-4x3"], otto["otto-waving-4x3"], otto["otto-lying-4x3"]);
 
-            // Path 4is a sub-menu with one fact page per offer at RessourceCenter Vejle.
+            // Path 4: a sub-menu with one fact page per offer at RessourceCenter Vejle.
             var rcv = pages.Add("menu-buttons", "Mød Otto på RCV", Purple)
                 .Text("title", "Mød Otto på RCV")
                 .Text("intro", "På RessourceCenter Vejle kan du opleve, undersøge og lære mere om affald, ressourcer, genbrug og genanvendelse.")
@@ -178,14 +167,12 @@ namespace Infrastructure.Database
 
             await db.SaveChangesAsync(ct);
 
-            // The start screen is set in a second save. The project and its screens reference each other,
-            // and EF cannot insert two rows that point at each other in a single save.
+            // The start page is set in a second save: the project and its pages reference each other, and EF can't insert two rows pointing at each other in one save.
             project.Update(project.Name, welcome.Id, project.Appearance);
             AddGuests(project.Id, quiz.Id, questions);
             await db.SaveChangesAsync(ct);
 
-            // The kiosk only shows published versions. Publishing goes through the normal use case,
-            // which also checks the rules (a start screen, exactly one correct answer per question).
+            // Goes through the normal publish use case, which also checks the rules.
             var published = await publish.PublishAsync(project.Id, ct);
             if (published.IsFailed)
                 throw new InvalidOperationException(
@@ -195,7 +182,6 @@ namespace Infrastructure.Database
                 pages.Count, otto.Count, Guests.Length);
         }
 
-        // Stores one embedded picture the same way an upload is stored: the file on disk and an Asset row.
         private async Task<Asset> AddPictureAsync(string name, CancellationToken ct)
         {
             var resource = $"OttoOdderImages.{name}.png";
@@ -204,7 +190,7 @@ namespace Infrastructure.Database
 
             var size = stream.Length;
             var storedName = await files.SaveFileAsync(stream, "image/png", ct);
-            var asset = Asset.Create(AssetKind.Image, $"{name}.png", storedName, "image/png", size, DateTimeOffset.UtcNow);
+            var asset = Asset.Create(AssetKind.Image, $"{name}.png", storedName, "image/png", size, time.GetUtcNow());
             db.Assets.Add(asset);
             return asset;
         }
@@ -213,25 +199,24 @@ namespace Infrastructure.Database
         {
             foreach (var (nickname, correct) in Guests)
             {
-                var session = Session.Create(projectId);
+                // The guests played version 1, which is published right after they are added.
+                var session = Session.Create(projectId, versionNumber: 1, time.GetUtcNow());
                 db.Sessions.Add(session);
 
-                // The first "correct" questions are answered right and the rest wrong, so the stored results
-                // match the saved score and the statistics agree with the leaderboard.
+                // The first "correct" questions are answered right and the rest wrong, so the results match the saved score.
                 for (var i = 0; i < questions.Count; i++)
                 {
                     var answer = i < correct
                         ? questions[i].Answers.Single(a => a.IsCorrect)
                         : questions[i].Answers.First(a => !a.IsCorrect);
-                    db.QuizResults.Add(QuizResult.Create(session.Id, questions[i], answer));
+                    db.QuizResults.Add(QuizResult.Create(session.Id, questions[i].Id, answer.Id, answer.IsCorrect));
                 }
 
-                db.Users.Add(User.Create(nickname, quizId, session.Id, new Score(correct, questions.Count)));
+                db.Users.Add(User.Create(nickname, quizId, session.Id, new Score(correct, questions.Count), time.GetUtcNow()));
             }
         }
 
-        // Creates pages in display order. Each page keeps the template it was built from,
-        // because ModdedTemplate.SetItem checks every value against that template's slots.
+        // Creates pages in display order; ModdedTemplate.SetItem checks every value against the page's template.
         private sealed class PageBuilder(OkolarietDbContext db, Guid projectId)
         {
             public int Count { get; private set; }
@@ -247,8 +232,7 @@ namespace Infrastructure.Database
             }
         }
 
-        // A page plus its template, with short helpers for filling slots. Follows the kiosk's path convention:
-        // a menu button points at the first page of its path, and each page points at the next through "next".
+        // Follows the kiosk's path convention: a menu button points at the first page of its path, and each page points at the next through "next".
         private sealed record PageRef(ModdedTemplate Page, Template Template)
         {
             public Guid Id => Page.Id;
@@ -265,7 +249,6 @@ namespace Infrastructure.Database
                 return this;
             }
 
-            // fact-steps has one picture per step (step1Image ... step4Image).
             public PageRef StepPictures(params Asset[] pictures)
             {
                 for (var n = 0; n < pictures.Length; n++)

@@ -9,18 +9,18 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Infrastructure.Security
 {
-    public sealed class JwtTokenGenerator(IOptions<JwtSettings> options) : IJwtTokenGenerator // This is the actual factory, that creates Jwt tokens. 
+    public sealed class JwtTokenGenerator(IOptions<JwtSettings> options) : IJwtTokenGenerator
     {
         public string Generate(StaffMember staff, Guid loginId, DateTimeOffset expiresAt)
         {
             var s = options.Value;
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(s.Secret));   // same encoding as the Api
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(s.Secret));
 
             var claims = new[]
             {
             new Claim("sub",   staff.Id.ToString()),
             new Claim("email", staff.Email),
-            new Claim("role",  staff.Role.ToString()),   // "Admin" = AuthRoles.Admin, checked by the Api's fallback policy
+            new Claim("role",  staff.Role.ToString()),
             new Claim("sid",   loginId.ToString()),
             new Claim("jti",   Guid.NewGuid().ToString()),
         };

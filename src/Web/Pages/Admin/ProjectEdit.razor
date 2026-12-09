@@ -4,13 +4,9 @@
 @inject ExhibitionLoader Loader
 @inject ExhibitionEditor Editing
 
-@* The editor of one exhibition. From the top:
-   1. no main menu yet → pick a menu template and create it;
-   2. the main menu: its texts, its buttons with their paths of pages (ButtonPathList), and a live preview;
-   3. Udseende (colours and font, AppearanceEditor);
-   4. pages no button leads to ("Sider uden knap"), so they can be deleted;
-   5. the dialogs. Only one is open at a time, chosen by "dialog" (see DialogKind in ProjectEdit.razor.cs).
-   All changes go through ExhibitionEditor, and the page reloads the whole model after each change. *@
+@* The editor of one exhibition: 1. no main menu yet → pick a menu template and create it; 2. the main menu: its texts, buttons with *@
+@* their page paths (ButtonPathList) and a live preview; 3. Udseende (AppearanceEditor); 4. pages no button leads to ("Sider uden knap"); *@
+@* 5. the dialogs, one open at a time (see DialogKind). All changes go through ExhibitionEditor and the whole model is reloaded after each. *@
 
 <PageTitle>@(model?.Project.Name ?? "Rediger") · Økolariet</PageTitle>
 

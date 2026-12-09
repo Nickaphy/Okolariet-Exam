@@ -2,25 +2,23 @@
 using Domain.Enums;
 using Domain.ValueObjects;
 
-namespace Infrastructure.Templates
+namespace Infrastructure.Adapters.Templates
 {
-    // All templates staff can build from.
     public static class TemplateCatalog
     {
         public static readonly IReadOnlyList<Template> All =
         [
-            // Menus are named after their layout, not a theme: colours and font come from the Appearance.
-            // The Blazor components are in Web/Templates/Menus; the slot keys (button1..N) must match them.
+            // Menus are named after their layout; colours and font come from the Appearance.
+            // The slot keys (button1..N) must match the Blazor components in Web/Templates/Menus.
             Menu("menu-buttons", "Hovedmenu – 4 knapper i række", buttons: 4),
             Menu("menu-split-4", "Hovedmenu – 4 knapper ved siden af", buttons: 4),
             Menu("menu-three",   "Hovedmenu – 3 store knapper", buttons: 3),
             Menu("menu-six",     "Hovedmenu – 6 knapper", buttons: 6, buttonMaxLength: 24),
             Menu("menu-eight",   "Hovedmenu – 8 knapper", buttons: 8, buttonMaxLength: 20),
 
-            // ---- Quizzes (Web/Templates/Quiz). They share the game (QuizRunner); the layout of a question differs.
-            // The questions and answers are the quiz's own (Questions/Answers). The start screen and the result
-            // are pages of their own (quiz-start / quiz-result below), so staff can edit or leave them out.
-            // The "next" slot (the page after the quiz) is added by Template.Create.
+            // Quizzes (Web/Templates/Quiz) share the game (QuizRunner); only the question layout differs. Questions and answers
+            // are the quiz's own. The start screen and result are separate pages (quiz-start / quiz-result).
+            // The "next" slot is added by Template.Create.
             Quiz("quiz-classic", "Quiz – spørgsmål og 4 svar"),
             Quiz("quiz-factbox", "Quiz – med faktaboks",
             [
@@ -33,7 +31,7 @@ namespace Infrastructure.Templates
             Quiz("quiz-video", "Quiz – video og spørgsmål"),
             Quiz("quiz-true-false", "Quiz – sandt eller falsk", answersPerQuestion: 2),
 
-            // The pages around a quiz. Quiz category, but no questions of their own (no QuestionRules).
+            // The pages around a quiz: Quiz category, but no questions of their own.
             // The editor adds them before and after a new quiz unless staff untick them.
             Template.Create("quiz-start", "Quiz – startskærm", TemplateCategory.Quiz,
             [
@@ -47,8 +45,7 @@ namespace Infrastructure.Templates
                 Text("title", "Overskrift (tom = efter pointene, fx «Flot klaret!»)", 60),
             ]),
 
-            // ---- Fact pages (Web/Templates/Facts). Every field is optional.
-            // The "next" slot (the page after this one) is added by Template.Create.
+            // Fact pages (Web/Templates/Facts). Every field is optional. The "next" slot is added by Template.Create.
             Fact("fact-image-text", "Fakta – billede og tekst",
             [
                 Title(), Text("body", "Tekst", 400), Image("image", "Billede"), Audio(),
@@ -108,7 +105,6 @@ namespace Infrastructure.Templates
 
         public static Template? Find(string type) => All.FirstOrDefault(t => t.Type == type);
 
-        // A main menu: heading, intro, background image and x buttons. Nothing is required.
         private static Template Menu(string type, string displayName, int buttons, int buttonMaxLength = 30) =>
             Template.Create(type, displayName, TemplateCategory.Menu,
             [
@@ -119,8 +115,6 @@ namespace Infrastructure.Templates
                     new SlotDefinition($"button{i}", $"Knap {i}", SlotKind.Button, MaxLength: buttonMaxLength)),
             ]);
 
-        // A quiz: up to 10 questions, plus any extra slots (e.g. the fact box). Its start screen is a page of
-        // its own (quiz-start). Nothing is required, like the other templates.
         private static Template Quiz(string type, string displayName, IReadOnlyList<SlotDefinition>? extraSlots = null,
             int answersPerQuestion = 4) =>
             Template.Create(type, displayName, TemplateCategory.Quiz,
@@ -129,7 +123,6 @@ namespace Infrastructure.Templates
             ],
             questionRules: new QuestionRules(maxQuestions: 10, answersPerQuestion: answersPerQuestion));
 
-        // Creates the different fact templates. 4 different types: Title, Text, Image and Audio
        private static Template Fact(string type, string displayName, IReadOnlyList<SlotDefinition> slots) =>
         Template.Create(type, displayName, TemplateCategory.Fact, slots);
 

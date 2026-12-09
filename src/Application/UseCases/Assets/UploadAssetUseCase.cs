@@ -1,18 +1,25 @@
-using Application.OutBoundPort.IAssetRepository;
-using Application.InBoundPort.IAssetUseCases;
+using Application.OutBoundPort.AssetRepository;
+using Application.InBoundPort.AssetUseCases;
 using Application.Commands.AssetCommands;
-using Application.OutBoundPort.IFileStorage;
+using Application.OutBoundPort.FileStorage;
 using Application.ErrorMessages;
 using Domain.Entities;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Assets
 {
 public class UploadAssetUseCase(
     ISaveFileAsync saveFile,
     IAddAssetAsync addAsset,
-    TimeProvider time) : IUploadAssetUseCase
+    TimeProvider time,
+    ILogger<UploadAssetUseCase>? logger = null) : IUploadAssetUseCase
     {
+        private readonly ILogger log = logger ?? NullLogger<UploadAssetUseCase>.Instance;
+
         public async Task<Result<Asset>> UploadAsync(UploadAssetCommand cmd, CancellationToken ct)
         {
             try
@@ -20,14 +27,11 @@ public class UploadAssetUseCase(
                 var kind = Asset.KindFromContentType(cmd.ContentType);
                 if (kind is null)
                     return Result.Fail(new BusinessRuleError("File type not allowed."));
-                    // should become 415
 
                 if (cmd.SizeBytes > Asset.MaxBytesFor(kind.Value))
                     return Result.Fail(new BusinessRuleError("File is too large."));
-                    // should become 413
 
-                // Check the same rules as Asset.Create BEFORE the file is written to disk.
-                // Otherwise a failed upload would leave an orphaned file behind.
+                // Same rules as Asset.Create, checked before the file is written so a failed upload leaves no orphaned file.
                 if (string.IsNullOrWhiteSpace(cmd.OriginalName))
                     return Result.Fail(new BusinessRuleError("Name required."));
 
@@ -39,9 +43,14 @@ public class UploadAssetUseCase(
                 await addAsset.AddAssetAsync(asset, ct);
                 return Result.Ok(asset);
             }
-            catch (ArgumentException ex)
+            catch (DomainException ex)
             {
-                return Result.Fail(new BusinessRuleError(ex.Message));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(UploadAssetUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

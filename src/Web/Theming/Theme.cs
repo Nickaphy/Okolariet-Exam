@@ -6,12 +6,11 @@ namespace Web.Theming
 {
     public sealed record FontOption(string Value, string Label);
 
-    // How colours and font are worked out. The colours of a page are NEVER written in a template:
-    // they come from the page's Appearance, else the project's Appearance, else the neutral default below.
-    // These values are what ends up in the database (ModdedTemplate.Appearance / Project.Appearance).
+    // How colours and font are worked out. Colours are never written in a template: they come from the page's Appearance,
+    // else the project's, else the neutral default below.
     public static class Theme
     {
-        // Used when nothing is chosen anywhere. Neutral on purpose; presets are shortcuts for choosing, not defaults.
+        // Neutral on purpose; presets are shortcuts, not defaults.
         public static readonly Appearance Default = new()
         {
             BackgroundColor = "#F4F4F4",
@@ -19,7 +18,7 @@ namespace Web.Theming
             TextColor = "#2A2A2A"
         };
 
-        // System fonts, so nothing has to be downloaded. "" = the app's normal font.
+        // System fonts, so nothing is downloaded. "" = the app's normal font.
         public static readonly IReadOnlyList<FontOption> Fonts =
         [
             new("", "Standard"),
@@ -42,8 +41,7 @@ namespace Web.Theming
             FontFamily = PickFont(page?.FontFamily) ?? PickFont(project?.FontFamily)
         };
 
-        // CSS variables for a page (or a preview). Templates and previews only read these variables.
-        // Everything is validated first, because the text ends up in a style attribute.
+        // CSS variables for a page or preview. Everything is validated first because the text ends up in a style attribute.
         public static string Style(Appearance? page, Appearance? project = null)
         {
             var a = Resolve(page, project);
@@ -54,11 +52,11 @@ namespace Web.Theming
         public static string FontStack(string? font) =>
             PickFont(font) is { } f ? $"\"{f}\", var(--font)" : "var(--font)";
 
-        // Text on a button is black or white, whichever is easier to read on the button's colour.
+        // Black or white, whichever reads better on the button colour.
         public static string ButtonInk(string buttonColour) =>
             Contrast("#FFFFFF", buttonColour) >= Contrast("#111111", buttonColour) ? "#FFFFFF" : "#111111";
 
-        // WCAG contrast ratio, 1 to 21. 4.5 or more is comfortable for normal text.
+        // WCAG contrast ratio, 1 to 21 (4.5 or more is comfortable for normal text).
         public static double Contrast(string a, string b)
         {
             var lighter = Math.Max(Luminance(a), Luminance(b));
@@ -68,8 +66,7 @@ namespace Web.Theming
 
         public static bool IsColour(string? value) => value is not null && ColourPattern.IsMatch(value);
 
-        // Turns what a colour picker gives back ("#abc", "#aabbcc", "#aabbccff", "rgb(1, 2, 3)", "rgba(...)")
-        // into "#AABBCC". Returns null when it isn't a colour.
+        // Turns a picker value ("#abc", "#aabbccff", "rgb(1, 2, 3)" ...) into "#AABBCC"; null if it isn't a colour.
         public static string? ToHex(string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
@@ -89,7 +86,6 @@ namespace Web.Theming
             return $"#{Channel(m.Groups[1].Value):X2}{Channel(m.Groups[2].Value):X2}{Channel(m.Groups[3].Value):X2}";
         }
 
-        // The page's own colour if it has a valid one, else the project's, else the default.
         private static string PickColour(string? page, string? project, string fallback)
         {
             if (IsColour(page)) return page!;
@@ -100,8 +96,7 @@ namespace Web.Theming
         private static string? PickFont(string? font) =>
             font is not null && FontPattern.IsMatch(font) ? font : null;
 
-        // How light a colour looks to the eye, 0 (black) to 1 (white). The WCAG formula: green counts most, blue least.
-        // hex is "#RRGGBB": red is characters 1-2, green 3-4, blue 5-6.
+        // WCAG luminance, 0 (black) to 1 (white): green counts most, blue least.
         private static double Luminance(string hex)
         {
             var red = ChannelLight(hex.Substring(1, 2));
@@ -110,7 +105,6 @@ namespace Web.Theming
             return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
         }
 
-        // One colour channel, e.g. "AF", as a light value 0-1 (screens are not linear, hence the curve).
         private static double ChannelLight(string twoHexDigits)
         {
             var c = Convert.ToInt32(twoHexDigits, 16) / 255.0;

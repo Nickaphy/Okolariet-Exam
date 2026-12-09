@@ -10,7 +10,7 @@ namespace Web.Dialogs.ProjectDialogs
         [Parameter] public EventCallback OnCancel { get; set; }
         [Parameter] public EventCallback<Project> OnDeleted { get; set; }
 
-        // Handed to ConfirmDialog as Run. ignoreNotFound: if someone else already deleted it, that is fine too.
+        // ignoreNotFound: if someone else already deleted it, that's fine too.
         private Task<string?> DeleteAsync() =>
             ApiCall.Run(() => ProjectGateway.DeleteProject(Project.Id), ignoreNotFound: true);
     }

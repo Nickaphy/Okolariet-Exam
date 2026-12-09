@@ -1,9 +1,9 @@
-using Application.Commands.AssetCommands;        // DeleteAssetCommand
-using Application.ErrorMessages;                 // NotFoundError, ConflictError
-using Application.OutBoundPort.IAssetRepository; // IGetAssetByIdAsync, IAssetInUseAsync, IDeleteAssetAsync
-using Application.OutBoundPort.IFileStorage;     // IDeleteFileAsync
-using Application.UseCases.Assets;               // DeleteAssetUseCase
-using Domain.Entities;                           // Asset
+using Application.Commands.AssetCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.FileStorage;
+using Application.UseCases.Assets;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Assets

@@ -4,7 +4,7 @@
     min-height: 100vh;
 }
 
-/* ---- sidebar */
+/* Sidebar */
 .sidebar {
     position: sticky;
     top: 0;
@@ -92,7 +92,7 @@
         background: color-mix(in srgb, #fff 35%, transparent);
     }
 
-    /* The page you are on: a white tab with a dark marker, clearly different from the rest. */
+    /* The current page: a white tab with a dark marker. */
     .nav ::deep .nav-item.active {
         background: var(--surface);
         font-weight: 700;
@@ -180,7 +180,7 @@
     outline-color: var(--ink);
 }
 
-/* ---- content */
+/* Content */
 .admin-main {
     min-width: 0;
     padding: 2rem 2.5rem 4rem;

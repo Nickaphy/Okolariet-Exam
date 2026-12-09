@@ -1,13 +1,15 @@
-using Application.OutBoundPort.IQuestionRepository;   // the question ports
-using Domain.Entities;                                // Question
+using Application.OutBoundPort.QuestionRepository;
+using Domain.Entities;
+using Domain.Exceptions;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {
     public class FakeQuestionRepository :
-        IAddQuestionAsync, IGetQuestionByIdAsync, IGetQuestionByAnswerIdAsync, IListQuestionsByTemplateAsync, IUpdateQuestionAsync
+        IAddQuestionAsync, IGetQuestionByIdAsync, IListQuestionsByTemplateAsync, IUpdateQuestionAsync
     {
         public List<Question> Questions { get; } = new();
         public int UpdateCount { get; private set; }   // lets a test check that the use case actually saved
+        public bool ConflictOnSave { get; set; }   // simulates someone else saving first (ConcurrencyException)
 
         public Task AddQuestionAsync(Question question, CancellationToken ct)
         {
@@ -18,14 +20,12 @@ namespace xUnitTests.ApplicationTests.Fakes
         public Task<Question?> GetQuestionByIdAsync(Guid questionId, CancellationToken ct)
             => Task.FromResult(Questions.FirstOrDefault(q => q.Id == questionId));
 
-        public Task<Question?> GetQuestionByAnswerIdAsync(Guid answerId, CancellationToken ct)
-            => Task.FromResult(Questions.FirstOrDefault(q => q.Answers.Any(a => a.Id == answerId)));
-
         public Task<IReadOnlyList<Question>> ListQuestionsByTemplateAsync(Guid moddedTemplateId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Question>>(Questions.Where(q => q.ModdedTemplateId == moddedTemplateId).ToList());
 
         public Task UpdateQuestionAsync(Question question, CancellationToken ct)
         {
+            if (ConflictOnSave) throw new ConcurrencyException("Changed by someone else.");
             UpdateCount++;
             return Task.CompletedTask;
         }

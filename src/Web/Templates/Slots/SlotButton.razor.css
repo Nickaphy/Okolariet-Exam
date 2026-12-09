@@ -1,2 +1,2 @@
-/* The look of every .slot-button (also the quiz's own buttons, and .slot-button-dead for a button that leads
-   nowhere yet) lives in wwwroot/css/app.css: isolated CSS here would only reach the buttons this component draws. */
+/* Every .slot-button (also the quiz's own and .slot-button-dead for a button that leads nowhere yet) is styled in */
+/* wwwroot/css/app.css: isolated CSS here would only reach buttons this component draws. */

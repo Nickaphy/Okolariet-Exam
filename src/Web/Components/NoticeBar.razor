@@ -1,6 +1,5 @@
-@* The coloured message strip at the top of a page. Draws nothing while Notice is null, so a page can
-   simply write  <NoticeBar Notice="notice" OnClose="() => notice = null" />  without an @if around it.
-   Without OnClose there is no close button (used for "Uploader 2 af 5 …"). *@
+@* The coloured message strip at the top of a page. Draws nothing while Notice is null. *@
+@* Without OnClose there is no close button (e.g. "Uploader 2 af 5 …"). *@
 
 @if (Notice is not null)
 {

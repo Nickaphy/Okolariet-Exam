@@ -1,11 +1,10 @@
-/* Shared look for admin and kiosk. All colours live in the variables below.
-   To re-theme the admin, change --colour-accent and --colour-grey; everything else follows. */
+/* Shared look for admin and kiosk. All colours live in the variables below. */
+/* To re-theme the admin, change --colour-accent and --colour-grey; everything else follows. */
 :root {
-    /* ── THE TWO THEME COLOURS ── */
+    /* The two theme colours */
     --colour-accent: #9BB979;   /* Pistachio Green – highlighter */
     --colour-grey:   #d3d3d3;   /* Light Grey – page background  */
 
-    /* derived from the two above */
     --colour-accent-soft: color-mix(in srgb, var(--colour-accent) 30%, #fff);
     --colour-accent-strong: color-mix(in srgb, var(--colour-accent) 55%, #000);
 
@@ -33,7 +32,6 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.05);
     --shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06);
 
-    /* Width of the content area. Wide screens are used, very wide ones get a sensible line length. */
     --content-max: 1680px;
 
     --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -84,7 +82,7 @@ code {
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
-/* ---- icons (Radzen Material Symbols, see Components/Ui/Icon.razor) */
+/* Icons */
 .ui-icon {
     flex: none;
     font-size: 1.25em;
@@ -92,7 +90,7 @@ code {
     vertical-align: middle;
 }
 
-/* ---- tag ("ØKOLARIET · ADMIN") */
+/* Tag */
 .tag {
     display: inline-flex;
     align-items: center;
@@ -106,7 +104,7 @@ code {
     font-size: 0.85rem;
 }
 
-/* ---- buttons */
+/* Buttons */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -201,7 +199,7 @@ code {
 
 .link-button:hover { color: var(--ink); background: rgba(0, 0, 0, 0.05); }
 
-/* ---- inputs (InputText renders the <input>, so these must be global) */
+/* Inputs (InputText renders the <input>, so these must be global) */
 .input {
     display: block;
     width: 100%;
@@ -252,7 +250,7 @@ select.input { padding-right: 2rem; }
     font-weight: 600;
 }
 
-/* ---- panels (the white cards everything sits on) */
+/* Panels (the white cards everything sits on) */
 .panel {
     padding: 1.5rem 1.75rem;
     background: var(--surface);
@@ -284,7 +282,6 @@ select.input { padding-right: 2rem; }
         color: var(--muted);
     }
 
-/* Round icon badge in front of a panel heading. */
 .head-icon {
     display: inline-grid;
     place-items: center;
@@ -296,7 +293,7 @@ select.input { padding-right: 2rem; }
     font-size: 1.1rem;
 }
 
-/* ---- misc */
+/* Misc */
 .page-loading {
     display: flex;
     align-items: center;
@@ -348,7 +345,6 @@ select.input { padding-right: 2rem; }
     font-weight: 600;
 }
 
-/* Status pill: "Udgivet · version 3" */
 .status {
     display: inline-flex;
     align-items: center;
@@ -380,7 +376,7 @@ select.input { padding-right: 2rem; }
     white-space: nowrap;
 }
 
-/* ---- admin page chrome (shared by the pages inside AdminLayout) */
+/* Admin page chrome (shared by the pages inside AdminLayout) */
 .admin-main h1 {
     margin: 0;
     font-size: 2rem;
@@ -439,7 +435,6 @@ select.input { padding-right: 2rem; }
         color: var(--ink-soft);
     }
 
-/* Row of filter buttons ("Alle / Billeder / Video") */
 .chip-row {
     display: flex;
     flex-wrap: wrap;
@@ -478,11 +473,9 @@ select.input { padding-right: 2rem; }
     to { background-position: -100% 0; }
 }
 
-/* ---- template buttons
-   The button look for every template: menu buttons (SlotButton) and the quiz's own buttons ("Start quiz",
-   "Næste spørgsmål", "Spil igen", "Gem"). Global on purpose: isolated CSS (SlotButton.razor.css) only reaches the
-   component's own elements, so the quiz's buttons were drawn as plain browser buttons. Kept at low specificity
-   (one class), so a template's own rules (size, font) always win. Sizes use cqw/cqh: % of the template's stage. */
+/* Template buttons: the look for every template button (SlotButton) and the quiz's own buttons. */
+/* Global on purpose: isolated CSS only reaches the component's own elements, so the quiz buttons were plain browser buttons. */
+/* Low specificity (one class), so a template's own rules (size, font) win. Sizes use cqw/cqh: % of the template's stage. */
 .slot-button {
     display: flex;
     align-items: center;
@@ -513,7 +506,6 @@ select.input { padding-right: 2rem; }
         opacity: 0.6;
     }
 
-/* A button with text but nowhere to go yet (no page behind it). */
 .slot-button-dead {
     cursor: default;
     opacity: 0.75;

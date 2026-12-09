@@ -1,10 +1,10 @@
-using Application.Commands.AssetCommands;        // UploadAssetCommand
-using Application.ErrorMessages;                 // BusinessRuleError
-using Application.OutBoundPort.IAssetRepository; // IAddAssetAsync
-using Application.OutBoundPort.IFileStorage;     // ISaveFileAsync
-using Application.UseCases.Assets;               // UploadAssetUseCase
-using Domain.Entities;                           // Asset
-using Domain.Enums;                              // AssetKind
+using Application.Commands.AssetCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.FileStorage;
+using Application.UseCases.Assets;
+using Domain.Entities;
+using Domain.Enums;
 using Moq;
 
 namespace MoqTests.UseCases.Assets
@@ -110,7 +110,7 @@ namespace MoqTests.UseCases.Assets
             addAsset.Verify(a => a.AddAssetAsync(It.IsAny<Asset>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
-        // StartsWith, because ArgumentException adds " (Parameter 'originalName')" to the message.
+        // StartsWith, so a longer message from the domain still matches.
         [Theory]
         [InlineData("", 3L, "Name required.")]        // no name
         [InlineData("   ", 3L, "Name required.")]     // whitespace name

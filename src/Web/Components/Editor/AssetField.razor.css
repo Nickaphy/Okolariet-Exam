@@ -10,7 +10,6 @@
     align-items: flex-start;
 }
 
-/* A small 16:9 preview of the chosen file, or the kind's icon when the field is empty. */
 .asset-thumb {
     flex: none;
     display: grid;

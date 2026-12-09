@@ -5,13 +5,11 @@ using Web.Templates.Quiz;
 
 namespace Web.Templates
 {
-    // What staff filled into one slot: a text, a media file (AssetId) and/or, for buttons, the page it leads to (TargetId).
+    // What staff filled into one slot: a text, a media file (AssetId) and/or, for buttons, the target page (TargetId).
     public sealed record SlotContent(string? Text, Guid? AssetId = null, Guid? TargetId = null);
 
-    // One page, the way the template components see it: which template draws it, its colours, and slot key → content.
-    //
-    // The kiosk has the published snapshot (PublishedModdedTemplate), the editor has the live data (ModdedTemplate).
-    // Both are turned into this, so a template component never needs to know where its data came from.
+    // One page as the template components see it: template, colours, and slot key → content.
+    // The kiosk (published snapshot) and the editor (live data) are both converted to this.
     public sealed record PageContent(
         Guid Id,
         string TemplateType,
@@ -19,37 +17,37 @@ namespace Web.Templates
         Appearance? Appearance,
         IReadOnlyDictionary<string, SlotContent> Slots)
     {
-        // The questions of a quiz page, in order. Empty for every other kind of page.
         public IReadOnlyList<QuizQuestion> Questions { get; init; } = [];
 
-        // Previews only (Preview = true): which question of a quiz to show (0-based).
-        // The page editor uses it to show the question being edited.
+        // Seconds without a touch before the kiosk returns to the main menu (0 = never). Only the kiosk uses it.
+        public int IdleSeconds { get; init; }
+
+        // Previews only: which question of a quiz to show (0-based), e.g. the one being edited.
         public int PreviewQuestion { get; init; }
 
-        // From the published snapshot (kiosk). The answers have no IsCorrect here, on purpose (see QuizAnswer).
+        // From the published snapshot (kiosk). Answers have no IsCorrect here, on purpose (see QuizAnswer).
         public static PageContent From(PublishedModdedTemplate p) => new(
             p.Id, p.TemplateType, p.Title, p.Appearance,
             ToSlots(p.Items?.Select(i => (i.SlotKey, new SlotContent(i.Text, i.AssetId, i.TargetModdedTemplateId)))))
         {
+            IdleSeconds = p.IdleSeconds,
             Questions = (p.Questions ?? []).Select(q => new QuizQuestion(q.Id, q.Text, q.AssetId,
                 (q.Answers ?? []).OrderBy(a => a.SortOrder).Select(a => new QuizAnswer(a.Id, a.Text, a.AssetId, null)).ToList())).ToList()
         };
 
-        // From the editor's live data. Here the right answers are known.
         public static PageContent From(ModdedTemplate m) => new(
             m.Id, m.TemplateType, m.Title, m.Appearance,
             ToSlots(m.Items?.Select(i => (i.SlotKey, new SlotContent(i.Text, i.AssetId, i.TargetModdedTemplateId)))))
         {
+            IdleSeconds = m.IdleSeconds,
             Questions = (m.Questions ?? []).OrderBy(q => q.SortOrder).Select(q => new QuizQuestion(q.Id, q.Text, q.AssetId,
                 (q.Answers ?? []).OrderBy(a => a.SortOrder).Select(a => new QuizAnswer(a.Id, a.Text, a.AssetId, a.IsCorrect)).ToList())).ToList()
         };
 
-        // A page with nothing filled in (a preview then shows only dashed placeholders).
         public static PageContent Empty(string templateType) =>
             new(Guid.Empty, templateType, null, null, new Dictionary<string, SlotContent>());
 
-        // Example content for the template gallery and the template picker. Only texts, written as (key, text) pairs:
-        //     PageContent.Sample("fact-hero", ("title", "Plastik i havet"), ("body", "..."))
+        // Example content for the gallery and the picker: only texts, as (key, text) pairs.
         public static PageContent Sample(string templateType, params (string Key, string Text)[] texts) =>
             new(Guid.Empty, templateType, null, null, texts.ToDictionary(t => t.Key, t => new SlotContent(t.Text)));
 
@@ -58,7 +56,7 @@ namespace Web.Templates
             var result = new Dictionary<string, SlotContent>();
             foreach (var (key, content) in items ?? [])
             {
-                if (!string.IsNullOrEmpty(key)) result[key] = content;   // a duplicate key: the last one wins (never crashes)
+                if (!string.IsNullOrEmpty(key)) result[key] = content;
             }
             return result;
         }
@@ -73,36 +71,35 @@ namespace Web.Templates
         Guid? projectId,
         AssetUrls assets,
         EventCallback<Guid> navigate,
-        IReadOnlyDictionary<Guid, PageContent>? pages = null)
+        IReadOnlyDictionary<Guid, PageContent>? pages = null,
+        int? versionNumber = null)
     {
         public PageContent Page { get; } = page;
 
-        // The exhibition the page belongs to. Only the kiosk sets it: a quiz needs it to start a guest session.
+        // Only the kiosk sets it: a quiz needs it to start a guest session.
         public Guid? ProjectId { get; } = projectId;
 
-        // The template definition from the server, if known. Only used for placeholder labels ("Knap 1").
+        // Only the kiosk sets it: the published version on screen, sent with the guest session so answers are scored against it.
+        public int? VersionNumber { get; } = versionNumber;
+
         public Template? Definition { get; } = definition;
 
-        // Preview = nothing can be tapped (editor and thumbnails).
+        // Preview = nothing can be tapped.
         public bool Preview { get; } = preview;
 
-        // Placeholders = empty slots are drawn as dashed boxes, so staff can see where things go.
+        // Placeholders = empty slots are drawn as dashed boxes.
         public bool Placeholders { get; } = placeholders;
 
-        // Called with the target page when a button is tapped (only the kiosk listens).
         public EventCallback<Guid> Navigate { get; } = navigate;
 
         public SlotContent? Slot(string key) => Page.Slots.GetValueOrDefault(key);
 
         public bool HasText(string key) => !string.IsNullOrWhiteSpace(Slot(key)?.Text);
 
-        // True when at least one of the slots has a text or a file.
-        // E.g. HasAny("stat1", "stat1Text", "stat1Image") = "is anything in card 1 filled in?"
         public bool HasAny(params string[] keys) => keys.Any(key => HasText(key) || Slot(key)?.AssetId is not null);
 
-        // Should a group of slots (a card, a step, a column) be drawn? Yes if something in it is filled in,
-        // and always in placeholder mode, so staff can see the empty boxes. Empty groups are left out,
-        // which lets the remaining ones share the space.
+        // Should a group of slots (a card, a step ...) be drawn? Yes if something is filled in, and always in placeholder mode.
+        // Empty groups are left out so the rest share the space.
         public bool Show(params string[] keys) => Placeholders || HasAny(keys);
 
         public string LabelOf(string key) =>
@@ -110,8 +107,7 @@ namespace Web.Templates
 
         public string AssetUrl(Guid id) => assets.For(id);
 
-        // The template type of another page in the exhibition, e.g. "quiz-result". null when it isn't known
-        // (outside the kiosk, where the other pages aren't loaded).
+        // The template type of another page in the exhibition (e.g. "quiz-result"); null if unknown (outside the kiosk).
         public string? TemplateTypeOf(Guid pageId)
         {
             if (pages is null) return null;

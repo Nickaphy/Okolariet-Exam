@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.AssetRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -7,9 +7,8 @@ namespace Infrastructure.Adapters.Assets
 {
     public sealed class DeleteAssetAdapter(OkolarietDbContext db) : IDeleteAssetAsync
     {
-        // Deletes the file's row. Deleted (hidden) questions and answers may still point at the file; those links
-        // are cleared first, because their foreign key is NoAction and the database would otherwise refuse.
-        // They are hidden anyway, and their statistics are kept. All in one transaction.
+        // Hidden (soft-deleted) questions and answers may still point at the file; those links are cleared first because their
+        // foreign key is NoAction. One transaction.
         public async Task DeleteAssetAsync(Asset asset, CancellationToken ct)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);

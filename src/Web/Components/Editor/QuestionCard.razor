@@ -1,14 +1,9 @@
 @namespace Web.Components.Editor
 
-@* One quiz question in the page editor: the question, its picture or video (if the template shows one),
-   and one field per answer with a radio button for the right answer.
-
-   Unlike the page's other fields, a question is saved with a button ("Gem spørgsmål"): the question, its answers
-   and which answer is right belong together, and a half-saved question (e.g. no right answer) must not reach the quiz.
-   Saved = null makes it the form for a NEW question ("Opret spørgsmål" / "Annullér").
-
-   The card keeps the unsaved changes itself (a QuestionDraft). When the page reloads after another change,
-   a card with unsaved changes keeps them; a card without changes shows the saved question again. *@
+@* One quiz question in the page editor: the question, its picture or video (if the template shows one), and one field per *@
+@* answer with a radio button for the right one. Saved with a button ("Gem spørgsmål"): the question, its answers and the right *@
+@* answer belong together, and a half-saved question must not reach the quiz. Saved = null is the form for a NEW question. *@
+@* The card keeps unsaved changes (a QuestionDraft) when the page reloads. *@
 
 <article class="question-card @(Saved is null ? "is-new" : null) @(Selected ? "is-selected" : null)" aria-labelledby="@($"{Id}-title")">
     <header class="question-head">
@@ -114,19 +109,14 @@
 </article>
 
 @code {
-    // The saved question, or null for the "new question" form.
     [Parameter] public Question? Saved { get; set; }
 
-    // 1-based position in the quiz (for the heading).
     [Parameter] public int Number { get; set; }
 
-    // How many answer fields to show (the template's QuestionRules.AnswersPerQuestion).
     [Parameter] public int AnswersPerQuestion { get; set; } = 4;
 
-    // Which media the template uses for questions and answers (null = none).
     [Parameter] public QuizMedia? Media { get; set; }
 
-    // The whole media library (filtered per field below).
     [Parameter] public IReadOnlyList<Asset> Assets { get; set; } = [];
 
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
@@ -135,7 +125,6 @@
     [Parameter] public bool CanMoveUp { get; set; }
     [Parameter] public bool CanMoveDown { get; set; }
 
-    // Saves the draft. Returns null when it worked, or a Danish message.
     [Parameter, EditorRequired] public Func<QuestionDraft, Task<string?>> Save { get; set; } = default!;
     [Parameter, EditorRequired] public Func<IBrowserFile, AssetKind, Task<(Asset? Asset, string? Error)>> Upload { get; set; } = default!;
 
@@ -155,8 +144,7 @@
 
     protected override void OnParametersSet()
     {
-        // The first time, and whenever the page hands in a newer saved question (after any reload):
-        // show it, unless the user is in the middle of editing this card.
+        // Show the saved question the first time and whenever the page hands in a newer one, unless the user is editing this card.
         if (!initialized || (!dirty && !ReferenceEquals(shown, Saved)))
         {
             Reset();
@@ -192,7 +180,7 @@
             problem = await Save(draft);
             if (problem is not null) return;
 
-            // Saved: the page reloads and hands in the saved question, which then replaces the draft.
+            // Saved: the page reloads and hands in the saved question, replacing the draft.
             dirty = false;
             shown = null;
             await OnSaved.InvokeAsync();

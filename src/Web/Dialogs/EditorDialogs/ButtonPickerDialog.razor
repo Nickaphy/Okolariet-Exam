@@ -1,6 +1,5 @@
-@* "Which button should the page go under?" Lists every button in the exhibition (main menu and sub-menus)
-   as a radio group. Buttons whose path ends in a sub-menu are shown but can't be chosen (pages can't come
-   after a sub-menu). Submit gets the chosen button and returns null on success or a message, like the other dialogs. *@
+@* Lists every button in the exhibition (main menu and sub-menus) as a radio group. Buttons whose path ends in a sub-menu *@
+@* are shown but can't be chosen. Submit gets the chosen button and returns null on success or a message. *@
 
 <DialogShell Title="@Title" Busy="busy" OnClose="CancelAsync">
     <ChildContent>
@@ -43,10 +42,8 @@
     [Parameter] public string? Intro { get; set; }
     [Parameter] public string SubmitText { get; set; } = "Sæt ind";
 
-    // Every button, with a description of where it is (ExhibitionModel.AllButtons).
     [Parameter, EditorRequired] public IReadOnlyList<(ButtonPath Button, string Where)> Buttons { get; set; } = [];
 
-    // Gets the chosen button. Returns null on success, or a message to show.
     [Parameter, EditorRequired] public Func<ButtonPath, Task<string?>> Submit { get; set; } = default!;
     [Parameter] public EventCallback OnDone { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }

@@ -4,8 +4,6 @@
 @inject IAssetGateway AssetGateway
 @inject AssetUrls Assets
 
-@* The media library: upload images, video and sound, see them, and delete them. The files are used on the pages. *@
-
 <PageTitle>Mediebibliotek · Økolariet</PageTitle>
 
 <header class="page-head">
@@ -22,7 +20,6 @@
     </label>
 </header>
 
-@* While uploading: "Uploader 2 af 5 …" (no close button). *@
 <NoticeBar Notice="@(uploadStatus is null ? null : Notice.Info(uploadStatus))" />
 <NoticeBar Notice="notice" OnClose="() => notice = null" />
 

@@ -1,4 +1,4 @@
-﻿using refreshToken = Domain.Entities.AuthEntities.RefreshToken; // Unable to find Refreshtoken, so had to be done explicitly
+﻿using refreshToken = Domain.Entities.AuthEntities.RefreshToken;
 
 namespace Application.OutBoundPort.AuthRepository.RefreshToken
 {

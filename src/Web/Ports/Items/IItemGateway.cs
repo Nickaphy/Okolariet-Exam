@@ -1,8 +1,8 @@
-using Web.Api.Contracts;   // ModdedTemplateItem, ModdedTemplateItemInput
+using Web.Api.Contracts;
 
 namespace Web.Ports.Items
 {
-    // Gateway contract for the slots of a modded template. Same methods as IItemsApi in Output.cs.
+    // Same methods as IItemsApi in Output.cs.
     public interface IItemGateway
     {
         Task<ModdedTemplateItem> SetItem(Guid moddedTemplateId, string slotKey, ModdedTemplateItemInput body, CancellationToken cancellationToken = default);

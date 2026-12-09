@@ -8,19 +8,16 @@ namespace Web.Pages.Admin
 {
     public partial class Highscores
     {
-        // Which dialog is open. Only one at a time; None = no dialog.
         private enum DialogKind { None, ClearBoard, ResetQuestion, DeleteResults }
 
-        // One quiz with its top 10. Players = how many scores are saved in total (not only the top 10).
+        // Players = scores saved in total (not only the top 10).
         private sealed record QuizBoard(ModdedTemplate Quiz, IReadOnlyList<User> Top, int Players);
 
-        // The list of exhibitions (for the drop-down).
         private LoadState projectsState = LoadState.Loading;
         private List<Project> projects = [];
         private string? projectsError;
         private Guid? selectedId;
 
-        // The results of the chosen exhibition.
         private LoadState dataState = LoadState.Loading;
         private string? dataError;
         private ProjectStatistics? stats;
@@ -28,14 +25,12 @@ namespace Web.Pages.Admin
 
         private Notice? notice;
         private DialogKind dialog;
-        private ModdedTemplate? activeQuiz;     // ClearBoard: which quiz
-        private Question? activeQuestion;       // ResetQuestion: which question
+        private ModdedTemplate? activeQuiz;
+        private Question? activeQuestion;
 
         private Project? SelectedProject => projects.FirstOrDefault(p => p.Id == selectedId);
 
         protected override Task OnInitializedAsync() => LoadProjectsAsync();
-
-        // ---- loading
 
         private async Task LoadProjectsAsync()
         {
@@ -52,7 +47,7 @@ namespace Web.Pages.Admin
             projects = all.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             projectsState = LoadState.Loaded;
 
-            // Show the first exhibition straight away, so the page is never empty.
+            // Show the first exhibition straight away so the page is never empty.
             if (selectedId is null && projects.Count > 0)
             {
                 selectedId = projects[0].Id;
@@ -60,10 +55,8 @@ namespace Web.Pages.Admin
             }
         }
 
-        // Everything shown for one exhibition, in three rounds (each round needs the one before):
-        //   1. the totals, the template definitions and the list of pages;
-        //   2. every quiz page in full (the list has no questions);
-        //   3. the top 10 of every quiz.
+        // Everything for one exhibition, in three rounds (each needs the one before):
+        // 1. totals, template definitions and page list; 2. every quiz page in full (the list has no questions); 3. the top 10 of every quiz.
         private async Task LoadDataAsync()
         {
             if (selectedId is not { } projectId) return;
@@ -71,7 +64,6 @@ namespace Web.Pages.Admin
             dataState = LoadState.Loading;
             dataError = null;
 
-            // 1.
             var statsTask = ApiCall.Get(() => StatisticsGateway.GetProjectStatistics(projectId));
             var templatesTask = ApiCall.Get(() => TemplateGateway.ListTemplates());
             var pagesTask = ApiCall.Get(() => ModdedTemplateGateway.ListModdedTemplates(projectId));
@@ -79,7 +71,7 @@ namespace Web.Pages.Admin
             var (projectStats, statsError) = await statsTask;
             var (templates, templatesError) = await templatesTask;
             var (pages, pagesError) = await pagesTask;
-            var error1 = statsError ?? templatesError ?? pagesError;   // the first error, if any
+            var error1 = statsError ?? templatesError ?? pagesError;
             if (error1 is not null)
             {
                 ShowDataError(projectId, error1);
@@ -87,11 +79,9 @@ namespace Web.Pages.Admin
             }
 
             // Only quiz pages with questions have highscores (not a quiz's start or result page).
-            // The template definitions say which template types those are.
             var quizTypes = templates!.Where(t => t.QuestionRules is not null).Select(t => t.Type).ToHashSet();
             var quizIds = pages!.Where(p => quizTypes.Contains(p.TemplateType)).OrderBy(p => p.SortOrder).Select(p => p.Id);
 
-            // 2.
             var quizResults = await Task.WhenAll(quizIds.Select(id => ApiCall.Get(() => ModdedTemplateGateway.GetModdedTemplate(id))));
             var error2 = FirstError(quizResults.Select(r => r.Error));
             if (error2 is not null)
@@ -101,7 +91,6 @@ namespace Web.Pages.Admin
             }
             var quizzes = quizResults.Select(r => r.Value!).ToList();
 
-            // 3.
             var userResults = await Task.WhenAll(quizzes.Select(q => ApiCall.Get(() => UserGateway.ListUsers(q.Id, Sort.BestScore, 1, 10))));
             var error3 = FirstError(userResults.Select(r => r.Error));
             if (error3 is not null)
@@ -123,7 +112,7 @@ namespace Web.Pages.Admin
 
         private void ShowDataError(Guid projectId, string error)
         {
-            if (selectedId != projectId) return;   // an old answer for an exhibition that is no longer chosen
+            if (selectedId != projectId) return;
             dataError = error;
             dataState = LoadState.Failed;
         }
@@ -137,18 +126,13 @@ namespace Web.Pages.Admin
             await LoadDataAsync();
         }
 
-        // ---- shown on the page
-
         private static IEnumerable<Question> QuestionsOf(ModdedTemplate quiz) =>
             quiz.Questions?.OrderBy(q => q.SortOrder) ?? Enumerable.Empty<Question>();
 
-        // "7 af 10 · 70 %"
         private static string ScoreText(User user) =>
             user.Score is null
                 ? "–"
                 : $"{user.Score.Correct} af {user.Score.TotalQuestions} · {Display.Percent(user.Score.Percentage)}";
-
-        // ---- dialogs
 
         private void AskClear(ModdedTemplate quiz)
         {
@@ -156,7 +140,6 @@ namespace Web.Pages.Admin
             dialog = DialogKind.ClearBoard;
         }
 
-        // From QuestionResults: "Nulstil svar" was pressed.
         private void AskReset(Question question)
         {
             activeQuestion = question;
@@ -172,7 +155,6 @@ namespace Web.Pages.Admin
             activeQuestion = null;
         }
 
-        // Handed to ConfirmDialog as Run. ignoreNotFound: already gone is fine.
         private Task<string?> ClearBoardAsync() =>
             ApiCall.Run(() => UserGateway.DeleteQuizUsers(activeQuiz!.Id), ignoreNotFound: true);
 
@@ -188,7 +170,6 @@ namespace Web.Pages.Admin
 
         private Task OnResultsDeleted() => Finish("Alle resultater for udstillingen er slettet.");
 
-        // Closes the dialog, says what happened and reloads the numbers.
         private async Task Finish(string text)
         {
             CloseDialog();

@@ -1,6 +1,6 @@
-using Domain.Entities;        // Template
-using Domain.Enums;           // TemplateCategory, SlotKind
-using Domain.ValueObjects;    // SlotDefinition
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
 
 namespace MoqTests.UseCases.ModdedTemplates
 {

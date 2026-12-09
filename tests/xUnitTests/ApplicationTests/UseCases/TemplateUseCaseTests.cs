@@ -1,6 +1,6 @@
-using Application.ErrorMessages;           // NotFoundError
-using Application.UseCases.Templates;      // GetTemplateUseCase, ListTemplatesUseCase
-using xUnitTests.ApplicationTests.Fakes;   // FakeTemplateCatalog
+using Application.ErrorMessages;
+using Application.UseCases.Templates;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {

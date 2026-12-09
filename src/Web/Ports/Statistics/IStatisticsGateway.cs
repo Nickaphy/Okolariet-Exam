@@ -2,7 +2,7 @@ using Web.Api.Contracts;
 
 namespace Web.Ports.Statistics
 {
-    // How guests answered: totals per exhibition and per question, and starting those numbers over (admin).
+    // Totals per exhibition and per question, and resetting them (admin).
     public interface IStatisticsGateway
     {
         Task<ProjectStatistics> GetProjectStatistics(Guid projectId, CancellationToken ct = default);

@@ -15,7 +15,6 @@
         object-fit: cover;
     }
 
-/* A see-through layer in the background colour over a photo, so the text stays readable. */
 .qs-shade {
     position: absolute;
     inset: 0;

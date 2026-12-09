@@ -1,6 +1,6 @@
-@* Colours and font for the whole exhibition (later also for a single page): ready-made themes, own colours, and a live preview.
-   Save gets null when nothing is chosen (= the neutral default) and returns null on success or an error message,
-   like the dialogs. What is saved is plain colours, so a theme is only a shortcut for filling them in. *@
+@* Colours and font for the whole exhibition (later also a single page): ready-made themes, own colours and a live preview. *@
+@* Save gets null when nothing is chosen (= the neutral default) and returns null on success or an error message, like the dialogs. *@
+@* A theme is only a shortcut for filling in plain colours. *@
 
 <div class="ap">
     <div class="ap-controls">
@@ -33,7 +33,6 @@
         <fieldset class="ap-group">
             <legend class="ap-legend">Egne farver</legend>
             <div class="fields">
-                @* "draft with { ... }" makes a copy of the draft with one value changed. *@
                 <ColourField Label="Baggrund" Value="@draft.Background" ValueChanged="v => draft = draft with { Background = v }"
                              Fallback="@Resolved.BackgroundColor" Disabled="@busy" />
                 <ColourField Label="Knapper" Value="@draft.Button" ValueChanged="v => draft = draft with { Button = v }"

@@ -1,10 +1,10 @@
-using Application.Commands.QuestionCommands;                // CreateQuestionCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError
-using Application.OutBoundPort.IAssetRepository;            // IAssetExistsAsync
-using Application.OutBoundPort.IModdedTemplateRepository;   // ITemplateSupportsQuestionsAsync
-using Application.OutBoundPort.IQuestionRepository;         // IAddQuestionAsync
-using Application.UseCases.Questions;                       // CreateQuestionUseCase
-using Domain.Entities;                                      // Question
+using Application.Commands.QuestionCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.UseCases.Questions;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Questions

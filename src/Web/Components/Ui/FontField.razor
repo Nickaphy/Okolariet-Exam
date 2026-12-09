@@ -1,7 +1,5 @@
 @using Radzen.Blazor
 
-@* Font choice with Radzen's drop-down. null = the app's normal font. *@
-
 <div class="font-field">
     <span class="font-label" id="@labelId">@Label</span>
     <RadzenDropDown TValue="string" Data="@Web.Theming.Theme.Fonts"

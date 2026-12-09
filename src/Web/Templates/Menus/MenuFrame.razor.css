@@ -1,4 +1,4 @@
-﻿/* All sizes in cqw/cqh (percent of the 16:9 stage), so the layout is the same on every screen size. */
+﻿/* All sizes in cqw/cqh (percent of the 16:9 stage), so the layout is the same on every screen. */
 .mf {
     position: absolute;
     inset: 0;

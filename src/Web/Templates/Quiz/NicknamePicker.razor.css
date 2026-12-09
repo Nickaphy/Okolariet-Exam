@@ -76,8 +76,7 @@
     color: var(--tpl-button-ink);
 }
 
-/* Name on the left, buttons on the right. If a long name doesn't fit, the buttons move to a new line
-   instead of the name being broken in the middle of a word. */
+/* Name on the left, buttons on the right; a long name pushes the buttons to a new line instead of breaking mid-word. */
 .np-foot {
     display: flex;
     flex-wrap: wrap;

@@ -1,18 +1,18 @@
-using Application.Auth;                                       // AuthTokens
-using Application.Commands.AuthCommands;                      // RefreshTokenCommand
-using Application.ErrorMessages;                              // UnauthorizedError
-using Application.Helpers.Interfaces;                         // ITokenIssuer
-using Application.OutBoundPort.AuthRepository.Logins;         // IGetLoginByIdAsync, IUpdateLoginAsync
-using Application.OutBoundPort.AuthRepository.RefreshToken;   // IGetRefreshTokenByHashAsync, IUpdateRefreshTokenAsync
-using Application.OutBoundPort.AuthRepository.Tokens;         // IHashToken
-using Application.OutBoundPort.IStaffRepository;              // IGetByIdAsync
-using Application.UseCases.Auth;                              // RefreshTokensUseCase
-using Domain.Entities;                                        // StaffMember
-using Domain.Entities.AuthEntities;                           // StaffLogin, RefreshToken
-using Domain.Enums;                                           // StaffRole
-using FluentResults;                                          // Result
+using Application.Auth;
+using Application.Commands.AuthCommands;
+using Application.ErrorMessages;
+using Application.Helpers.Interfaces;
+using Application.OutBoundPort.AuthRepository.Logins;
+using Application.OutBoundPort.AuthRepository.RefreshToken;
+using Application.OutBoundPort.AuthRepository.Tokens;
+using Application.OutBoundPort.StaffRepository;
+using Application.UseCases.Auth;
+using Domain.Entities;
+using Domain.Entities.AuthEntities;
+using Domain.Enums;
+using FluentResults;
 using Moq;
-using MoqTests.TestHelpers;                                   // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.Auth
 {

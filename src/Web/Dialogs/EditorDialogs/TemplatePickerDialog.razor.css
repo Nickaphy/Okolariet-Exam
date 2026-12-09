@@ -1,4 +1,4 @@
-/* The quiz options sit in the button row, on the left, so they stay visible while the cards scroll. */
+/* The quiz options sit on the left in the button row so they stay visible while the cards scroll. */
 .quiz-parts {
     display: flex;
     flex-wrap: wrap;

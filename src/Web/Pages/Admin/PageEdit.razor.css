@@ -39,7 +39,7 @@
     font-weight: 600;
 }
 
-/* ---- the fields (left) + preview (right), like the exhibition editor */
+/* Fields (left) + preview (right) */
 .editor-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
@@ -68,6 +68,16 @@
     .fields .field-hint {
         margin: 0.3rem 0 0;
     }
+
+.idle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.idle-input {
+    width: 7rem;
+}
 
 .questions {
     display: flex;

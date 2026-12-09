@@ -14,8 +14,7 @@
     overflow: hidden;
 }
 
-/* The 16:9 screen leaves the bottom 11vh free for the navigation bar, so the bar never covers
-   anything on the page (answer tiles, buttons at the bottom of a template). */
+/* The 16:9 screen leaves the bottom 11vh for the navigation bar, so the bar never covers anything on the page. */
 .screen {
     width: min(100vw, calc(89vh * 16 / 9));
 }

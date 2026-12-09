@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;   // [Required], [StringLength]
+using System.ComponentModel.DataAnnotations;
 
 namespace Api.Requests.ModdedTemplateRequests
 {
@@ -6,5 +6,6 @@ namespace Api.Requests.ModdedTemplateRequests
         [Required] string TemplateType,
         [Required, StringLength(120, MinimumLength = 1)] string Title,
         AppearanceRequest? Appearance,
-        int SortOrder);
+        int SortOrder,
+        int? IdleSeconds = null);   // omitted = template default
 }

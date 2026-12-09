@@ -1,6 +1,7 @@
-using Domain.Entities;       // Template
-using Domain.Enums;          // TemplateCategory, SlotKind
-using Domain.ValueObjects;   // SlotDefinition, QuestionRules
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -24,7 +25,7 @@ namespace xUnitTests.DomainTests
         [InlineData("  ", "Menu")]
         public void Create_without_type_or_display_name_throws(string type, string displayName)
         {
-            Assert.Throws<ArgumentException>(() => Template.Create(type, displayName, TemplateCategory.Menu, []));
+            Assert.Throws<ValidationException>(() => Template.Create(type, displayName, TemplateCategory.Menu, []));
         }
 
         [Fact]
@@ -36,7 +37,7 @@ namespace xUnitTests.DomainTests
                 new("button1", "Knap 1 igen", SlotKind.Button)
             ];
 
-            Assert.Throws<ArgumentException>(() => Template.Create("menu", "Menu", TemplateCategory.Menu, slots));
+            Assert.Throws<ValidationException>(() => Template.Create("menu", "Menu", TemplateCategory.Menu, slots));
         }
 
         [Fact]
@@ -70,7 +71,7 @@ namespace xUnitTests.DomainTests
         [InlineData(5, 1)]   // must have at least 2 answers to choose between
         public void QuestionRules_with_invalid_numbers_throws(int maxQuestions, int answersPerQuestion)
         {
-            Assert.Throws<ArgumentException>(() => new QuestionRules(maxQuestions, answersPerQuestion));
+            Assert.Throws<ValidationException>(() => new QuestionRules(maxQuestions, answersPerQuestion));
         }
 
         [Fact]

@@ -1,8 +1,8 @@
-using System.ComponentModel.DataAnnotations;   // [StringLength]
+using System.ComponentModel.DataAnnotations;
 
 namespace Api.Requests.ItemRequests
 {
-    //All optional; which ones make sense depends on the slot kind.
+    // All optional; which ones make sense depends on the slot kind.
     public record SetItemRequest(
         [StringLength(500)] string? Text,
         Guid? AssetId,

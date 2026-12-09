@@ -1,25 +1,43 @@
 ﻿using Application.ErrorMessages;
-using Application.InBoundPort.IVersionUseCases;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IVersionRepository;
+using Application.InBoundPort.VersionUseCases;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.VersionRepository;
 using Domain.ValueObjects;
 using FluentResults;
+using Application.Helpers;
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.Versions
 {
-    // Forhåndsvisning: bygger et snapshot af projektets nuværende indhold uden at gemme det.
-    // Lader personalet kontrollere resultatet, før der publiceres.
-    public class GetDraftVersionUseCase(IGetProjectByIdAsync getProject, IBuildSnapshotAsync build) : IGetDraftVersionUseCase
+    // Preview: builds a snapshot of the current content without saving it.
+    public class GetDraftVersionUseCase(IGetProjectByIdAsync getProject, IBuildSnapshotAsync build, ILogger<GetDraftVersionUseCase>? logger = null) : IGetDraftVersionUseCase
     {
+        private readonly ILogger log = logger ?? NullLogger<GetDraftVersionUseCase>.Instance;
+
         public async Task<Result<VersionSnapshot>> GetDraftAsync(Guid projectId, CancellationToken ct)
         {
-            // Projektet skal findes. Ellers HTTP 404.
-            if (await getProject.GetByIdAsync(projectId, ct) is null)
-                return Result.Fail<VersionSnapshot>(new NotFoundError("Project not found."));
+            try
+            {
+                if (await getProject.GetByIdAsync(projectId, ct) is null)
+                    return Result.Fail<VersionSnapshot>(new NotFoundError("Project not found."));
 
-            // BuildAsync returnerer enten snapshottet eller en fejl (HTTP 422), hvis projektet ikke kan vises endnu.
-            // Resultatet gemmes ikke.
-            return await build.BuildAsync(projectId, ct);
+                // Returns the snapshot, or 422 if the project isn't ready; nothing is saved.
+                var built = await build.BuildAsync(projectId, ct);
+                if (built.IsFailed)
+                    return built.ToResult<VersionSnapshot>();
+                return Result.Ok(built.Value.Snapshot);
+            }
+            catch (DomainException ex)
+            {
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetDraftVersionUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
+            }
         }
     }
 }

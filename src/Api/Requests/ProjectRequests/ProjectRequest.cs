@@ -3,30 +3,21 @@ using Domain.ValueObjects;
 
 namespace Api.Requests.ProjectRequests
 {
-    // Det, klienten sender ind ved oprettelse og opdatering (samme body, jf. ProjectInput i openapi.yaml).
-    //
-    // Attributterne i firkantede klammer er valideringskrav. Bliver et krav brudt, svarer API'et
-    // automatisk HTTP 400, før use casen kører:
-    // Required = feltet må ikke mangle
-    // StringLength(120, MinimumLength = 1) = mellem 1 og 120 tegn
-    // Valideringsattributterne står direkte på recordens parametre (uden "property:").
-    // ASP.NET læser kun valideringen fra konstruktørens parametre; står den på egenskaben, afvises kaldet.
+    // Sent on create and update (same body, see ProjectInput in openapi.yaml).
+    // Validation attributes sit directly on the record parameters (no "property:"), because ASP.NET only reads them
+    // from constructor parameters. A violation gives HTTP 400 before the use case runs.
     public record ProjectRequest(
         [Required, StringLength(120, MinimumLength = 1)] string Name,
-        Guid? MainModdedTemplateId,        // valgfri
-        AppearanceRequest? Appearance);    // valgfri
+        Guid? MainModdedTemplateId,
+        AppearanceRequest? Appearance);
 
-    // Udseendet, som klienten sender.
     public record AppearanceRequest(
-        // RegularExpression kræver, at teksten matcher et mønster. "^#[0-9A-Fa-f]{6}$" betyder:
-        // et #, efterfulgt af præcis 6 hex-tegn (0-9, A-F), og intet andet. Fx #0A6E8A er gyldig, mens
-        // "rød" og "#FFF" ikke er. Er værdien null, springes kontrollen over.
+        // Must be a # followed by exactly 6 hex digits (e.g. #0A6E8A); null skips the check.
         [RegularExpression("^#[0-9A-Fa-f]{6}$")] string? BackgroundColor,
         [RegularExpression("^#[0-9A-Fa-f]{6}$")] string? ButtonColor,
         [RegularExpression("^#[0-9A-Fa-f]{6}$")] string? TextColor,
         [StringLength(100)] string? FontFamily)
     {
-        // Konverterer til domænets Appearance, så resten af systemet ikke afhænger af Api's request-typer.
         public Appearance ToDomain() => new(BackgroundColor, ButtonColor, TextColor, FontFamily);
     }
 }

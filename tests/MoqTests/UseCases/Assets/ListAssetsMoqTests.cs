@@ -1,8 +1,8 @@
-using Application.Helpers;                      // PagedList
-using Application.OutBoundPort.IAssetRepository; // IListAssetsAsync
-using Application.UseCases.Assets;              // ListAssetsUseCase
-using Domain.Entities;                          // Asset
-using Domain.Enums;                             // AssetKind
+using Application.Helpers;
+using Application.OutBoundPort.AssetRepository;
+using Application.UseCases.Assets;
+using Domain.Entities;
+using Domain.Enums;
 using Moq;
 
 namespace MoqTests.UseCases.Assets

@@ -1,9 +1,7 @@
 @namespace Web.Templates.Quiz
 
-@* The end of a quiz, drawn by the "Quiz – resultat og highscore" page (QuizResultPage).
-   Left: a few words (or the page's own heading), stars, "8 ud af 10 rigtige" and the points.
-   Right: first "save your highscore name" (NicknamePicker), then "Dine svar": a circle per question, and tapping one
-   shows the right answer. *@
+@* The end of a quiz, drawn by QuizResultPage. Left: a few words (or the page's own heading), stars, "8 ud af 10 rigtige" and points. *@
+@* Right: "save your highscore name" (NicknamePicker), then "Dine svar": a circle per question; tapping one shows the right answer. *@
 
 <div class="qe">
     <section class="qe-score">
@@ -107,10 +105,10 @@
     [Parameter] public bool Demo { get; set; }
     [Parameter] public Guid? SessionId { get; set; }
 
-    // The quiz page the highscore belongs to (the result is its own page, so it is not Scope.Page).
+    // The quiz page the highscore belongs to (the result is its own page, so not Scope.Page).
     [Parameter, EditorRequired] public Guid QuizPageId { get; set; }
 
-    // The page's own heading. Empty = a few words that fit the score ("Flot klaret!").
+    // The page's own heading; empty = words that fit the score ("Flot klaret!").
     [Parameter] public string? Title { get; set; }
 
     // Called after the name is saved, so the same game can't be saved twice.
@@ -131,7 +129,7 @@
 
     private int Correct => History.Count(h => h.IsCorrect);
 
-    // 0-4 stars, e.g. 8 of 10 right = 3 stars, all right = 4.
+    // 0-4 stars: 8 of 10 right = 3 stars, all right = 4.
     private int Stars => History.Count == 0 ? 0 : (int)Math.Floor(4.0 * Correct / History.Count);
 
     private string Praise => Stars switch
@@ -145,8 +143,7 @@
     private static string TextOf(AnsweredQuestion answered, Guid answerId) =>
         answered.Question.Answers.FirstOrDefault(a => a.Id == answerId)?.Text ?? "";
 
-    // Handed to NicknamePicker: saves the result under the chosen name (POST /users).
-    // The server builds the name and counts the right answers itself; we only send the guest's choice.
+    // Saves the result under the chosen name (POST /users). The server builds the name and counts the right answers; we only send the guest's choice.
     private async Task<string?> SaveNameAsync(NicknameChoice choice)
     {
         if (Demo || SessionId is not Guid sessionId) return "I eksemplet bliver navnet ikke gemt.";
@@ -182,7 +179,7 @@
 
         try
         {
-            // Search in API rank order, fetching up to 100 entries at a time.
+            // Search in API rank order, up to 100 entries at a time.
             const int pageSize = 100;
             for (var page = 1; ; page++)
             {
@@ -200,7 +197,6 @@
                     if (entry.Id != userId)
                         continue;
 
-                    // Count the entries on earlier pages and the entries before this one.
                     var rank = (result.Page - 1) * result.PageSize + index + 1;
                     if (rank > 10)
                     {

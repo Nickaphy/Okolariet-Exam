@@ -5,7 +5,7 @@
     flex-direction: column;
 }
 
-/* A quiz without questions (only seen in previews: publishing such a quiz shows the same text in the kiosk). */
+/* A quiz without questions (only seen in previews). */
 .qr-empty {
     flex: 1;
     display: flex;
@@ -17,7 +17,7 @@
     opacity: 0.8;
 }
 
-/* ---- top bar while playing ---- */
+/* Top bar while playing */
 .qr-head {
     display: flex;
     align-items: center;
@@ -64,7 +64,7 @@
     padding: 3cqh 4cqw 4cqh;
 }
 
-/* ---- feedback card after an answer (and the "quiz over" card) ---- */
+/* Feedback card after an answer (and the "quiz over" card) */
 .qr-overlay {
     position: absolute;
     inset: 0;
@@ -75,7 +75,6 @@
     animation: qr-fade 0.2s ease;
 }
 
-/* The "quiz over" card has nothing behind it. */
 .qr-overlay-solid {
     background: var(--tpl-bg);
 }

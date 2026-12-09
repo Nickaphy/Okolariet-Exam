@@ -1,4 +1,5 @@
 using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -21,7 +22,7 @@ namespace xUnitTests.DomainTests
         [InlineData(5, 4)]
         public void Invalid_score_throws(int correct, int total)
         {
-            Assert.Throws<ArgumentException>(() => new Score(correct, total));
+            Assert.Throws<ValidationException>(() => new Score(correct, total));
         }
     }
 }

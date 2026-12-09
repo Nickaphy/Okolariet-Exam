@@ -4,7 +4,6 @@ using Web.Helpers;
 using Web.Ports.Helpers;
 using Web.Ports.Questions;
 
-//In here, if the API sends something back, it will unwrap; if it sends nothing, it will delete it and ensure it did (EnsureSuccess).
 namespace Web.Adapters.Questions
 {
     public class QuestionGateway(IQuestionsApi api) : IQuestionGateway
@@ -18,7 +17,7 @@ namespace Web.Adapters.Questions
         public async Task<Question> GetQuestion(Guid questionId, CancellationToken cancellationToken = default)
             => (await api.GetQuestion(questionId, cancellationToken)).Unwrap();
 
-        // The ETag is in the response's headers, not in the question itself, so it is read out here.
+        // The ETag is in the response headers, so it is read out here.
         public async Task<Versioned<Question>> GetQuestionWithETag(Guid questionId, CancellationToken cancellationToken = default)
         {
             var response = await api.GetQuestion(questionId, cancellationToken);
