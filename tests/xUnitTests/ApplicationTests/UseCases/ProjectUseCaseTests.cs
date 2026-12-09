@@ -1,14 +1,14 @@
-using Application.Commands.ProjectCommands;   // CreateProjectCommand, UpdateProjectCommand, DeleteProjectCommand
-using Application.ErrorMessages;              // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.UseCases.Projects;          // CreateProjectUseCase, UpdateProjectUseCase
-using Domain.Entities;                        // Project
-using Domain.ValueObjects;                    // Appearance
-using xUnitTests.ApplicationTests.Fakes;      // FakeProjectStore
+using Application.Commands.ProjectCommands;
+using Application.ErrorMessages;
+using Application.UseCases.Projects;
+using Domain.Entities;
+using Domain.ValueObjects;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
-    // ListProjectsUseCase, GetProjectUseCase and DeleteProjectUseCase live in MoreProjectUseCases.cs without a namespace,
-    // so they need no using.
+    // ListProjectsUseCase, GetProjectUseCase and DeleteProjectUseCase each have their own file in
+    // Application/UseCases/Projects and the same namespace as Create/UpdateProjectUseCase.
     public class ProjectUseCaseTests
     {
         private static readonly CancellationToken Ct = CancellationToken.None;
@@ -78,6 +78,17 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal("Skoven", project.Name);
             Assert.Equal(appearance, project.Appearance);
             Assert.Equal(1, store.UpdateCount);
+        }
+
+        [Fact]
+        public async Task Update_when_saved_by_someone_else_first_is_PreconditionFailed()
+        {
+            var project = AddProject();
+            store.ConflictOnSave = true;
+
+            var result = await UpdateUseCase().UpdateAsync(new UpdateProjectCommand(project.Id, "Skoven", null, null, "*"), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
         }
 
         [Fact]

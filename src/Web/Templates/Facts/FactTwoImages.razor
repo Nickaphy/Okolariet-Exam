@@ -1,8 +1,8 @@
 @namespace Web.Templates.Facts
 @using Web.Templates.Slots
 
-@* Template "fact-two-images": heading, then two images side by side, each with a caption (before/after, A/B).
-   Slot keys: title, audio, image1, caption1, image2, caption2. *@
+@* Template "fact-two-images": heading and two images with captions (before/after). *@
+@* Slot keys: title, audio, image1, caption1, image2, caption2. *@
 
 <div class="fti">
     <FactHead />
@@ -20,7 +20,7 @@
 @code {
     [CascadingParameter] public TemplateScope Scope { get; set; } = default!;
 
-    // The columns to draw. With only one filled in, it gets the whole width.
+    // With only one filled in it gets the whole width.
     private IEnumerable<int> Used => new[] { 1, 2 }.Where(n => Scope.Show($"image{n}", $"caption{n}"));
 
     public static PageContent Sample() => PageContent.Sample("fact-two-images",

@@ -1,9 +1,8 @@
 @namespace Web.Templates.Slots
 @inherits SlotBase
 
-@* An audio slot: a round "read aloud" button that plays or pauses the sound file.
-   The play/pause is a line of plain JavaScript in onclick (no Blazor round trip needed):
-   "this.nextElementSibling" is the <audio> element right after the button. *@
+@* An audio slot: a round "read aloud" button that plays or pauses the sound. Plain JavaScript in onclick (no Blazor round trip): *@
+@* this.nextElementSibling is the <audio> after the button. *@
 
 @if (Content?.AssetId is Guid id)
 {

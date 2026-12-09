@@ -4,7 +4,6 @@ using Web.Api;
 using Web.Api.Contracts;
 using Web.Exceptions;
 using Web.Helpers;
-using Web.Ports.Answers;
 using Web.Ports.Assets;
 using Web.Ports.Items;
 using Web.Ports.ModdedTemplates;
@@ -15,15 +14,11 @@ using Web.Templates;
 
 namespace Web.Services.Editor
 {
-    // One page as it was loaded, with the ETags needed to save it (If-Match, see Versioned):
-    //   ETag         = the page's own (for its name);
-    //   QuestionTags = one per question (for the question's text, picture and order).
-    // A save with an old ETag is refused by the server (412), so nobody overwrites someone else's change unseen.
+    // One page as loaded, with the ETags needed to save it (If-Match): ETag = the page's own, QuestionTags = one per question.
+    // A save with an old ETag is refused (412).
     public sealed record LoadedPage(ModdedTemplate Page, string? ETag, IReadOnlyDictionary<Guid, string?> QuestionTags);
 
-    // Everything the page editor (Admin → udstilling → Indhold) shows for ONE page.
-    //   Assets = the whole media library, so a file field can offer every file of its kind.
-    // A record, so the page can swap in a reloaded page with "model with { Loaded = ... }".
+    // Everything the page editor shows for one page. Assets = the whole media library. A record, so the page can swap in a reloaded page.
     public sealed record PageEditModel
     {
         public required Project Project { get; init; }
@@ -33,14 +28,14 @@ namespace Web.Services.Editor
 
         public ModdedTemplate Page => Loaded.Page;
 
-        // What the app knows about drawing the template (null if this version of the app can't draw it).
+        // What the app knows about drawing the template (null if this version can't draw it).
         public TemplateEntry? Entry => TemplateRegistry.Find(Page.TemplateType);
 
         public bool IsMenu => Template?.Category == TemplateCategory.Menu;
         public bool IsQuiz => Template?.QuestionRules is not null;
 
-        // The fields staff fill in: every slot except buttons. Menu buttons (and their paths) are edited in the
-        // exhibition overview, and the hidden "next" slot of other pages is the path itself (PathConvention).
+        // The fields staff fill in: every slot except buttons. Menu buttons are edited in the exhibition overview,
+        // and the hidden "next" slot is the path itself (PathConvention).
         public IReadOnlyList<SlotDefinition> ContentSlots =>
             Template?.Slots?.Where(s => s.Kind != SlotDefinitionKind.Button).ToList() ?? [];
 
@@ -56,9 +51,8 @@ namespace Web.Services.Editor
 
     public sealed record PageLoadResult(PageEditModel? Model, string? Error);
 
-    // A question as the question form edits it, before it is saved.
-    //   Answers has one entry per answer field (QuestionRules.AnswersPerQuestion). Id is null for a field
-    //   that has no saved answer yet. CorrectIndex is the field marked as the right answer.
+    // A question as the form edits it before saving. Answers: one entry per answer field; Id is null for a field
+    // with no saved answer; CorrectIndex marks the right answer.
     public sealed class QuestionDraft
     {
         public string Text { get; set; } = string.Empty;
@@ -66,12 +60,10 @@ namespace Web.Services.Editor
         public List<AnswerDraft> Answers { get; init; } = [];
         public int? CorrectIndex { get; set; }
 
-        // An empty form with "count" answer fields.
         public static QuestionDraft New(int count) =>
             new() { Answers = Enumerable.Range(0, count).Select(_ => new AnswerDraft()).ToList() };
 
-        // A form filled with a saved question. Extra answer fields are added up to "count"; answers beyond
-        // "count" (e.g. after a change to a template with fewer answers) are kept, so nothing disappears unseen.
+        // Extra fields up to "count"; answers beyond "count" (after a change to a template with fewer answers) are kept so nothing disappears unseen.
         public static QuestionDraft From(Question question, int count)
         {
             var saved = (question.Answers ?? []).OrderBy(a => a.SortOrder).ToList();
@@ -88,9 +80,8 @@ namespace Web.Services.Editor
             };
         }
 
-        // The rules the form checks before saving. null = fine, otherwise a Danish message.
-        // The server only checks lengths; "one right answer" is checked when publishing, so it is checked here
-        // already, where staff can still see which question it is about.
+        // null = fine, otherwise a Danish message. The server only checks lengths; "one right answer" is checked here
+        // already so staff can see which question it concerns.
         public string? Problem(bool answerImages)
         {
             if (string.IsNullOrWhiteSpace(Text)) return "Skriv spørgsmålet.";
@@ -116,23 +107,18 @@ namespace Web.Services.Editor
         public bool HasText => !string.IsNullOrWhiteSpace(Text);
     }
 
-    // Every change the page editor can make to one page: its name, its slots, its quiz questions, and uploads.
-    //
-    // Like ExhibitionEditor: every method returns null when it worked, or a Danish error message.
-    // The page reloads the page after each change, so this class keeps no state.
+    // Every change the page editor can make to one page. Like ExhibitionEditor: null when it worked, otherwise a Danish message; no state.
     public sealed class PageEditor(
         IProjectGateway projects,
         ITemplateGateway templates,
         IModdedTemplateGateway pages,
         IItemGateway items,
         IQuestionGateway questions,
-        IAnswerGateway answers,
         IAssetGateway assets)
     {
-        // Shown when a save has no ETag to send (the page was loaded without one).
         private const string NoETag = "Siden skal hentes igen, før ændringen kan gemmes. Genindlæs siden.";
 
-        // ---- loading ----
+        // Loading
 
         public async Task<PageLoadResult> LoadAsync(Guid projectId, Guid pageId, CancellationToken ct = default)
         {
@@ -145,7 +131,7 @@ namespace Web.Services.Editor
                 var templatesTask = templates.ListTemplates(ct);
                 await Task.WhenAll(projectTask, pageTask, templatesTask);
 
-                // A page id from another exhibition in the address: show it as "not found" instead of editing it here.
+                // A page from another exhibition: show "not found" instead of editing it here.
                 var loaded = pageTask.Result;
                 if (loaded.Page.ProjectId != projectId)
                     return "Siden findes ikke i denne udstilling.";
@@ -166,13 +152,11 @@ namespace Web.Services.Editor
             return new PageLoadResult(model, error);
         }
 
-        // Only the page itself, after a change (the project, the templates and the library stay the same).
         public async Task<(LoadedPage? Page, string? Error)> ReloadPageAsync(Guid pageId) =>
             await ApiCall.Get(() => LoadPageAsync(pageId));
 
-        // The page with its ETag, and every question's ETag. The page's answer already contains the questions,
-        // but not their ETags (those are only in the header of GET /questions/{id}), so each question is
-        // fetched once more for it. A quiz has at most 10 questions, and the calls run at the same time.
+        // The page's answer contains the questions but not their ETags (only in the header of GET /questions/{id}),
+        // so each is fetched again (at most 10, in parallel).
         private async Task<LoadedPage> LoadPageAsync(Guid pageId, CancellationToken ct = default)
         {
             var page = await pages.GetModdedTemplateWithETag(pageId, ct);
@@ -180,23 +164,36 @@ namespace Web.Services.Editor
             return new LoadedPage(page.Value, page.ETag, tagged.ToDictionary(q => q.Value.Id, q => q.ETag));
         }
 
-        // ---- the page's name (only staff see it: in the editor and in the lists) ----
+        // The page's own settings
 
-        public Task<string?> RenameAsync(PageEditModel m, string title)
+        // Limits for the idle time (0 = never). The server checks the same (ModdedTemplate.Min/MaxIdleSeconds),
+        // so these only give a friendly message first.
+        public const int MinIdleSeconds = 10;
+        public const int MaxIdleSeconds = 3600;
+
+        public Task<string?> RenameAsync(PageEditModel m, string title) =>
+            UpdatePageAsync(m, title.Trim(), m.Page.IdleSeconds);
+
+        public Task<string?> SetIdleSecondsAsync(PageEditModel m, int seconds) =>
+            UpdatePageAsync(m, m.Page.Title, seconds);
+
+        // A PUT replaces everything, so unchanged values are sent back.
+        private Task<string?> UpdatePageAsync(PageEditModel m, string title, int idleSeconds)
         {
             if (m.Loaded.ETag is not { } etag) return Task.FromResult<string?>(NoETag);
 
             return ApiCall.Run(() => pages.UpdateModdedTemplate(m.Page.Id, new ModdedTemplateUpdate
             {
-                Title = title.Trim(),
-                Appearance = m.Page.Appearance,   // a PUT replaces everything, so the rest is sent back unchanged
-                SortOrder = m.Page.SortOrder
+                Title = title,
+                Appearance = m.Page.Appearance,
+                SortOrder = m.Page.SortOrder,
+                IdleSeconds = idleSeconds
             }, etag));
         }
 
-        // ---- slots ----
+        // Slots
 
-        // A text slot. The slot's file and target (if any) are kept; nothing left at all → the slot is cleared.
+        // Keeps the slot's file and target; nothing left → the slot is cleared.
         public Task<string?> SaveTextAsync(ModdedTemplate page, string slotKey, string text)
         {
             var current = page.Items?.FirstOrDefault(i => i.SlotKey == slotKey);
@@ -204,7 +201,7 @@ namespace Web.Services.Editor
             return WriteSlotAsync(page.Id, slotKey, trimmed.Length == 0 ? null : trimmed, current?.AssetId, current?.TargetModdedTemplateId);
         }
 
-        // An image, video or sound slot. null removes the file from the slot (the file stays in Medier).
+        // null removes the file from the slot (the file stays in Medier).
         public Task<string?> SaveFileAsync(ModdedTemplate page, string slotKey, Guid? assetId)
         {
             var current = page.Items?.FirstOrDefault(i => i.SlotKey == slotKey);
@@ -222,7 +219,6 @@ namespace Web.Services.Editor
                     }
                     catch (GatewayException e) when (e.StatusCode == HttpStatusCode.NotFound)
                     {
-                        // Already empty: that is what we wanted.
                     }
                     return;
                 }
@@ -237,7 +233,7 @@ namespace Web.Services.Editor
             false,
             (HttpStatusCode.UnprocessableEntity, "Indholdet passer ikke i feltet (forkert filtype eller for lang tekst)."));
 
-        // ---- uploading a new file from a file field (it lands in Medier too) ----
+        // Uploading a new file from a file field (it lands in Medier too)
 
         public async Task<(Asset? Asset, string? Error)> UploadAsync(IBrowserFile file, AssetKind expected)
         {
@@ -248,77 +244,44 @@ namespace Web.Services.Editor
             if (file.Size > limit)
                 return (null, $"Filen er for stor (højst {Display.FileSize(limit)}).");
 
-            // Without the limit argument Blazor only allows 500 KB.
+            // Without the limit argument Blazor allows only 500 KB.
             await using var stream = file.OpenReadStream(limit);
             return await ApiCall.Get(() => assets.UploadAsset(stream, file.Name, UploadRules.ContentTypeOf(file)),
                 (HttpStatusCode.BadRequest, "Filtypen understøttes ikke, eller filen er ødelagt."),
                 (HttpStatusCode.UnsupportedMediaType, "Filtypen understøttes ikke."));
         }
 
-        // ---- quiz questions ----
+        // Quiz questions
 
-        // Creates a question with its answers. It goes last in the quiz.
         public Task<string?> CreateQuestionAsync(PageEditModel m, QuestionDraft draft) => ApiCall.Try(async () =>
         {
-            var sortOrder = m.Questions.Count == 0 ? 0 : m.Questions.Max(q => q.SortOrder) + 1;
-            var question = await questions.CreateQuestion(m.Page.Id, new QuestionInput
+            await questions.CreateQuestion(m.Page.Id, new QuestionInput
             {
                 Text = draft.Text.Trim(),
                 AssetId = draft.AssetId,
-                SortOrder = sortOrder
+                SortOrder = m.Questions.Count == 0 ? 0 : m.Questions.Max(q => q.SortOrder) + 1,
+                Answers = AnswersOf(draft)
             });
-
-            for (var i = 0; i < draft.Answers.Count; i++)
-            {
-                var answer = draft.Answers[i];
-                if (!answer.HasText) continue;
-                await answers.CreateAnswer(question.Id, AnswerInputOf(draft, i));
-            }
             return null;
         });
 
-        // Saves the changes made in the form of a saved question. Only what changed is sent:
-        //   a new text in an empty field → a new answer;  a field emptied → the answer is removed
-        //   (soft delete on the server, so the statistics survive);  anything else changed → updated.
-        // The question itself is sent with its ETag (If-Match), so a change someone else saved meanwhile is not
-        // overwritten (412). The answers have no ETag in the API.
+        // The question and all its answers are saved in one PUT (one transaction, one If-Match). An answer field with
+        // text and an Id updates that answer, text without an Id adds one, and an emptied field is left out, which
+        // removes the answer (soft delete, statistics survive). Nothing is sent if nothing changed.
         public Task<string?> SaveQuestionAsync(PageEditModel m, Question saved, QuestionDraft draft) => ApiCall.Try(async () =>
         {
             var text = draft.Text.Trim();
-            if (text != saved.Text || draft.AssetId != saved.AssetId)
-            {
-                if (m.Loaded.QuestionTags.GetValueOrDefault(saved.Id) is not { } etag) return NoETag;
+            var wanted = AnswersOf(draft);
+            if (text == saved.Text && draft.AssetId == saved.AssetId && SameAnswers(saved, wanted)) return null;
 
-                await questions.UpdateQuestion(saved.Id,
-                    new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder }, etag);
-            }
+            if (m.Loaded.QuestionTags.GetValueOrDefault(saved.Id) is not { } etag) return NoETag;
 
-            var before = (saved.Answers ?? []).ToDictionary(a => a.Id);
-            for (var i = 0; i < draft.Answers.Count; i++)
-            {
-                var answer = draft.Answers[i];
-                var input = AnswerInputOf(draft, i);
-
-                if (answer.Id is not Guid id)
-                {
-                    if (answer.HasText) await answers.CreateAnswer(saved.Id, input);
-                    continue;
-                }
-
-                if (!answer.HasText)
-                {
-                    await answers.DeleteAnswer(id);
-                    continue;
-                }
-
-                if (before.TryGetValue(id, out var old) && Unchanged(old, input)) continue;
-                await answers.UpdateAnswer(id, input);
-            }
+            await questions.UpdateQuestion(saved.Id,
+                new QuestionInput { Text = text, AssetId = draft.AssetId, SortOrder = saved.SortOrder, Answers = wanted }, etag);
             return null;
         });
 
-        // Moves question number "index" (0-based) one place up (-1) or down (+1).
-        // Every question gets its position as SortOrder, so two questions with the same SortOrder are sorted out too.
+        // Every question gets its position as SortOrder, so equal SortOrders are sorted out too.
         public Task<string?> MoveQuestionAsync(PageEditModel m, int index, int direction) => ApiCall.Try(async () =>
         {
             var list = m.Questions.ToList();
@@ -341,20 +304,27 @@ namespace Web.Services.Editor
         public Task<string?> DeleteQuestionAsync(Question question) =>
             ApiCall.Run(() => questions.DeleteQuestion(question.Id), ignoreNotFound: true);
 
-        private static AnswerInput AnswerInputOf(QuestionDraft draft, int index)
-        {
-            var answer = draft.Answers[index];
-            return new AnswerInput
-            {
-                Text = answer.Text.Trim(),
-                AssetId = answer.AssetId,
-                IsCorrect = draft.CorrectIndex == index,
-                SortOrder = index
-            };
-        }
+        // The filled-in answer fields, in field order (SortOrder = the field's position).
+        private static List<AnswerChange> AnswersOf(QuestionDraft draft) =>
+            draft.Answers
+                .Select((answer, index) => (answer, index))
+                .Where(x => x.answer.HasText)
+                .Select(x => new AnswerChange
+                {
+                    Id = x.answer.Id,
+                    Text = x.answer.Text.Trim(),
+                    AssetId = x.answer.AssetId,
+                    IsCorrect = draft.CorrectIndex == x.index,
+                    SortOrder = x.index
+                })
+                .ToList();
 
-        private static bool Unchanged(Answer old, AnswerInput input) =>
-            old.Text == input.Text && old.AssetId == input.AssetId &&
-            old.IsCorrect == input.IsCorrect && old.SortOrder == input.SortOrder;
+        private static bool SameAnswers(Question saved, IReadOnlyList<AnswerChange> wanted)
+        {
+            var before = (saved.Answers ?? []).OrderBy(a => a.SortOrder).ToList();
+            return before.Count == wanted.Count && before.Zip(wanted).All(p =>
+                p.First.Id == p.Second.Id && p.First.Text == p.Second.Text && p.First.AssetId == p.Second.AssetId &&
+                p.First.IsCorrect == p.Second.IsCorrect && p.First.SortOrder == p.Second.SortOrder);
+        }
     }
 }

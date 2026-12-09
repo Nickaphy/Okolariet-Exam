@@ -1,11 +1,11 @@
-﻿using Api.Helpers;                                       // .ToProblem()
-using Api.Requests.ModdedTemplateRequests;               // CreateModdedTemplateRequest, UpdateModdedTemplateRequest
-using Api.Responses.ModdedTemplateResponses;             // ModdedTemplateResponse, ModdedTemplateSummaryResponse
-using Application.Commands.ModdedTemplateCommands;       // the commands
-using Application.Helpers;                               // ETags
-using Application.InBoundPort.IModdedTemplateUseCases;   // the use case interfaces
-using Microsoft.AspNetCore.Authorization;                // [Authorize]
-using Microsoft.AspNetCore.Mvc;                          // ControllerBase, [HttpGet] ...
+﻿using Api.Helpers;
+using Api.Requests.ModdedTemplateRequests;
+using Api.Responses.ModdedTemplateResponses;
+using Application.Commands.ModdedTemplateCommands;
+using Application.Helpers;
+using Application.InBoundPort.ModdedTemplateUseCases;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers
 {
@@ -29,7 +29,7 @@ namespace Api.Controllers
         public async Task<ActionResult<ModdedTemplateResponse>> Create(Guid projectId, [FromBody] CreateModdedTemplateRequest request, CancellationToken ct)
         {
             var result = await createModdedTemplateUseCase.CreateAsync(
-                new CreateModdedTemplateCommand(projectId, request.TemplateType, request.Title, request.Appearance?.ToInput(), request.SortOrder), ct);
+                new CreateModdedTemplateCommand(projectId, request.TemplateType, request.Title, request.Appearance?.ToInput(), request.SortOrder, request.IdleSeconds), ct);
             if (result.IsFailed)
                 return this.ToProblem(result);
 
@@ -47,21 +47,21 @@ namespace Api.Controllers
 
             var details = result.Value;
 
-            // The ETag must come back in If-Match when the page is saved (optimistic concurrency, see ETags).
+            // The ETag must come back in If-Match when the page is saved (see ETags).
             Response.Headers.ETag = ETags.For(details.ModdedTemplate);
             return Ok(ModdedTemplateResponse.From(details.ModdedTemplate, details.Questions));   // the only endpoint that includes questions
         }
 
         [HttpPut("modded-templates/{moddedTemplateId:guid}")]
         public async Task<ActionResult<ModdedTemplateResponse>> Update(Guid moddedTemplateId, [FromBody] UpdateModdedTemplateRequest request,
-            // Optional here, so a missing header gives 428 (the contract) instead of 400.
+            // Optional so a missing header gives 428 (the contract), not 400.
             [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken ct)
         {
             var result = await updateModdedTemplateUseCase.UpdateAsync(
-                new UpdateModdedTemplateCommand(moddedTemplateId, request.Title, request.Appearance?.ToInput(), request.SortOrder, ifMatch), ct);
+                new UpdateModdedTemplateCommand(moddedTemplateId, request.Title, request.Appearance?.ToInput(), request.SortOrder, ifMatch, request.IdleSeconds), ct);
             if (result.IsFailed) return this.ToProblem(result);
 
-            Response.Headers.ETag = ETags.For(result.Value);   // the new tag, so the client can save again
+            Response.Headers.ETag = ETags.For(result.Value);
             return Ok(ModdedTemplateResponse.From(result.Value));
         }
 

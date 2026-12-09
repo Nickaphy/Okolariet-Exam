@@ -1,9 +1,10 @@
-using Domain.Enums;          // TemplateCategory
-using Domain.ValueObjects;   // SlotDefinition, AppearanceFieldDefinition, QuestionRules
+using Domain.Enums;       
+using Domain.ValueObjects;  
+using Domain.Exceptions; 
 
 namespace Domain.Entities
 {
-    // A template is a fixed blueprint (menu, quiz, fact page) that staff build ModdedTemplates from.
+    // A fixed blueprint (menu, quiz, fact page) that staff build ModdedTemplates from.
 
     public class Template
     {
@@ -13,7 +14,16 @@ namespace Domain.Entities
         public IReadOnlyList<SlotDefinition> Slots { get; }
         public IReadOnlyList<AppearanceFieldDefinition> AppearanceFields { get; }
         public QuestionRules? QuestionRules { get; }
-        // Used to decide what order a template needs to come when it's a part of multiple templates. Such as a Quiz' 2nd question
+        // Seconds a page of this kind may sit untouched before the kiosk returns to the main menu (0 = never).
+        // Only the starting value for new pages; staff can change it per page (ModdedTemplate.IdleSeconds).
+        public int DefaultIdleSeconds => Category switch
+        {
+            TemplateCategory.Quiz => 60,
+            TemplateCategory.Fact => 120,
+            _ => 0
+        };
+
+        // Slot key for the link to the next page (e.g. the next quiz question).
         public const string NextSlotKey = "next";
 
         private Template(string type, string displayName, TemplateCategory category,
@@ -36,25 +46,23 @@ namespace Domain.Entities
         QuestionRules? questionRules = null)
         {
             if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("Template type is required.", nameof(type));
+                throw new ValidationException("Template type is required.");
             if (string.IsNullOrWhiteSpace(displayName))
-                throw new ArgumentException("Display name is required.", nameof(displayName));
+                throw new ValidationException("Display name is required.");
             if (slots.Select(s => s.Key).Distinct().Count() != slots.Count)
-                throw new ArgumentException("Slot keys must be unique within a template.", nameof(slots));
-            // A Quiz template without question rules is allowed: the start screen and the result page that go
-            // around a quiz are in the Quiz category but hold no questions themselves (SupportsQuestions = false).
+                throw new ValidationException("Slot keys must be unique within a template.");
+            // A Quiz template without question rules is allowed: the start screen and result page around a quiz
+            // are in the Quiz category but hold no questions themselves (SupportsQuestions = false).
 
-            // Every page except a menu can lead on to a next page. Added here once, so no template has to list it.
+            // Every page except a menu can lead on to a next page; added here so no template has to list it.
             if (category != TemplateCategory.Menu && slots.All(s => s.Key != NextSlotKey))
                 slots = [.. slots, new SlotDefinition(NextSlotKey, "Næste side", SlotKind.Button)];
 
             return new Template(type, displayName, category, slots, appearanceFields ?? [], questionRules);
         }
 
-        // find a slot by its key, or null if it doesn't exist.
         public SlotDefinition? FindSlot(string key) => Slots.FirstOrDefault(s => s.Key == key);
 
-        // only templates with question rules can hold questions.
         public bool SupportsQuestions() => QuestionRules is not null;
     }
 }

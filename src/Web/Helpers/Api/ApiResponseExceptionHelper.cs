@@ -3,10 +3,8 @@ using Web.Exceptions;
 
 namespace Web.Helpers
 {
-    // Used inside the gateways (Adapters/...) only. Refit hands back an IApiResponse instead of throwing,
-    // so every gateway method ends with one of these two:
-    //   .Unwrap()        the call returns data:    give back the data, or throw GatewayException on an error status;
-    //   .EnsureSuccess() the call returns nothing: throw GatewayException on an error status (typically deletes).
+    // Used inside the gateways only. Refit returns an IApiResponse instead of throwing, so every method ends with
+    // Unwrap() (data, or throw GatewayException) or EnsureSuccess() (no data, e.g. deletes).
     public static class ApiResponseExceptionHelper
     {
         public static T Unwrap<T>(this IApiResponse<T> response)
@@ -22,7 +20,7 @@ namespace Web.Helpers
                 throw Failure(response);
         }
 
-        // The status code, and the Retry-After header if the server sent one (e.g. "wait 15 minutes" after 5 wrong passwords).
+        // The status code, plus Retry-After if sent (e.g. after 5 wrong passwords).
         private static GatewayException Failure(IApiResponse response) =>
             new(response.StatusCode ?? System.Net.HttpStatusCode.InternalServerError, response.Headers?.RetryAfter?.Delta);
     }

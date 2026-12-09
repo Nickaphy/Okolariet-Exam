@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -37,7 +38,7 @@ namespace xUnitTests.DomainTests
         [InlineData(null)]
         public void Create_without_text_throws(string? text)
         {
-            Assert.Throws<ArgumentException>(() => NicknameWord.Create(text!));
+            Assert.Throws<ValidationException>(() => NicknameWord.Create(text!));
         }
     }
 }

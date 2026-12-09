@@ -1,6 +1,6 @@
 ﻿
-@* "Type a name" dialog: Reusable naming dialog -> name/rename a Template, Project or Item
-   Extra content (e.g. a template picker) goes in <Extra>; pass Valid="false" to keep the button locked until that extra part is filled in. *@
+@* Reusable naming dialog (name/rename a template, project or item). Extra content goes in <Extra>; *@
+@* Valid="false" keeps the button locked until it is filled in. *@
 
 <DialogShell Title="@Title" Busy="busy" OnClose="CancelAsync">
     <ChildContent>
@@ -25,7 +25,7 @@
     </ChildContent>
     <Actions>
         <button type="button" class="btn btn-secondary" disabled="@busy" @onclick="CancelAsync">Annuller</button>
-        @* Sits outside the <form> in the page, but "form" ties it to it, so Enter in the field also submits. *@
+        @* Outside the <form>, but "form" ties it to it, so Enter in the field also submits. *@
         <button type="submit" form="@formId" class="btn btn-primary" disabled="@(!CanSubmit)">
             @(busy ? BusyText : SubmitText)
         </button>

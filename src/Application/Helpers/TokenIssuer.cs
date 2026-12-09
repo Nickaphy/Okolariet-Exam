@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Application.Helpers
 {
-    // Method that actually hands out tokens, either through Login -> new token or through Refresh -> Refreshtoken
+    // Hands out tokens, on login or refresh.
     public sealed class TokenIssuer(
     IJwtTokenGenerator jwtTokenGenerator,
     IGenerateRefreshToken generateRefreshToken,

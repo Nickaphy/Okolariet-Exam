@@ -1,8 +1,8 @@
-using Application.ErrorMessages;                         // BusinessRuleError, UnexpectedError
-using Application.Helpers;                               // PagedList
-using Application.OutBoundPort.INicknameWordRepository;  // IGetRandomActiveAsync, IListPagedAsync
-using Application.UseCases.Nickname;                     // GetSuggestionsUseCase, ListWordsUseCase
-using Domain.Entities;                                   // NicknameWord
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.UseCases.Nickname;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases.Nickname

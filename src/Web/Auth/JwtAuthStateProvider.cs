@@ -6,9 +6,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Web.Auth;
 
 /// <summary>
-/// Tells Blazor who is logged in by reading the claims inside the stored JWT
-/// (<c>sub</c>, <c>email</c>, <c>role</c>, <c>sid</c>). The token's signature is
-/// checked by the API, not here; this only drives what the UI shows.
+/// Tells Blazor who is logged in from the claims in the stored JWT. The API checks the signature; this only drives what the UI shows.
 /// </summary>
 public sealed class JwtAuthStateProvider : AuthenticationStateProvider, IDisposable
 {
@@ -51,7 +49,7 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider, IDisposa
 
         try
         {
-            // The middle part of a JWT is the claims as JSON, written in Base64Url (Base64 that is safe in URLs).
+            // The JWT's middle part is the claims as Base64Url-encoded JSON.
             using var doc = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[1]));
             foreach (var property in doc.RootElement.EnumerateObject())
             {

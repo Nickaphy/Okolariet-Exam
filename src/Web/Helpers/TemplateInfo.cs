@@ -3,10 +3,10 @@ using Web.Services.Editor;
 
 namespace Web.Helpers
 {
-    // Danish texts about the templates, for the template picker. Presentation only.
+    // Danish texts about the templates, for the template picker (presentation only).
     public static class TemplateInfo
     {
-        // The group headings in the picker. TODO: add Game when that category exists.
+        // Group headings in the picker. TODO: add Game when that category exists.
         public static string CategoryName(TemplateCategory category) => category switch
         {
             TemplateCategory.Quiz => "Quiz",
@@ -14,8 +14,7 @@ namespace Web.Helpers
             _ => "Menu"
         };
 
-        // A hand-written description for a template. Key = template type.
-        // A template that is not listed here still gets one, counted from its slots ("4 knapper, 2 tekstfelter.").
+        // Hand-written descriptions by template type; others get one counted from their slots.
         private static readonly Dictionary<string, string> Overrides = new()
         {
             ["fact-image-text"] = "Overskrift og tekst ved siden af et billede. Kan læses højt.",
@@ -54,7 +53,6 @@ namespace Web.Helpers
             return parts.Count == 0 ? string.Empty : string.Join(", ", parts) + ".";
         }
 
-        // Adds e.g. "1 knap" or "3 knapper" when the template has slots of that kind.
         private static void Add(List<string> parts, List<SlotDefinition> slots, SlotDefinitionKind kind, string one, string many)
         {
             var count = slots.Count(s => s.Kind == kind);

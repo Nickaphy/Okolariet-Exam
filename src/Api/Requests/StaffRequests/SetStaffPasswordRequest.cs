@@ -2,7 +2,7 @@
 
 namespace Api.Requests.StaffRequests
 {
-    // This is just basic validation, it goes into a lot more detail later in the use case.
+    // Basic validation only; the use case does the detailed checks.
     public record SetStaffPasswordRequest(
     string? CurrentPassword,
     [Required, MinLength(12), MaxLength(128)] string NewPassword);

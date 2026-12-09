@@ -9,7 +9,6 @@ namespace Web.Pages.Admin
 {
     public partial class Settings
     {
-        // Which dialog is open. Only one at a time; None = no dialog.
         private enum DialogKind { None, OwnPassword, NewStaff, StaffPassword, DeleteStaff, NewWord, DeleteWord }
 
         // Same rules as the API: at least 12 characters, words of 2-20 letters.
@@ -34,10 +33,7 @@ namespace Web.Pages.Admin
 
         protected override Task OnInitializedAsync() => LoadAsync();
 
-        // ---- loading
-
-        // Fetches me, all staff and all words, at the same time.
-        // quiet = a reload after a change: keep the page on screen and show a failure as a notice instead.
+        // quiet = a reload after a change: keep the page on screen and show a failure as a notice.
         private async Task LoadAsync(bool quiet = false)
         {
             if (!quiet) state = LoadState.Loading;
@@ -50,7 +46,7 @@ namespace Web.Pages.Admin
             var (staffItems, staffError) = await staffTask;
             var (wordItems, wordError) = await wordsTask;
 
-            var error = meError ?? staffError ?? wordError;   // the first error, if any
+            var error = meError ?? staffError ?? wordError;
             if (error is null)
             {
                 me = meResult;
@@ -68,8 +64,6 @@ namespace Web.Pages.Admin
                 state = LoadState.Failed;
             }
         }
-
-        // ---- opening and closing dialogs
 
         private void ResetPasswordFields()
         {
@@ -117,7 +111,6 @@ namespace Web.Pages.Admin
             ResetPasswordFields();
         }
 
-        // Closes the dialog, tells the user what happened and reloads the lists.
         private async Task Finish(string text)
         {
             CloseDialog();
@@ -125,36 +118,31 @@ namespace Web.Pages.Admin
             await LoadAsync(quiet: true);
         }
 
-        // ---- my password
-
         private async Task<string?> ChangeOwnPasswordAsync(string currentPassword)
         {
             if (me is null) return "Din konto kunne ikke hentes. Genindlæs siden.";
 
             var myId = me.Id;
             var change = new PasswordChange { CurrentPassword = currentPassword, NewPassword = newPassword };
-            // The server answers 422 when the current password is wrong or the new one breaks the password rules.
+            // 422: the current password is wrong or the new one breaks the rules.
             return await ApiCall.Run(() => StaffGateway.SetStaffPassword(myId, change), false,
                 (HttpStatusCode.UnprocessableEntity, "Den nuværende adgangskode er forkert, eller den nye opfylder ikke kravene."),
                 (HttpStatusCode.BadRequest, "Den nuværende adgangskode er forkert, eller den nye er for kort."));
         }
 
-        // Changing your own password revokes every login of yours, this one included.
-        // So log out cleanly and let the user sign in with the new password.
-        // (LogoutAsync never throws: without a connection it just forgets the login locally.)
+        // Changing your own password revokes every login of yours, this one included, so log out cleanly
+        // and let the user sign in again (LogoutAsync never throws).
         private async Task OnOwnPasswordChangedAsync(string _)
         {
             await Auth.LogoutAsync();
             Nav.NavigateTo("admin/login", replace: true);
         }
 
-        // ---- staff
-
         private async Task<string?> CreateStaffAsync(string email)
         {
             if (!email.Contains('@')) return "Skriv en gyldig e-mail.";
 
-            // The API still asks for a role. There is only one (see Application/Auth/AuthRoles on the server).
+            // The API still asks for a role; there is only one (see Application/Auth/AuthRoles).
             var newStaff = new StaffCreate { Email = email, Password = newPassword, Role = StaffRole.Admin };
             return await ApiCall.Run(() => StaffGateway.CreateStaff(newStaff), false,
                 (HttpStatusCode.Conflict, "Der findes allerede en medarbejder med den e-mail."),
@@ -179,8 +167,6 @@ namespace Web.Pages.Admin
                 (HttpStatusCode.UnprocessableEntity, "Du kan ikke slette dig selv eller den sidste administrator."));
 
         private Task OnStaffDeleted() => Finish($"{activeStaff?.Email} er slettet.");
-
-        // ---- nickname words
 
         private async Task<string?> CreateWordAsync(string text)
         {

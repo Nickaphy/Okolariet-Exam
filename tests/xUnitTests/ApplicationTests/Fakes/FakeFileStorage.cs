@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IFileStorage;   // ISaveFileAsync, IOpenFileAsync, IDeleteFileAsync
+using Application.OutBoundPort.FileStorage;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

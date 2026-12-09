@@ -1,9 +1,8 @@
 @namespace Web.Templates.Quiz
 @inject AssetUrls Assets
 
-@* The answer options as big tiles, Kahoot style: a shape (▲ ● ■ ◆) and the answer's text.
-   After the guest has answered: the right answer is marked ✓, a wrong choice ✗, and the rest fade out.
-   Images=true: every tile shows the answer's picture above the text (the picture quiz). *@
+@* The answer options as big tiles, Kahoot style: a shape (▲ ● ■ ◆) and the text. After answering, the right answer is marked ✓, *@
+@* a wrong choice ✗ and the rest fade. Images=true: every tile also shows the answer's picture (the picture quiz). *@
 
 <div class="at @(Images ? "at-images" : null)" style="--cols:@Columns" role="group" aria-label="Svarmuligheder">
     @for (var i = 0; i < Turn.Question.Answers.Count; i++)
@@ -42,12 +41,10 @@
     [CascadingParameter] public QuizTurn Turn { get; set; } = default!;
     [CascadingParameter] public TemplateScope Scope { get; set; } = default!;
 
-    // Tiles per row (2 gives the classic 2x2 grid, 1 a column, 4 a row).
     [Parameter] public int Columns { get; set; } = 2;
 
     [Parameter] public bool Images { get; set; }
 
-    // The CSS class that gives a tile its look after the guest has answered.
     private string? StateOf(QuizAnswer answer)
     {
         if (!Turn.Answered) return Turn.ChosenId == answer.Id ? "at-chosen" : null;   // chosen, waiting for the server

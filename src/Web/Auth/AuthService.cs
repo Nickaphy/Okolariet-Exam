@@ -9,22 +9,18 @@ public enum LoginOutcome { Success, InvalidCredentials, TooManyAttempts, Offline
 
 public sealed record LoginResult(LoginOutcome Outcome, TimeSpan? RetryAfter = null);
 
-// Login, token refresh and logout for staff. Talks to the API through IAuthGateway.
-//
-// How the tokens work (the server's rules, see the contract):
-// - the access token (a JWT) is sent with every call and lasts 15 minutes;
-// - the refresh token renews it and lasts until the login ends (8 hours). It can be used ONCE: every refresh
-//   gives a new one, and presenting an old one again makes the server end the whole login (theft protection).
-// That last rule is why only one refresh may run at a time, and why the tokens are always read fresh from
-// TokenStore (another window of the app may have refreshed a moment ago).
+// Login, token refresh and logout for staff, through IAuthGateway.
+// The access token (JWT) is sent with every call and lasts 15 minutes. The refresh token lasts until the login ends
+// (8 hours) and can be used ONCE: presenting an old one again makes the server end the whole login.
+// So only one refresh may run at a time, and tokens are always read fresh from TokenStore (another window may have refreshed).
 public sealed class AuthService(IAuthGateway gateway, TokenStore store)
 {
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
-    // Refresh a little before the access token expires, so a call never arrives with a token that just ran out.
+    // Refresh a little early so a call never arrives with a token that just expired.
     private static readonly TimeSpan ExpirySkew = TimeSpan.FromSeconds(30);
 
-    // Raised when the user logs in, logs out or the login is lost. JwtAuthStateProvider listens.
+    // Raised on login, logout or a lost login; JwtAuthStateProvider listens.
     public event Action? AuthenticationChanged;
 
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default)
@@ -41,7 +37,7 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
             {
                 // Same answer whether the e-mail exists or not, like the API.
                 HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest => new LoginResult(LoginOutcome.InvalidCredentials),
-                // 5 wrong passwords: locked for 15 minutes. The server says how long in Retry-After.
+                // 5 wrong passwords: locked for 15 minutes (Retry-After says how long).
                 HttpStatusCode.TooManyRequests => new LoginResult(LoginOutcome.TooManyAttempts, e.RetryAfter),
                 _ => new LoginResult(LoginOutcome.Failed)
             };
@@ -52,8 +48,7 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
         }
     }
 
-    // An access token that is valid for at least a few more seconds, refreshing first if needed.
-    // null = not logged in. Called by BearerTokenHandler before every API call.
+    // A token valid for a few more seconds, refreshing first if needed. null = not logged in.
     public async Task<string?> GetAccessTokenAsync(CancellationToken ct = default)
     {
         var current = await store.GetAsync();
@@ -63,7 +58,7 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
         return await RefreshAsync(current.AccessToken, ct);
     }
 
-    // Called when the server rejected rejectedAccessToken (or it is about to expire).
+    // Called when the server rejected the token (or it is about to expire).
     // Returns a new access token, or null if the login is gone.
     public async Task<string?> RefreshAsync(string rejectedAccessToken, CancellationToken ct = default)
     {
@@ -73,7 +68,7 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
             var current = await store.GetAsync();
             if (current is null) return null;
 
-            // Someone else (another call, or another window) refreshed while we waited: use their new token.
+            // Someone else (another call or window) refreshed meanwhile: use their token.
             if (current.AccessToken != rejectedAccessToken && current.ExpiresAt - ExpirySkew > DateTimeOffset.UtcNow)
                 return current.AccessToken;
 
@@ -90,13 +85,13 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
         }
         catch (GatewayException e) when (e.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
         {
-            // The server ended the login (logged out, password changed, token reused). Forget it here too.
+            // The server ended the login (logout, password change, token reuse): forget it here too.
             await SignOutLocallyAsync();
             return null;
         }
         catch (Exception e) when (e is GatewayException or HttpRequestException)
         {
-            // 429, 5xx or offline: keep the login and let this one call fail. The next call tries again.
+            // 429, 5xx or offline: keep the login and let this call fail; the next one tries again.
             return null;
         }
         finally
@@ -105,18 +100,17 @@ public sealed class AuthService(IAuthGateway gateway, TokenStore store)
         }
     }
 
-    // Never throws: without a connection the login is simply forgotten here (its refresh token expires on its own).
+    // Never throws: offline, the login is simply forgotten here.
     public async Task LogoutAsync()
     {
         try
         {
-            // Make sure the access token is fresh, so the server accepts the logout.
             if (await GetAccessTokenAsync() is not null)
                 await gateway.Logout();
         }
         catch (Exception e) when (e is GatewayException or HttpRequestException)
         {
-            // Already logged out on the server, or offline. Forget the login locally anyway.
+            // Already logged out on the server, or offline: forget the login locally anyway.
         }
 
         await SignOutLocallyAsync();

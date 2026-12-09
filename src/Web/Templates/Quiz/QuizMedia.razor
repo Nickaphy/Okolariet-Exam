@@ -1,8 +1,7 @@
 @namespace Web.Templates.Quiz
 @inject AssetUrls Assets
 
-@* The question's own picture or video (the question's AssetId). The template decides which of the two it is.
-   Draws nothing when the question has none (a dashed box in placeholder mode). *@
+@* The question's own picture or video (its AssetId); nothing when it has none (a dashed box in placeholder mode). *@
 
 @if (Turn.Question.AssetId is Guid id)
 {

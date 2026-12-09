@@ -1,10 +1,9 @@
-using Api.Responses.QuestionResponses;   // QuestionResponse (yours, reused)
-using Domain.Entities;                   // ModdedTemplate, Question
+using Api.Responses.QuestionResponses;
+using Domain.Entities;
 
 namespace Api.Responses.ModdedTemplateResponses
 {
-    // The "full" version for lists.
-    // Questions is null unless they were fetched (only GET does that).
+    // Questions is null unless fetched (only GET does that).
     public record ModdedTemplateResponse(
         Guid Id,
         Guid ProjectId,
@@ -12,6 +11,7 @@ namespace Api.Responses.ModdedTemplateResponses
         string Title,
         AppearanceResponse Appearance,
         int SortOrder,
+        int IdleSeconds,
         IReadOnlyList<ModdedTemplateItemResponse> Items,
         IReadOnlyList<QuestionResponse>? Questions)
     {
@@ -22,6 +22,7 @@ namespace Api.Responses.ModdedTemplateResponses
             m.Title,
             AppearanceResponse.From(m.Appearance),
             m.SortOrder,
+            m.IdleSeconds,
             m.Items.Select(ModdedTemplateItemResponse.From).ToList(),
             questions?.Select(QuestionResponse.From).ToList());
     }

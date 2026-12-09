@@ -1,4 +1,4 @@
-﻿using Application.OutBoundPort.IPasswordHash;
+﻿using Application.OutBoundPort.PasswordHashing;
 using Microsoft.AspNetCore.Identity;
 
 namespace Infrastructure.Security

@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IProjectRepository;   // IProjectExistsAsync, IIsMainModdedTemplateAsync
+using Application.OutBoundPort.ProjectRepository;
 
 namespace xUnitTests.ApplicationTests.Fakes
 {

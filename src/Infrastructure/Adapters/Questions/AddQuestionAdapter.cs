@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IQuestionRepository;
+using Application.OutBoundPort.QuestionRepository;
 using Domain.Entities;
 using Infrastructure.Database;
 
@@ -8,7 +8,7 @@ namespace Infrastructure.Adapters.Questions
     {
         public async Task AddQuestionAsync(Question question, CancellationToken ct)
         {
-            db.Questions.Add(question);   // its answers are added with it
+            db.Questions.Add(question);
             await db.SaveChangesAsync(ct);
         }
     }

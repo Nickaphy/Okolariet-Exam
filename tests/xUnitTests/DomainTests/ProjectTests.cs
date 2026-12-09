@@ -1,5 +1,6 @@
-using Domain.Entities;       // Project
-using Domain.ValueObjects;   // Appearance
+using Domain.Entities;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -40,7 +41,7 @@ namespace xUnitTests.DomainTests
         [InlineData(null)]
         public void Create_without_name_throws(string? name)
         {
-            Assert.Throws<ArgumentException>(() => Project.Create(name!));
+            Assert.Throws<ValidationException>(() => Project.Create(name!));
         }
 
         [Fact]
@@ -48,7 +49,7 @@ namespace xUnitTests.DomainTests
         {
             Project.Create(new string('a', 120));
 
-            Assert.Throws<ArgumentException>(() => Project.Create(new string('a', 121)));
+            Assert.Throws<ValidationException>(() => Project.Create(new string('a', 121)));
         }
 
         [Fact]
@@ -87,7 +88,7 @@ namespace xUnitTests.DomainTests
         {
             var project = Project.Create("Havet", Ocean);
 
-            Assert.Throws<ArgumentException>(() => project.Update("", Guid.NewGuid(), null));
+            Assert.Throws<ValidationException>(() => project.Update("", Guid.NewGuid(), null));
 
             Assert.Equal("Havet", project.Name);
             Assert.Null(project.MainModdedTemplateId);

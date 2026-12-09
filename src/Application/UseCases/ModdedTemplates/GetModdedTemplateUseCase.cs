@@ -1,27 +1,45 @@
-using Application.ErrorMessages;                            // NotFoundError
-using Application.Helpers;                                  // ModdedTemplateWithQuestions
-using Application.InBoundPort.IModdedTemplateUseCases;      // IGetModdedTemplateUseCase
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync
-using Application.OutBoundPort.IQuestionRepository;         // IListQuestionsByTemplateAsync (yours, from Questions)
-using FluentResults;                                        // Result
+using Application.ErrorMessages;                          
+using Application.Helpers;                                  
+using Application.InBoundPort.ModdedTemplateUseCases;      
+using Application.OutBoundPort.ModdedTemplateRepository;  
+using Application.OutBoundPort.QuestionRepository;        
+using FluentResults;                                        
+using Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Application.UseCases.ModdedTemplates
 {
     public class GetModdedTemplateUseCase(
         IGetModdedTemplateByIdAsync getModdedTemplate,
-        IListQuestionsByTemplateAsync listQuestions) : IGetModdedTemplateUseCase
+        IListQuestionsByTemplateAsync listQuestions,
+        ILogger<GetModdedTemplateUseCase>? logger = null) : IGetModdedTemplateUseCase
     {
+        private readonly ILogger log = logger ?? NullLogger<GetModdedTemplateUseCase>.Instance;
+
         public async Task<Result<ModdedTemplateWithQuestions>> GetAsync(Guid moddedTemplateId, CancellationToken ct)
         {
-            var moddedTemplate = await getModdedTemplate.GetModdedTemplateByIdAsync(moddedTemplateId, ct);
-            if (moddedTemplate is null)
-                return Result.Fail(new NotFoundError("Modded template not found."));
+            try
+            {
+                var moddedTemplate = await getModdedTemplate.GetModdedTemplateByIdAsync(moddedTemplateId, ct);
+                if (moddedTemplate is null)
+                    return Result.Fail(new NotFoundError("Modded template not found."));
 
-            var questions = await listQuestions.ListQuestionsByTemplateAsync(moddedTemplateId, ct);
-            var activeQuestions = questions.Where(q => q.IsActive).OrderBy(q => q.SortOrder).ToList();   
-            // soft-deleted questions stay hidden
+                var questions = await listQuestions.ListQuestionsByTemplateAsync(moddedTemplateId, ct);
+                var activeQuestions = questions.Where(q => q.IsActive).OrderBy(q => q.SortOrder).ToList();   
+                // Soft-deleted questions stay hidden.
 
-            return Result.Ok(new ModdedTemplateWithQuestions(moddedTemplate, activeQuestions));
+                return Result.Ok(new ModdedTemplateWithQuestions(moddedTemplate, activeQuestions));
+            }
+            catch (DomainException ex)
+            {
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetModdedTemplateUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
+            }
         }
     }
 }

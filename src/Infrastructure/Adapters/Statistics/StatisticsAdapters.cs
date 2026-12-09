@@ -1,12 +1,11 @@
 using Application.Helpers;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Adapters.Statistics
 {
-    // EF Core adapters for the Statistics ports. They only count and delete; the percentages are
-    // calculated in Application (UseCases/Statistics). All counting happens in SQL (COUNT/GROUP BY).
+    // They only count and delete; percentages are calculated in Application. All counting happens in SQL.
 
     public sealed class GetProjectResultCountsAdapter(OkolarietDbContext db) : IGetProjectResultCountsAsync
     {
@@ -14,7 +13,7 @@ namespace Infrastructure.Adapters.Statistics
         {
             var sessions = db.Sessions.Where(s => s.ProjectId == projectId);
 
-            // QuizResult has no ProjectId: a result belongs to the project through its session.
+            // QuizResult has no ProjectId: it belongs to a project through its session.
             var results = db.QuizResults.Where(r => sessions.Any(s => s.Id == r.SessionId));
 
             var totalSessions = await sessions.CountAsync(ct);
@@ -37,8 +36,7 @@ namespace Infrastructure.Adapters.Statistics
 
             var correctAnswers = await results.CountAsync(r => r.IsCorrect, ct);
 
-            // Every current answer option (also those nobody picked yet, with 0), in the question's order.
-            // A removed (inactive) option is only listed when it still has results.
+            // Every current option (0 if nobody picked it), in the question's order; a removed option is listed only if it has results.
             var options = await db.Answers
                 .AsNoTracking()
                 .Where(a => a.QuestionId == questionId)
@@ -49,7 +47,7 @@ namespace Infrastructure.Adapters.Statistics
             var answers = new List<AnswerCount>();
             foreach (var option in options)
             {
-                var count = countByAnswer.GetValueOrDefault(option.Id);   // 0 if nobody picked it
+                var count = countByAnswer.GetValueOrDefault(option.Id);
                 if (option.IsActive || count > 0)
                     answers.Add(new AnswerCount(option.Id, count));
             }
@@ -60,9 +58,8 @@ namespace Infrastructure.Adapters.Statistics
 
     public sealed class DeleteProjectResultsAdapter(OkolarietDbContext db) : IDeleteProjectResultsAsync
     {
-        // One DELETE on Sessions. The foreign keys from QuizResults and Users to Sessions are
-        // ON DELETE CASCADE (QuizResultConfiguration / UserConfiguration), so the database removes
-        // the project's answers and saved nicknames/scores in the same statement.
+        // One DELETE on Sessions: the foreign keys from QuizResults and Users are ON DELETE CASCADE,
+        // so answers and saved scores go in the same statement.
         public Task DeleteProjectResultsAsync(Guid projectId, CancellationToken ct) =>
             db.Sessions.Where(s => s.ProjectId == projectId).ExecuteDeleteAsync(ct);
     }

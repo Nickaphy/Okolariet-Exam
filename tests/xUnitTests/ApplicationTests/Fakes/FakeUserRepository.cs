@@ -1,6 +1,6 @@
 using Application.Helpers;
-using Application.OutBoundPort.INicknameWordRepository;
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.OutBoundPort.UserRepository;
 using Domain.Entities;
 
 namespace xUnitTests.ApplicationTests.Fakes

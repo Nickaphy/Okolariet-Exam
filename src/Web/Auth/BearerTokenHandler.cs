@@ -5,17 +5,15 @@ using Microsoft.AspNetCore.Components;
 namespace Web.Auth;
 
 /// <summary>
-/// Adds the access token to every API call, refreshes it when it is about to
-/// expire, and retries once if the server still answers 401.
-/// Used by every Refit client except the auth gateway's (see Program.cs: that one uses AttachAccessTokenHandler).
+/// Adds the access token to every API call, refreshes it when it is about to expire, and retries once on 401.
+/// Used by every Refit client except the auth gateway's (see Program.cs).
 /// </summary>
 public sealed class BearerTokenHandler(AuthService auth, NavigationManager nav) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        // The kiosk window only calls public endpoints. It must never touch the admin's
-        // tokens: if it refreshed at the same moment as the admin window, the rotated
-        // refresh token would be presented twice and the server would end the login.
+        // The kiosk window only calls public endpoints and must never touch the admin's tokens: a refresh at the same
+        // moment as the admin window would present the rotated token twice and end the login.
         if (IsKioskWindow)
         {
             return await base.SendAsync(request, ct);
@@ -54,14 +52,14 @@ public sealed class BearerTokenHandler(AuthService auth, NavigationManager nav) 
     private bool IsKioskWindow =>
         nav.ToBaseRelativePath(nav.Uri).StartsWith("kiosk/", StringComparison.OrdinalIgnoreCase);
 
-    // File uploads can be hundreds of MB; never buffer them just to be able to retry.
+    // File uploads can be hundreds of MB: never buffer them just to retry.
     private static bool IsReplayable(HttpContent? content) =>
         content is null or (not StreamContent and not MultipartContent);
 }
 
 /// <summary>
-/// Adds the stored access token without refreshing. Only used for the auth gateway's Refit client (IAuthApi),
-/// which the refresh logic itself depends on (avoids a circular dependency).
+/// Adds the stored access token without refreshing. Only for the auth gateway's Refit client, which the refresh
+/// logic itself depends on (avoids a circular dependency).
 /// </summary>
 public sealed class AttachAccessTokenHandler(TokenStore store) : DelegatingHandler
 {

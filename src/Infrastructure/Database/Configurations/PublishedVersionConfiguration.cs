@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Database.Configurations
 {
-    // An immutable, published snapshot of a project. This is what the kiosk plays.
     public sealed class PublishedVersionConfiguration : IEntityTypeConfiguration<PublishedVersion>
     {
         public void Configure(EntityTypeBuilder<PublishedVersion> b)
@@ -15,13 +14,14 @@ namespace Infrastructure.Database.Configurations
             b.Property(v => v.VersionNumber).IsRequired();
             b.Property(v => v.PublishedAt).IsRequired();
 
-            // The whole snapshot is stored as JSON (nvarchar(max)) and read as one unit.
             b.Property(v => v.Snapshot).HasConversion(JsonConversions.SnapshotConverter).IsRequired();
+
+            // The answer key is stored beside the snapshot (see PublishedVersion.CorrectAnswers).
+            b.Property(v => v.CorrectAnswers).HasConversion(JsonConversions.CorrectAnswersConverter).IsRequired();
 
             b.HasOne<Project>().WithMany().HasForeignKey(v => v.ProjectId).OnDelete(DeleteBehavior.Cascade);
 
-            // Two concurrent publishes cannot get the same version number: the second insert fails,
-            // and the adapter can translate that into a conflict.
+            // Two concurrent publishes can't get the same version number: the second insert fails.
             b.HasIndex(v => new { v.ProjectId, v.VersionNumber }).IsUnique();
         }
     }

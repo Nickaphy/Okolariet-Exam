@@ -1,6 +1,6 @@
-using Application.OutBoundPort.IModdedTemplateRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
 using Infrastructure.Database;
-using Infrastructure.Templates;
+using Infrastructure.Adapters.Templates;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Adapters.ModdedTemplates

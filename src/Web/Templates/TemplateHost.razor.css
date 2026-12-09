@@ -1,5 +1,5 @@
-/* The stage: always 16:9. container-type makes cqw/cqh mean "percent of the stage",
-   so templates scale the same in a small preview and on the big kiosk screen. */
+/* The stage is always 16:9. container-type makes cqw/cqh mean percent of the stage, */
+/* so templates scale the same in a small preview and on the kiosk. */
 .stage {
     position: relative;
     width: 100%;
@@ -29,7 +29,7 @@
     font-size: 2.2cqw;
 }
 
-/* Shared by all slot components: how an empty slot looks when placeholders are on. */
+/* How an empty slot looks when placeholders are on. */
 .stage ::deep .slot-placeholder {
     display: flex;
     align-items: center;

@@ -1,15 +1,15 @@
-using Application.Commands.ModdedTemplateCommands;          // SetItemCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.Helpers;                                  // SetItemResult
-using Application.OutBoundPort.IAssetRepository;            // IGetAssetByIdAsync
-using Application.OutBoundPort.IModdedTemplateRepository;   // IGetModdedTemplateByIdAsync, IUpdateModdedTemplateAsync
-using Application.OutBoundPort.ITemplateRepository;         // IGetTemplateByTypeAsync
-using Application.UseCases.ModdedTemplates;                 // SetItemUseCase
-using Domain.Entities;                                      // ModdedTemplate, Template, Asset
-using Domain.Enums;                                         // AssetKind
-using FluentResults;                                        // Result
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.OutBoundPort.AssetRepository;
+using Application.OutBoundPort.ModdedTemplateRepository;
+using Application.OutBoundPort.TemplateRepository;
+using Application.UseCases.ModdedTemplates;
+using Domain.Entities;
+using Domain.Enums;
+using FluentResults;
 using Moq;
-using MoqTests.TestHelpers;                                 // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.ModdedTemplates
 {
@@ -88,11 +88,12 @@ namespace MoqTests.UseCases.ModdedTemplates
         // ---------- Slot rules ----------
 
         [Fact]
-        public async Task Unknown_slot_is_BusinessRuleError()
+        public async Task Unknown_slot_is_NotFoundError()
         {
+            // The domain throws NotFoundException: the slot doesn't exist in the template (404), see ItemUseCaseTests.
             var result = await SetItem("does-not-exist", "Tekst");
 
-            Assert.True(result.HasError<BusinessRuleError>());
+            Assert.True(result.HasError<NotFoundError>());
             AssertNothingSaved();
         }
 

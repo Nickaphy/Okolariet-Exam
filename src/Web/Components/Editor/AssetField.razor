@@ -1,12 +1,9 @@
 @namespace Web.Components.Editor
 @inject AssetUrls Urls
 
-@* One image, video or sound field in the page editor.
-   Shows the chosen file (a small preview and its name), lets staff pick another file from Medier,
-   upload a new one, or remove it from the field. The file itself is never deleted here: that is done in Medier.
-
-   The component only reports the choice (OnChange with the file's id, or null for "no file").
-   The page saves it and reloads. Uploading goes through Upload, so the page decides how. *@
+@* One image, video or sound field in the page editor: shows the chosen file, lets staff pick another from Medier, *@
+@* upload a new one or remove it. The file itself is never deleted here (that happens in Medier). *@
+@* It only reports the choice (OnChange); the page saves and reloads. *@
 
 <div class="asset-field">
     <span class="field-label" id="@($"{Id}-label")">@Label</span>
@@ -50,7 +47,7 @@
             </select>
 
             <div class="asset-actions">
-                @* An InputFile inside a <label>: the label is styled as a button and opens the file picker. *@
+                @* The label is styled as a button and opens the file picker. *@
                 <label class="btn btn-secondary btn-sm upload-button @(Busy || uploading ? "is-disabled" : null)">
                     <Icon Name="upload" /> @(uploading ? "Uploader…" : "Upload ny")
                     <InputFile @key="inputKey" class="visually-hidden" accept="@UploadRules.AcceptFor(Kind)"
@@ -78,18 +75,15 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter, EditorRequired] public AssetKind Kind { get; set; }
 
-    // The chosen file, or null.
     [Parameter] public Guid? Value { get; set; }
 
-    // The files in Medier of this kind (the choices in the list).
     [Parameter] public IReadOnlyList<Asset> Assets { get; set; } = [];
 
-    // A unique start for the element ids on the page (two fields must never share one).
+    // Unique start for element ids (two fields must never share one).
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
 
     [Parameter] public bool Busy { get; set; }
 
-    // A file was chosen (its id) or removed (null).
     [Parameter] public EventCallback<Guid?> OnChange { get; set; }
 
     // Uploads a new file and gives it back (or a Danish error message).

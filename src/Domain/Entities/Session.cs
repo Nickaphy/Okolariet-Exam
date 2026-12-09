@@ -1,29 +1,28 @@
-using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace Domain.Entities
 {
-    public class Session : Aggregateroot
+    // One guest's visit at the kiosk. Quiz answers and saved scores belong to it.
+    public class Session : AggregateRoot
     {
-        public Guid ProjectId {get; private set;} // Unique identifier for the project associated with the session
-        public DateTime StartedAt {get;} // Immutable timestamp indicating when the session started
+        public Guid ProjectId { get; private set; }
 
+        // The published version the guest plays. Answers are scored against this version, not against the draft.
+        public int VersionNumber { get; private set; }
 
-        // Private constructor to enforce the use of the factory method for creating Session instances
-        private Session(Guid projectId, DateTime startedAt)
+        public DateTimeOffset StartedAt { get; private set; }
+
+        private Session() { }
+
+        public static Session Create(Guid projectId, int versionNumber, DateTimeOffset startedAt)
         {
-            ProjectId = projectId;
-            StartedAt = startedAt;
-        }
-
-        // Factory method to create a new Session instance with validation
-        public static Session Create(Guid projectId)
-        {
-            // Validate that the projectId is not empty
             if (projectId == Guid.Empty)
-                throw new ArgumentException("ProjectId cannot be an empty GUID.", nameof(projectId));
+                throw new ValidationException("ProjectId cannot be an empty GUID.");
 
-            // Create a new Session object with the provided projectId and the current time
-            return new Session(projectId, DateTime.UtcNow);
+            if (versionNumber < 1)
+                throw new ValidationException("A session must play a published version (1 or higher).");
+
+            return new Session { ProjectId = projectId, VersionNumber = versionNumber, StartedAt = startedAt };
         }
     }
 }

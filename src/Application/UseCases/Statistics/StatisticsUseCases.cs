@@ -2,21 +2,20 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Application.ErrorMessages;
 using Application.Helpers;
-using Application.InBoundPort.IStatisticsUseCases;
-using Application.OutBoundPort.IProjectRepository;
-using Application.OutBoundPort.IQuestionRepository;
-using Application.OutBoundPort.IStatisticsRepository;
+using Application.InBoundPort.StatisticsUseCases;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuestionRepository;
+using Application.OutBoundPort.StatisticsRepository;
 using FluentResults;
+using Domain.Exceptions;
 
 namespace Application.UseCases.Statistics
 {
-    // The four Statistics use cases. They are small, so they share one file.
-    // Infrastructure only counts; the percentages are worked out here (Percent.Of).
+    // The four Statistics use cases share one file.
+    // Infrastructure only counts; percentages are worked out here (Percent.Of).
 
     public class GetProjectStatisticsUseCase(IProjectExistsAsync exists, IGetProjectResultCountsAsync counts, ILogger<GetProjectStatisticsUseCase>? logger = null) : IGetProjectStatisticsUseCase
     {
-        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<GetProjectStatisticsUseCase>.Instance;
 
         public async Task<Result<ProjectStatistics>> GetAsync(Guid projectId, CancellationToken ct)
@@ -29,18 +28,20 @@ namespace Application.UseCases.Statistics
                 var c = await counts.GetProjectResultCountsAsync(projectId, ct);
                 return Result.Ok(new ProjectStatistics(projectId, c.TotalSessions, c.TotalAnswers, Percent.Of(c.CorrectAnswers, c.TotalAnswers)));
             }
-            catch (Exception ex)
+            catch (DomainException ex)
             {
-                log.LogError(ex, "Unexpected error in GetProjectStatisticsUseCase.");
-                return Result.Fail<ProjectStatistics>(new UnexpectedError("An unexpected error occurred while reading project statistics."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetProjectStatisticsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
 
     public class GetQuestionStatisticsUseCase(IGetQuestionByIdAsync getQuestion, IGetQuestionResultCountsAsync counts, ILogger<GetQuestionStatisticsUseCase>? logger = null) : IGetQuestionStatisticsUseCase
     {
-        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<GetQuestionStatisticsUseCase>.Instance;
 
         public async Task<Result<QuestionStatistics>> GetAsync(Guid questionId, CancellationToken ct)
@@ -58,18 +59,20 @@ namespace Application.UseCases.Statistics
 
                 return Result.Ok(new QuestionStatistics(questionId, total, Percent.Of(c.CorrectAnswers, total), answers));
             }
-            catch (Exception ex)
+            catch (DomainException ex)
             {
-                log.LogError(ex, "Unexpected error in GetQuestionStatisticsUseCase.");
-                return Result.Fail<QuestionStatistics>(new UnexpectedError("An unexpected error occurred while reading question statistics."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(GetQuestionStatisticsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
 
     public class DeleteProjectResultsUseCase(IProjectExistsAsync exists, IDeleteProjectResultsAsync delete, ILogger<DeleteProjectResultsUseCase>? logger = null) : IDeleteProjectResultsUseCase
     {
-        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<DeleteProjectResultsUseCase>.Instance;
 
         public async Task<Result> DeleteAsync(Guid projectId, CancellationToken ct)
@@ -82,18 +85,20 @@ namespace Application.UseCases.Statistics
                 await delete.DeleteProjectResultsAsync(projectId, ct);
                 return Result.Ok();
             }
-            catch (Exception ex)
+            catch (DomainException ex)
             {
-                log.LogError(ex, "Unexpected error in DeleteProjectResultsUseCase.");
-                return Result.Fail(new UnexpectedError("An unexpected error occurred while deleting project results."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteProjectResultsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }
 
     public class DeleteQuestionResultsUseCase(IGetQuestionByIdAsync getQuestion, IDeleteQuestionResultsAsync delete, ILogger<DeleteQuestionResultsUseCase>? logger = null) : IDeleteQuestionResultsUseCase
     {
-        // Unexpected errors (e.g. the database is down) are logged here; the user only gets a general message.
-        // Optional only so unit tests can leave it out; in the app ASP.NET always hands in the real logger.
         private readonly ILogger log = logger ?? NullLogger<DeleteQuestionResultsUseCase>.Instance;
 
         public async Task<Result> DeleteAsync(Guid questionId, CancellationToken ct)
@@ -106,10 +111,14 @@ namespace Application.UseCases.Statistics
                 await delete.DeleteQuestionResultsAsync(questionId, ct);
                 return Result.Ok();
             }
-            catch (Exception ex)
+            catch (DomainException ex)
             {
-                log.LogError(ex, "Unexpected error in DeleteQuestionResultsUseCase.");
-                return Result.Fail(new UnexpectedError("An unexpected error occurred while deleting question results."));
+                return Result.Fail(DomainErrors.From(ex));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Unexpected error in {UseCase}.", nameof(DeleteQuestionResultsUseCase));
+                return Result.Fail(new UnexpectedError("An unexpected error occurred."));
             }
         }
     }

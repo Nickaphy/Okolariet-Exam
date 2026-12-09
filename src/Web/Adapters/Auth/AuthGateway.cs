@@ -5,10 +5,8 @@ using Web.Ports.Auth;
 
 namespace Web.Adapters.Auth
 {
-    // One endpoint, two "grant types" (see the contract): password to log in, refresh_token to renew.
-    //
-    // Note: the Refit client behind this (IAuthApi) is registered with AttachAccessTokenHandler, NOT BearerTokenHandler.
-    // BearerTokenHandler refreshes through AuthService, which uses this gateway, so using it here would go in a circle.
+    // One endpoint, two grant types (see the contract): password to log in, refresh_token to renew.
+    // Its Refit client (IAuthApi) uses AttachAccessTokenHandler, NOT BearerTokenHandler, which refreshes through AuthService (circular).
     public class AuthGateway(IAuthApi api) : IAuthGateway
     {
         public async Task<Token> Login(string email, string password, CancellationToken ct = default)

@@ -1,10 +1,7 @@
-@* A group of template cards where one can be chosen. Use with @bind-Selected.
-   Notes adds small chips to a card, like "Brugt på side 1". They only inform; they never block a choice.
-   Each card shows the real template (TemplateHost) with its example content from TemplateRegistry.
-
-   Each card is one clickable element (role="radio") with its own @onclick, instead of a hidden radio button
-   inside a <label>: the live preview inside a card contains buttons of its own, and with those inside a label
-   the browser does not reliably pass the click on to the radio button. Enter or Space chooses with the keyboard. *@
+@* A group of template cards where one can be chosen (@bind-Selected). Notes adds small info chips like "Brugt på side 1"; they never block a choice. *@
+@* Each card shows the real template (TemplateHost) with example content. *@
+@* Each card is one clickable element (role="radio") with its own @onclick: the preview inside contains buttons, which inside a <label> *@
+@* would not reliably pass the click on to a radio button. Enter or Space chooses by keyboard. *@
 
 <div class="cards-set" role="radiogroup" aria-label="@Legend">
     @foreach (var group in Templates.GroupBy(t => t.Category))
@@ -22,7 +19,6 @@
                      role="radio" aria-checked="@(chosen ? "true" : "false")" tabindex="0"
                      @onclick="() => SelectAsync(template.Type)"
                      @onkeydown="e => OnKeyDownAsync(e, template.Type)">
-                    @* The real template with example content, exactly as the kiosk draws it, only smaller. *@
                     <div class="card-preview">
                         <TemplateHost Page="PreviewOf(template)" Definition="template" Preview="true" Placeholders="true" />
                     </div>

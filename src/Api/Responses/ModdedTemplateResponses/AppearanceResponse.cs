@@ -1,4 +1,4 @@
-using Domain.ValueObjects;   // Appearance
+using Domain.ValueObjects;
 
 namespace Api.Responses.ModdedTemplateResponses
 {

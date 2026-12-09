@@ -1,9 +1,8 @@
-using Domain.ValueObjects;   // Entity
+using Domain.ValueObjects;
 
 namespace Domain.Entities
 {
-    // The content of ONE slot in a modded template, e.g. "button1 says 'Quiz' and leads to modded template X".
-    // An entity (not an aggregate root): it only exists inside its ModdedTemplate, the same way an Answer only exists inside a Question.
+    // The content of one slot. Only exists inside its ModdedTemplate.
     public class ModdedTemplateItem : Entity
     {
         public Guid ModdedTemplateId { get; private set; }
@@ -12,9 +11,8 @@ namespace Domain.Entities
         public Guid? AssetId { get; private set; }
         public Guid? TargetModdedTemplateId { get; private set; }
 
-        private ModdedTemplateItem() { } // EF Core
+        private ModdedTemplateItem() { }
 
-        // internal = only code in the Domain project can call it, so the ONLY way in is ModdedTemplate.SetItem.
         internal static ModdedTemplateItem Create(Guid moddedTemplateId, string slotKey, string? text, Guid? assetId, Guid? targetModdedTemplateId)
             => new()
             {

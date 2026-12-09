@@ -1,6 +1,6 @@
-using Application.OutBoundPort.ITemplateRepository;
+using Application.OutBoundPort.TemplateRepository;
 using Domain.Entities;
-using Infrastructure.Templates;
+using Infrastructure.Adapters.Templates;
 
 namespace Infrastructure.Adapters.Templates
 {

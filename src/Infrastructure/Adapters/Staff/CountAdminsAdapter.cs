@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IStaffRepository;
+using Application.OutBoundPort.StaffRepository;
 using Domain.Enums;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;

@@ -1,7 +1,7 @@
-using Domain.Entities;   // ModdedTemplateItem
+using Domain.Entities;
 
 namespace Application.Helpers
 {
-    // SetItem must tell the controller whether the item is NEW (201 Created) or REPLACED (200 OK).
+    // Tells the controller whether the item is new (201) or replaced (200).
     public record SetItemResult(ModdedTemplateItem Item, bool Created);
 }

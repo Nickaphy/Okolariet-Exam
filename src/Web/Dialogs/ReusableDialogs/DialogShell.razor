@@ -1,7 +1,5 @@
 
-@* The frame every dialog shares: dark backdrop, title, close button, body, button row, Escape to close.
-   Specific dialogs (ConfirmDialog, NameDialog, TemplatePickerDialog) put their content inside this one,
-   so the look and the keyboard behaviour only exist in one place. *@
+@* The frame every dialog shares: backdrop, title, close button, body, button row, Escape to close. *@
 
 <div class="backdrop">
     <div class="dialog dialog-@Tone.ToString().ToLowerInvariant() @(Wide ? "dialog-wide" : "")"

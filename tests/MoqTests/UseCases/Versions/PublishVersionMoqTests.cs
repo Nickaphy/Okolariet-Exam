@@ -1,12 +1,12 @@
-using Application.ErrorMessages;                       // NotFoundError, BusinessRuleError, UnexpectedError
-using Application.OutBoundPort.IProjectRepository;     // IGetProjectByIdAsync, IUpdateProjectAsync
-using Application.OutBoundPort.IVersionRepository;     // IBuildSnapshotAsync, IGetLatestVersionAsync, IAddVersionAsync
-using Application.UseCases.Versions;                   // PublishVersionUseCase
-using Domain.Entities;                                 // Project, PublishedVersion
-using Domain.ValueObjects;                             // VersionSnapshot, ModdedTemplateSnapshot, Appearance
-using FluentResults;                                   // Result
+using Application.ErrorMessages;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.VersionRepository;
+using Application.UseCases.Versions;
+using Domain.Entities;
+using Domain.ValueObjects;
+using FluentResults;
 using Moq;
-using MoqTests.TestHelpers;                            // MockTime
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.Versions
 {
@@ -21,7 +21,6 @@ namespace MoqTests.UseCases.Versions
         private readonly Mock<IBuildSnapshotAsync> buildSnapshot = new();
         private readonly Mock<IGetLatestVersionAsync> getLatest = new();
         private readonly Mock<IAddVersionAsync> add = new();
-        private readonly Mock<IUpdateProjectAsync> updateProject = new();
 
         private readonly Project project = Project.Create("Havets Hus");
         private readonly VersionSnapshot snapshot = new(Appearance.Empty, Guid.NewGuid(), Array.Empty<ModdedTemplateSnapshot>());
@@ -29,16 +28,16 @@ namespace MoqTests.UseCases.Versions
         public PublishVersionMoqTests()
         {
             getProject.Setup(g => g.GetByIdAsync(project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(project);
-            buildSnapshot.Setup(b => b.BuildAsync(project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(snapshot));
+            buildSnapshot.Setup(b => b.BuildAsync(project.Id, It.IsAny<CancellationToken>()))
+                         .ReturnsAsync(Result.Ok(new BuiltSnapshot(snapshot, new Dictionary<Guid, Guid>())));
         }
 
         private PublishVersionUseCase CreateUseCase() => new(
-            getProject.Object, buildSnapshot.Object, getLatest.Object, add.Object, updateProject.Object, MockTime.At(Now));
+            getProject.Object, buildSnapshot.Object, getLatest.Object, add.Object, MockTime.At(Now));
 
         private void AssertNothingSaved()
         {
-            add.Verify(a => a.AddAsync(It.IsAny<PublishedVersion>(), It.IsAny<CancellationToken>()), Times.Never);
-            updateProject.Verify(u => u.UpdateAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
+            add.Verify(a => a.AddAsync(It.IsAny<PublishedVersion>(), It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
             Assert.Null(project.LatestVersionNumber);
         }
 
@@ -53,8 +52,8 @@ namespace MoqTests.UseCases.Versions
             Assert.Equal(Now, result.Value.PublishedAt);
             Assert.Same(snapshot, result.Value.Snapshot);
             Assert.Equal(1, project.LatestVersionNumber);
-            add.Verify(a => a.AddAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
-            updateProject.Verify(u => u.UpdateAsync(project, It.IsAny<CancellationToken>()), Times.Once);
+            // The version and the project are saved together, in one call (one transaction).
+            add.Verify(a => a.AddAsync(result.Value, project, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -73,7 +72,7 @@ namespace MoqTests.UseCases.Versions
         public async Task Project_that_is_not_publishable_passes_the_error_on_and_saves_nothing()
         {
             buildSnapshot.Setup(b => b.BuildAsync(project.Id, It.IsAny<CancellationToken>()))
-                         .ReturnsAsync(Result.Fail<VersionSnapshot>(new BusinessRuleError("A quiz question needs exactly one correct answer.")));
+                         .ReturnsAsync(Result.Fail<BuiltSnapshot>(new BusinessRuleError("A quiz question needs exactly one correct answer.")));
 
             var result = await CreateUseCase().PublishAsync(project.Id, Ct);
 
@@ -95,7 +94,7 @@ namespace MoqTests.UseCases.Versions
         [Fact]
         public async Task Database_error_becomes_UnexpectedError_without_leaking_details()
         {
-            add.Setup(a => a.AddAsync(It.IsAny<PublishedVersion>(), It.IsAny<CancellationToken>()))
+            add.Setup(a => a.AddAsync(It.IsAny<PublishedVersion>(), It.IsAny<Project>(), It.IsAny<CancellationToken>()))
                .ThrowsAsync(new InvalidOperationException("Server=db;Password=secret"));
 
             var result = await CreateUseCase().PublishAsync(project.Id, Ct);

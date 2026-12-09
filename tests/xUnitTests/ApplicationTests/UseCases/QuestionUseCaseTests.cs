@@ -1,7 +1,9 @@
-using Application.Commands.QuestionCommands;   // CreateQuestionCommand, UpdateQuestionCommand, DeleteQuestionCommand
-using Application.ErrorMessages;               // NotFoundError, BusinessRuleError
-using Application.UseCases.Questions;          // the question use cases
-using xUnitTests.ApplicationTests.Fakes;       // fakes
+using Application.Commands.QuestionCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.UseCases.Questions;
+using Domain.ValueObjects;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
@@ -120,6 +122,19 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
+        public async Task Update_when_saved_by_someone_else_first_is_PreconditionFailed()
+        {
+            var question = TestData.Question();
+            questions.Questions.Add(question);
+            questions.ConflictOnSave = true;
+            var useCase = new UpdateQuestionUseCase(questions, assets, questions);
+
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Ny tekst", null, 4, "*"), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+        }
+
+        [Fact]
         public async Task Update_unknown_question_is_NotFound()
         {
             var useCase = new UpdateQuestionUseCase(questions, assets, questions);
@@ -140,6 +155,117 @@ namespace xUnitTests.ApplicationTests.UseCases
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal(0, questions.UpdateCount);
+        }
+
+        // ---------- Answers saved together with the question ----------
+
+        [Fact]
+        public async Task Create_with_answers_saves_them_with_the_question()
+        {
+            var quizId = Guid.NewGuid();
+            moddedTemplates.SupportsQuestions.Add(quizId);
+            var useCase = new CreateQuestionUseCase(moddedTemplates, assets, questions);
+
+            var result = await useCase.CreateAsync(new CreateQuestionCommand(quizId, "Hvor dybt er havet?", null, 0,
+                [new AnswerData(null, "Meget", null, true, 0), new AnswerData(null, "Lidt", null, false, 1)]), Ct);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(2, result.Value.Answers.Count);
+        }
+
+        [Fact]
+        public async Task Create_with_an_answer_asset_that_does_not_exist_is_NotFound_and_saves_nothing()
+        {
+            var quizId = Guid.NewGuid();
+            moddedTemplates.SupportsQuestions.Add(quizId);
+            var useCase = new CreateQuestionUseCase(moddedTemplates, assets, questions);
+
+            var result = await useCase.CreateAsync(new CreateQuestionCommand(quizId, "Hej?", null, 0,
+                [new AnswerData(null, "Meget", Guid.NewGuid(), true, 0)]), Ct);
+
+            Assert.True(result.HasError<NotFoundError>());
+            Assert.Empty(questions.Questions);
+        }
+
+        [Fact]
+        public async Task Update_with_answers_replaces_them_in_one_save()
+        {
+            var question = TestData.Question();
+            var keep = question.AddAnswer("Behold", true, null, 0);
+            var drop = question.AddAnswer("Fjern", false, null, 1);
+            questions.Questions.Add(question);
+            var useCase = new UpdateQuestionUseCase(questions, assets, questions);
+
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Ny tekst", null, 0, "*",
+                [new AnswerData(keep.Id, "Ændret", null, true, 0), new AnswerData(null, "Ny", null, false, 1)]), Ct);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal("Ændret", keep.Text);
+            Assert.False(drop.IsActive);
+            Assert.Equal(2, question.Answers.Count(a => a.IsActive));
+            Assert.Equal(1, questions.UpdateCount);
+        }
+
+        [Fact]
+        public async Task Update_without_answers_leaves_the_answers_alone()
+        {
+            var question = TestData.Question();
+            var answer = question.AddAnswer("A", true, null, 0);
+            questions.Questions.Add(question);
+            var useCase = new UpdateQuestionUseCase(questions, assets, questions);
+
+            await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Ny tekst", null, 0, "*"), Ct);
+
+            Assert.True(answer.IsActive);
+            Assert.Equal("A", answer.Text);
+        }
+
+        [Fact]
+        public async Task Update_with_a_stale_ETag_saves_neither_the_question_nor_the_answers()
+        {
+            var question = TestData.Question();
+            var answer = question.AddAnswer("A", true, null, 0);
+            questions.Questions.Add(question);
+            var oldTag = ETags.For(question);
+            answer.Update("Én anden har ændret den", true, null, 0);   // someone else changed only an answer
+            var useCase = new UpdateQuestionUseCase(questions, assets, questions);
+
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Min tekst", null, 0, oldTag,
+                [new AnswerData(answer.Id, "Mit svar", null, true, 0)]), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+            Assert.Equal("Én anden har ændret den", answer.Text);
+            Assert.Equal(0, questions.UpdateCount);
+        }
+
+        [Fact]
+        public async Task Update_with_an_answer_id_that_is_not_on_the_question_is_NotFound()
+        {
+            var question = TestData.Question();
+            questions.Questions.Add(question);
+            var useCase = new UpdateQuestionUseCase(questions, assets, questions);
+
+            var result = await useCase.UpdateAsync(new UpdateQuestionCommand(question.Id, "Tekst", null, 0, "*",
+                [new AnswerData(Guid.NewGuid(), "X", null, true, 0)]), Ct);
+
+            Assert.True(result.HasError<NotFoundError>());
+            Assert.Equal(0, questions.UpdateCount);
+        }
+
+        [Fact]
+        public void The_ETag_changes_when_an_answer_changes_and_not_when_a_deactivated_answer_does()
+        {
+            var question = TestData.Question();
+            var answer = question.AddAnswer("A", true, null, 0);
+            var gone = question.AddAnswer("B", false, null, 1);
+            gone.Deactivate();
+            var before = ETags.For(question);
+
+            gone.Update("B2", false, null, 1);
+            Assert.Equal(before, ETags.For(question));
+
+            answer.Update("A2", true, null, 0);
+            Assert.NotEqual(before, ETags.For(question));
         }
 
         // ---------- Delete ----------

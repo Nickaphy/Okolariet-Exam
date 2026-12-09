@@ -1,6 +1,7 @@
-using Domain.Entities;       // ModdedTemplate
-using Domain.Enums;          // AssetKind
-using Domain.ValueObjects;   // Appearance
+using Domain.Entities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -38,7 +39,7 @@ namespace xUnitTests.DomainTests
         [InlineData("   ")]
         public void Create_with_blank_title_throws(string title)
         {
-            Assert.Throws<ArgumentException>(() => ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), title, null, 0));
+            Assert.Throws<ValidationException>(() => ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), title, null, 0));
         }
 
         [Fact]
@@ -47,7 +48,7 @@ namespace xUnitTests.DomainTests
             var ok = ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), new string('a', 120), null, 0);
 
             Assert.Equal(120, ok.Title.Length);
-            Assert.Throws<ArgumentException>(() => ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), new string('a', 121), null, 0));
+            Assert.Throws<ValidationException>(() => ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), new string('a', 121), null, 0));
         }
 
         [Fact]
@@ -79,8 +80,73 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.Update("", null, 0));
+            Assert.Throws<ValidationException>(() => mt.Update("", null, 0));
             Assert.Equal("Forside", mt.Title);
+        }
+
+        // ---------- Idle time (back to the main menu) ----------
+
+        [Fact]
+        public void Create_starts_with_the_templates_default_idle_time()
+        {
+            Assert.Equal(0, ModdedTemplate.Create(Guid.NewGuid(), TestData.MenuTemplate(), "Menu", null, 0).IdleSeconds);
+            Assert.Equal(60, ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0).IdleSeconds);
+            Assert.Equal(120, ModdedTemplate.Create(Guid.NewGuid(), TestData.FactTemplate(), "Fakta", null, 0).IdleSeconds);
+        }
+
+        [Fact]
+        public void Create_with_given_idle_time_uses_it_also_when_it_is_zero()
+        {
+            var custom = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 90);
+            var never = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 0);
+
+            Assert.Equal(90, custom.IdleSeconds);
+            Assert.Equal(0, never.IdleSeconds);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(9)]
+        [InlineData(3601)]
+        public void Create_with_idle_time_out_of_range_throws(int seconds)
+        {
+            Assert.Throws<ValidationException>(() =>
+                ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, seconds));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(10)]
+        [InlineData(3600)]
+        public void Idle_time_of_0_10_and_3600_is_ok(int seconds)
+        {
+            var mt = TestData.MenuModdedTemplate();
+
+            mt.Update("Forside", null, 0, seconds);
+
+            Assert.Equal(seconds, mt.IdleSeconds);
+        }
+
+        [Fact]
+        public void Update_without_idle_time_keeps_the_old_one()
+        {
+            var mt = ModdedTemplate.Create(Guid.NewGuid(), TestData.QuizTemplate(), "Quiz", null, 0, idleSeconds: 45);
+
+            mt.Update("Ny titel", null, 1);
+
+            Assert.Equal(45, mt.IdleSeconds);
+        }
+
+        [Fact]
+        public void Update_with_bad_idle_time_throws_and_changes_nothing()
+        {
+            var mt = TestData.MenuModdedTemplate();
+
+            Assert.Throws<ValidationException>(() => mt.Update("Ny titel", null, 5, 5));
+
+            Assert.Equal("Forside", mt.Title);
+            Assert.Equal(0, mt.SortOrder);
+            Assert.Equal(0, mt.IdleSeconds);
         }
 
         // ---------- SetItem ----------
@@ -129,7 +195,7 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(TestData.QuizTemplate(), "heading", "Hej", null, null));
+            Assert.Throws<UserInvalidInputException>(() => mt.SetItem(TestData.QuizTemplate(), "heading", "Hej", null, null));
         }
 
         [Fact]
@@ -137,7 +203,7 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(TestData.MenuTemplate(), "button99", "Hej", null, null));
+            Assert.Throws<NotFoundException>(() => mt.SetItem(TestData.MenuTemplate(), "button99", "Hej", null, null));
             Assert.Empty(mt.Items);
         }
 
@@ -149,7 +215,7 @@ namespace xUnitTests.DomainTests
 
             mt.SetItem(template, "heading", new string('a', 40), null, null);
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(template, "heading", new string('a', 41), null, null));
+            Assert.Throws<ValidationException>(() => mt.SetItem(template, "heading", new string('a', 41), null, null));
         }
 
         [Fact]
@@ -172,7 +238,7 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(TestData.MenuTemplate(), slotKey, null, TestData.Asset(assetKind), null));
+            Assert.Throws<UserInvalidInputException>(() => mt.SetItem(TestData.MenuTemplate(), slotKey, null, TestData.Asset(assetKind), null));
         }
 
         [Fact]
@@ -191,7 +257,7 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(TestData.MenuTemplate(), "heading", "Hej", null, Guid.NewGuid()));
+            Assert.Throws<UserInvalidInputException>(() => mt.SetItem(TestData.MenuTemplate(), "heading", "Hej", null, Guid.NewGuid()));
         }
 
         [Fact]
@@ -199,7 +265,7 @@ namespace xUnitTests.DomainTests
         {
             var mt = TestData.MenuModdedTemplate();
 
-            Assert.Throws<ArgumentException>(() => mt.SetItem(TestData.MenuTemplate(), "button1", "Mig selv", null, mt.Id));
+            Assert.Throws<UserInvalidInputException>(() => mt.SetItem(TestData.MenuTemplate(), "button1", "Mig selv", null, mt.Id));
         }
 
         [Fact]

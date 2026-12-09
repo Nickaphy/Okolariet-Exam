@@ -1,9 +1,8 @@
 @inject IStatisticsGateway StatisticsGateway
 
-@* One quiz question on the Highscores page, with a "Vis svar" button.
-   The first time it is opened, it fetches how guests answered (GET /questions/{id}/statistics) and draws a bar per answer.
-   It keeps that to itself, so the Highscores page doesn't have to track which questions are open or loaded.
-   "Nulstil svar" is only reported (OnReset); the page opens the confirm dialog. *@
+@* One quiz question on the Highscores page. The first time it is opened it fetches how guests answered *@
+@* (GET /questions/{id}/statistics) and draws a bar per answer, so the page needn't track which are open. *@
+@* "Nulstil svar" is only reported (OnReset); the page opens the confirm dialog. *@
 
 <li class="question">
     <div class="question-head">
@@ -29,7 +28,7 @@
             <ul class="bars">
                 @foreach (var answer in stats.Answers)
                 {
-                    // The statistics only have the answer's id; its text and "is it correct" come from the question.
+                    // The statistics have only the answer id; its text and "is correct" come from the question.
                     var definition = Question.Answers?.FirstOrDefault(a => a.Id == answer.AnswerId);
                     var isCorrect = definition?.IsCorrect == true;
                     <li class="bar-row">
@@ -66,7 +65,7 @@
     {
         open = !open;
 
-        // Only fetch once. (After a reset the page reloads everything, and this component starts over.)
+        // Only fetch once (a reset reloads everything and this component starts over).
         if (!open || stats is not null) return;
 
         error = null;

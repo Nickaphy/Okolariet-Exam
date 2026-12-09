@@ -1,5 +1,5 @@
-using Domain.Enums;          // SlotKind
-using Domain.ValueObjects;   // SlotDefinition
+using Domain.Enums;
+using Domain.ValueObjects;
 
 namespace Api.Responses.TemplateResponses
 {

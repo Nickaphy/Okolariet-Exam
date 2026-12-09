@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.AssetRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 

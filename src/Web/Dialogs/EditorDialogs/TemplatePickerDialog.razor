@@ -1,8 +1,6 @@
 
-@* "Choose a template" dialog. Shows every fixed template as a card; the choice is handed to Submit (which returns
-   null on success or an error message, like the other dialogs).
-   OfferQuizParts: when a quiz is chosen, two ticked boxes offer to also add its start screen before it and its
-   result page (score and highscore name) after it. Staff can untick them. *@
+@* Choose-a-template dialog: every fixed template as a card; the choice goes to Submit (null on success or an error message). *@
+@* OfferQuizParts: for a quiz, two ticked boxes offer to also add its start screen and result page. *@
 
 <DialogShell Title="@Title" Wide="true" Busy="busy" OnClose="CancelAsync">
     <ChildContent>

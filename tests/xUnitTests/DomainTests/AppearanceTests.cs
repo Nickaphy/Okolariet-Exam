@@ -1,4 +1,5 @@
-using Domain.ValueObjects;   // Appearance
+using Domain.ValueObjects;
+using Domain.Exceptions;
 
 namespace xUnitTests.DomainTests
 {
@@ -32,9 +33,9 @@ namespace xUnitTests.DomainTests
         [InlineData("red; display:none")]
         public void Invalid_colour_throws(string colour)
         {
-            Assert.Throws<ArgumentException>(() => new Appearance(colour, null, null, null));
-            Assert.Throws<ArgumentException>(() => new Appearance(null, colour, null, null));
-            Assert.Throws<ArgumentException>(() => new Appearance(null, null, colour, null));
+            Assert.Throws<ValidationException>(() => new Appearance(colour, null, null, null));
+            Assert.Throws<ValidationException>(() => new Appearance(null, colour, null, null));
+            Assert.Throws<ValidationException>(() => new Appearance(null, null, colour, null));
         }
 
         [Theory]
@@ -42,7 +43,7 @@ namespace xUnitTests.DomainTests
         [InlineData("   ")]
         public void Blank_font_throws(string font)
         {
-            Assert.Throws<ArgumentException>(() => new Appearance(null, null, null, font));
+            Assert.Throws<ValidationException>(() => new Appearance(null, null, null, font));
         }
     }
 }

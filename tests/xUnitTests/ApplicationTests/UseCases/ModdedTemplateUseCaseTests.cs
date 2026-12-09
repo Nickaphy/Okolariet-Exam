@@ -1,8 +1,9 @@
-using Application.Commands.ModdedTemplateCommands;   // the modded template commands
-using Application.ErrorMessages;                     // NotFoundError, ConflictError, BusinessRuleError
-using Application.UseCases.ModdedTemplates;          // the modded template use cases
-using Domain.ValueObjects;                           // Appearance
-using xUnitTests.ApplicationTests.Fakes;             // fakes
+using Application.Commands.ModdedTemplateCommands;
+using Application.ErrorMessages;
+using Application.Helpers;
+using Application.UseCases.ModdedTemplates;
+using Domain.ValueObjects;
+using xUnitTests.ApplicationTests.Fakes;
 
 namespace xUnitTests.ApplicationTests.UseCases
 {
@@ -173,6 +174,19 @@ namespace xUnitTests.ApplicationTests.UseCases
         }
 
         [Fact]
+        public async Task Update_when_saved_by_someone_else_first_is_PreconditionFailed()
+        {
+            var mt = TestData.MenuModdedTemplate(projectId);
+            moddedTemplates.ModdedTemplates.Add(mt);
+            moddedTemplates.ConflictOnSave = true;
+            var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
+
+            var result = await useCase.UpdateAsync(new UpdateModdedTemplateCommand(mt.Id, "Titel", null, 0, "*"), Ct);
+
+            Assert.True(result.HasError<PreconditionFailedError>());
+        }
+
+        [Fact]
         public async Task Update_unknown_is_NotFound()
         {
             var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
@@ -194,6 +208,37 @@ namespace xUnitTests.ApplicationTests.UseCases
 
             Assert.True(result.HasError<BusinessRuleError>());
             Assert.Equal("Forside", mt.Title);
+            Assert.Equal(0, moddedTemplates.UpdateCount);
+        }
+
+        [Fact]
+        public async Task Update_with_idle_time_saves_it_and_changes_the_ETag()
+        {
+            var mt = TestData.MenuModdedTemplate(projectId);
+            moddedTemplates.ModdedTemplates.Add(mt);
+            var before = ETags.For(mt);
+            var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
+
+            var result = await useCase.UpdateAsync(
+                new UpdateModdedTemplateCommand(mt.Id, "Forside", null, 0, "*", IdleSeconds: 90), Ct);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(90, mt.IdleSeconds);
+            Assert.NotEqual(before, ETags.For(mt));   // an open editor with the old tag is refused (412)
+        }
+
+        [Fact]
+        public async Task Update_with_idle_time_out_of_range_is_BusinessRuleError_and_not_saved()
+        {
+            var mt = TestData.MenuModdedTemplate(projectId);
+            moddedTemplates.ModdedTemplates.Add(mt);
+            var useCase = new UpdateModdedTemplateUseCase(moddedTemplates, moddedTemplates);
+
+            var result = await useCase.UpdateAsync(
+                new UpdateModdedTemplateCommand(mt.Id, "Forside", null, 0, "*", IdleSeconds: 3), Ct);
+
+            Assert.True(result.HasError<BusinessRuleError>());
+            Assert.Equal(0, mt.IdleSeconds);
             Assert.Equal(0, moddedTemplates.UpdateCount);
         }
 

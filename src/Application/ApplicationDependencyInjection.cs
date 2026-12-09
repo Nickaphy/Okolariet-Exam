@@ -1,23 +1,20 @@
 ﻿using Application.Helpers;
 using Application.Helpers.Interfaces;
-using Application.InBoundPort;
 using Application.InBoundPort.AuthUseCases;
-using Application.InBoundPort.INicknameUseCases;
-using Application.InBoundPort.IProjectUseCases;
-using Application.InBoundPort.IStaffUseCases;
-using Application.InBoundPort.IAnswerUseCases;
-using Application.InBoundPort.IQuestionUseCases;
-using Application.InBoundPort.IAssetUseCases;
-using Application.InBoundPort.ITemplateUseCases;
-using Application.InBoundPort.IModdedTemplateUseCases;
-using Application.InBoundPort.IQuizResultUseCases;
-using Application.InBoundPort.IUserUsecases;
-using Application.InBoundPort.ISessionUseCase;
+using Application.InBoundPort.NicknameUseCases;
+using Application.InBoundPort.ProjectUseCases;
+using Application.InBoundPort.StaffUseCases;
+using Application.InBoundPort.QuestionUseCases;
+using Application.InBoundPort.AssetUseCases;
+using Application.InBoundPort.TemplateUseCases;
+using Application.InBoundPort.ModdedTemplateUseCases;
+using Application.InBoundPort.QuizResultUseCases;
+using Application.InBoundPort.UserUseCases;
+using Application.InBoundPort.SessionUseCases;
 using Application.UseCases.Auth;
 using Application.UseCases.Nickname;
 using Application.UseCases.Projects;
 using Application.UseCases.Staff;
-using Application.UseCases.Answers;
 using Application.UseCases.Questions;
 using Application.UseCases.Assets;
 using Application.UseCases.Templates;
@@ -29,33 +26,33 @@ using Domain.Services;
 using Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Application.InBoundPort.IVersionUseCases;
+using Application.InBoundPort.VersionUseCases;
 using Application.UseCases.Versions;
-using Application.InBoundPort.IStatisticsUseCases;
+using Application.InBoundPort.StatisticsUseCases;
 using Application.UseCases.Statistics;
 namespace Application
 {
-    // Dependency Injection specifically for the applications layers Use Cases
+    // Registers the use cases of the Application layer.
     public static class ApplicationDependencyInjection
     {
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
-            //General purpose:
+            // General
             services.TryAddSingleton(TimeProvider.System);
 
-            // Statistics use cases
+            // Statistics
             services.AddScoped<IGetProjectStatisticsUseCase, GetProjectStatisticsUseCase>();
             services.AddScoped<IGetQuestionStatisticsUseCase, GetQuestionStatisticsUseCase>();
             services.AddScoped<IDeleteProjectResultsUseCase, DeleteProjectResultsUseCase>();
             services.AddScoped<IDeleteQuestionResultsUseCase, DeleteQuestionResultsUseCase>();
 
-            // Nickname use cases
-            services.AddScoped<IAddWordAsync, AddWordUseCase>();
-            services.AddScoped<IDeleteWordAsync, DeleteWordUseCase>();
-            services.AddScoped<IListWordsAsync, ListWordsUseCase>();
-            services.AddScoped<IGetSuggestionsAsync, GetSuggestionsUseCase>();
+            // Nickname
+            services.AddScoped<IAddWordUseCase, AddWordUseCase>();
+            services.AddScoped<IDeleteWordUseCase, DeleteWordUseCase>();
+            services.AddScoped<IListWordsUseCase, ListWordsUseCase>();
+            services.AddScoped<IGetSuggestionsUseCase, GetSuggestionsUseCase>();
 
-            // Staff use cases
+            // Staff
             services.AddScoped<IListStaffUseCase, ListStaffUseCase>();
             services.AddScoped<IGetStaffUseCase, GetStaffUseCase>();
             services.AddScoped<ICreateStaffUseCase, CreateStaffUseCase>();
@@ -71,41 +68,36 @@ namespace Application
             services.AddScoped<IRefreshTokensUseCase, RefreshTokensUseCase>();
             services.AddScoped<ILogoutUseCase, LogoutUseCase>();
 
-            //Project
+            // Projects
             services.AddScoped<IListProjectsUseCase, ListProjectsUseCase>();
             services.AddScoped<IGetProjectUseCase, GetProjectUseCase>();
             services.AddScoped<ICreateProjectUseCase, CreateProjectUseCase>();
             services.AddScoped<IUpdateProjectUseCase, UpdateProjectUseCase>();
             services.AddScoped<IDeleteProjectUseCase, DeleteProjectUseCase>();
 
-            //PublishedVersionProject
+            // Versions
             services.AddScoped<IListVersionsUseCase, ListVersionsUseCase>();
             services.AddScoped<IPublishVersionUseCase, PublishVersionUseCase>();
             services.AddScoped<IGetLatestVersionUseCase, GetLatestVersionUseCase>();
             services.AddScoped<IGetDraftVersionUseCase, GetDraftVersionUseCase>();
-            // Question use cases
+            // Questions
             services.AddScoped<IListQuestionsUseCase, ListQuestionsUseCase>();
             services.AddScoped<IGetQuestionUseCase, GetQuestionUseCase>();
             services.AddScoped<ICreateQuestionUseCase, CreateQuestionUseCase>();
             services.AddScoped<IUpdateQuestionUseCase, UpdateQuestionUseCase>();
             services.AddScoped<IDeleteQuestionUseCase, DeleteQuestionUseCase>();
 
-            // Answer use cases
-            services.AddScoped<ICreateAnswerUseCase, CreateAnswerUseCase>();
-            services.AddScoped<IUpdateAnswerUseCase, UpdateAnswerUseCase>();
-            services.AddScoped<IDeleteAnswerUseCase, DeleteAnswerUseCase>();
-
-            // Asset use cases
+            // Assets
             services.AddScoped<IListAssetsUseCase, ListAssetsUseCase>();
             services.AddScoped<IGetAssetUseCase, GetAssetUseCase>();
             services.AddScoped<IUploadAssetUseCase, UploadAssetUseCase>();
             services.AddScoped<IDeleteAssetUseCase, DeleteAssetUseCase>();
 
-            // Template use cases
+            // Templates
             services.AddScoped<IListTemplatesUseCase, ListTemplatesUseCase>();
             services.AddScoped<IGetTemplateUseCase, GetTemplateUseCase>();
 
-            // ModdedTemplate use cases
+            // ModdedTemplates
             services.AddScoped<IListModdedTemplatesUseCase, ListModdedTemplatesUseCase>();
             services.AddScoped<IGetModdedTemplateUseCase, GetModdedTemplateUseCase>();
             services.AddScoped<ICreateModdedTemplateUseCase, CreateModdedTemplateUseCase>();
@@ -113,12 +105,12 @@ namespace Application
             services.AddScoped<IDeleteModdedTemplateUseCase, DeleteModdedTemplateUseCase>();
             services.AddScoped<ISetItemUseCase, SetItemUseCase>();
             services.AddScoped<IClearItemUseCase, ClearItemUseCase>();
-            // Session
-            services.AddScoped<IPostSessionAsync, AddSessionUseCase>();
+            // Sessions
+            services.AddScoped<ICreateSessionUseCase, CreateSessionUseCase>();
             services.AddScoped<IGetSessionUseCase, GetSessionUseCase>();
 
 
-            // User
+            // Users
             services.AddScoped<ICreateUserUseCase, CreateUserUseCase>();
             services.AddScoped<IGetUserUseCase, GetUserUseCase>();
             services.AddScoped<IDeleteUserUseCase, DeleteUserUseCase>();

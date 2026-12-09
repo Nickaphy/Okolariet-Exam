@@ -1,5 +1,5 @@
 using Application.Helpers;
-using Application.OutBoundPort.IAssetRepository;
+using Application.OutBoundPort.AssetRepository;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Database;
@@ -17,8 +17,8 @@ namespace Infrastructure.Adapters.Assets
 
             var total = await query.CountAsync(ct);
             var items = await query
-                .OrderByDescending(a => a.UploadedAt)   // newest first
-                .ThenBy(a => a.Id)                       // fixed order, so pages don't overlap
+                .OrderByDescending(a => a.UploadedAt)
+                .ThenBy(a => a.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);

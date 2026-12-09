@@ -1,7 +1,7 @@
 ﻿@namespace Web.Templates.Facts
 @using Web.Templates.Slots
 
-@* The heading of a fact page: title plus the "read aloud" button. Left = left-aligned, Small = for side-by-side layouts. *@
+@* Heading of a fact page: title plus "read aloud" button. Left = left-aligned, Small = for side-by-side layouts. *@
 
 <div class="fh @(Left ? "fh-left" : null) @(Small ? "fh-small" : null)">
     <SlotText Key="title" Class="fh-title" Heading="true" />

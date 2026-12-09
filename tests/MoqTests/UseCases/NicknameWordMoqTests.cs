@@ -1,8 +1,8 @@
-using Application.Commands.NicknameCommands;            // AddNicknameWordCommand
-using Application.ErrorMessages;                        // ConflictError
-using Application.OutBoundPort.INicknameWordRepository; // IExistsAsync, IAddAsync
-using Application.UseCases.Nickname;                    // AddWordUseCase
-using Domain.Entities;                                  // NicknameWord
+using Application.Commands.NicknameCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.UseCases.Nickname;
+using Domain.Entities;
 using Moq;
 
 namespace MoqTests.UseCases

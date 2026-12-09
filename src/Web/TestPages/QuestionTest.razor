@@ -6,7 +6,7 @@
 @using Web.Ports.Questions
 @inject IQuestionGateway Questions
 
-@* Tests the question gateway against PRISM. PRISM accepts any Guid and makes up the data. *@
+@* Tests the question gateway against Prism, which accepts any Guid and makes up data. *@
 
 @if (error is not null)
 {
@@ -38,7 +38,6 @@ else
     private IReadOnlyList<Question>? result;
     private string? error;
 
-    // PRISM doesn't care which id you send, so a random one is fine for testing
     private readonly Guid moddedTemplateId = Guid.NewGuid();
 
     protected override async Task OnInitializedAsync()

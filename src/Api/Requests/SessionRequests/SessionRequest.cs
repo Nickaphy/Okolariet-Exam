@@ -1,5 +1,7 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Api.Requests.SessionRequests
 {
-    // Represents the JSON the client sends when it calls POST /api/v1/session. The client must provide the ProjectId to create a new session.
-    public record SessionRequest(Guid ProjectId);
+    // VersionNumber = the published version the kiosk shows; leave it out to play the latest.
+    public record SessionRequest(Guid ProjectId, [Range(1, int.MaxValue)] int? VersionNumber = null);
 }

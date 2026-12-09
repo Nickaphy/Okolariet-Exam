@@ -7,8 +7,8 @@ namespace Web.Adapters.Sessions
 {
     public class SessionGateway(ISessionsApi api) : ISessionGateway
     {
-        public async Task<Session> CreateSession(Guid projectId, CancellationToken ct = default)
-            => (await api.CreateSession(new SessionInput { ProjectId = projectId }, ct)).Unwrap();
+        public async Task<Session> CreateSession(Guid projectId, int? versionNumber, CancellationToken ct = default)
+            => (await api.CreateSession(new SessionInput { ProjectId = projectId, VersionNumber = versionNumber }, ct)).Unwrap();
 
         public async Task<QuizResult> SubmitResult(Guid sessionId, Guid questionId, Guid answerId, CancellationToken ct = default)
             => (await api.SubmitResult(sessionId, new QuizResultInput { QuestionId = questionId, AnswerId = answerId }, ct)).Unwrap();

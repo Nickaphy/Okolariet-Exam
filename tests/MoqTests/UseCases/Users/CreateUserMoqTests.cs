@@ -1,21 +1,23 @@
-using Application.Commands.UserCommands;                    // CreateUserCommand
-using Application.ErrorMessages;                            // NotFoundError, BusinessRuleError, ConflictError
-using Application.OutBoundPort.IModdedTemplateRepository;   // ITemplateBelongsToProjectAsync
-using Application.OutBoundPort.INicknameWordRepository;     // IGetAsync
-using Application.OutBoundPort.IQuestionRepository;         // IListQuestionsByTemplateAsync
-using Application.OutBoundPort.IQuizResultRepository;       // IListQuizResultsBySessionAsync
-using Application.OutBoundPort.ISessionRepository;          // IGetSessionByIdAsync
-using Application.OutBoundPort.IUserRepository;             // ICreateUserAsync
-using Application.UseCases.Users;                           // CreateUserUseCase
-using Domain.Entities;                                      // User, Session, NicknameWord, Question, Answer, QuizResult
-using FluentResults;                                        // Result
+using Application.Commands.UserCommands;
+using Application.ErrorMessages;
+using Application.OutBoundPort.NicknameWordRepository;
+using Application.OutBoundPort.ProjectRepository;
+using Application.OutBoundPort.QuizResultRepository;
+using Application.OutBoundPort.SessionRepository;
+using Application.OutBoundPort.UserRepository;
+using Application.OutBoundPort.VersionRepository;
+using Application.UseCases.Users;
+using Domain.Entities;
+using FluentResults;
 using Moq;
+using MoqTests.TestHelpers;
 
 namespace MoqTests.UseCases.Users
 {
     // Spec (contracts/openapi.yaml, POST /users): the server builds the nickname from the two words
-    // (capitalised, in the order given) followed by the number, e.g. "ModigRæv42", and calculates the score itself.
-    // Rules (otherwise 422): both words active and different, number 0-99, quiz in the session's project,
+    // (capitalised, in the order given) followed by the number, e.g. "ModigRæv42", and calculates the score itself,
+    // counting the questions of the published version the session plays.
+    // Rules (otherwise 422): both words active and different, number 0-99, quiz in that version,
     // every question answered. One result per quiz per session (otherwise 409).
     public class CreateUserMoqTests
     {
@@ -24,8 +26,8 @@ namespace MoqTests.UseCases.Users
         private readonly Mock<ICreateUserAsync> createUser = new();
         private readonly Mock<IGetAsync> getWord = new();
         private readonly Mock<IGetSessionByIdAsync> getSession = new();
-        private readonly Mock<ITemplateBelongsToProjectAsync> belongs = new();
-        private readonly Mock<IListQuestionsByTemplateAsync> listQuestions = new();
+        private readonly Mock<IGetVersionAsync> getVersion = new();
+        private readonly Mock<IModdedTemplateBelongsToProjectAsync> pageExists = new();
         private readonly Mock<IListQuizResultsBySessionAsync> listResults = new();
 
         private readonly Guid projectId = Guid.NewGuid();
@@ -34,48 +36,53 @@ namespace MoqTests.UseCases.Users
         private readonly NicknameWord modig = NicknameWord.Create("modig");
         private readonly NicknameWord raev = NicknameWord.Create("ræv");
 
-        // The quiz has two questions. Each test answers them with Answer(...).
-        private readonly List<Question> questions = new();
+        // The published quiz has two questions. Each test answers them with Answer(...).
         private readonly List<QuizResult> results = new();
         private readonly Question q1;
         private readonly Question q2;
 
         public CreateUserMoqTests()
         {
-            session = Session.Create(projectId);
-            q1 = AddQuestion(quizId);
-            q2 = AddQuestion(quizId);
+            session = Session.Create(projectId, 1, MockTime.Now);
+            q1 = NewQuestion(quizId, 1);
+            q2 = NewQuestion(quizId, 2);
+            Publish(q1, q2);
 
             getWord.Setup(g => g.GetAsync(modig.Id, It.IsAny<CancellationToken>())).ReturnsAsync(modig);
             getWord.Setup(g => g.GetAsync(raev.Id, It.IsAny<CancellationToken>())).ReturnsAsync(raev);
             getSession.Setup(g => g.GetSessionByIdAsync(session.Id, It.IsAny<CancellationToken>())).ReturnsAsync(session);
-            belongs.Setup(b => b.BelongsToProjectAsync(quizId, projectId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-            listQuestions.Setup(l => l.ListQuestionsByTemplateAsync(quizId, It.IsAny<CancellationToken>())).ReturnsAsync(questions);
+            pageExists.Setup(b => b.BelongsToProjectAsync(quizId, projectId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             listResults.Setup(l => l.ListBySessionAsync(session.Id, It.IsAny<CancellationToken>())).ReturnsAsync(results);
             createUser.Setup(c => c.CreateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         }
 
         private CreateUserUseCase CreateUseCase() => new(
-            createUser.Object, getWord.Object, getSession.Object, belongs.Object, listQuestions.Object, listResults.Object);
+            createUser.Object, getWord.Object, getSession.Object, getVersion.Object, pageExists.Object, listResults.Object,
+            MockTime.At(MockTime.Now));
 
         private Task<Result<User>> Save(Guid? firstWord = null, Guid? secondWord = null, int number = 42, Guid? sessionId = null)
             => CreateUseCase().PostUserAsync(
                 new CreateUserCommand(sessionId ?? session.Id, quizId, firstWord ?? modig.Id, secondWord ?? raev.Id, number), Ct);
 
-        // Adds a question with one correct and one wrong answer to the given quiz.
-        private Question AddQuestion(Guid toQuiz)
+        private static Question NewQuestion(Guid toQuiz, int sortOrder)
         {
-            var question = Question.Create(toQuiz, $"Spørgsmål {questions.Count + 1}", null, questions.Count + 1);
+            var question = Question.Create(toQuiz, $"Spørgsmål {sortOrder}", null, sortOrder);
             question.AddAnswer("Rigtigt", true, null, 1);
             question.AddAnswer("Forkert", false, null, 2);
-            if (toQuiz == quizId)
-                questions.Add(question);
             return question;
         }
 
+        // Version 1 of the project, as the session plays it.
+        private void Publish(params Question[] questions) =>
+            getVersion.Setup(g => g.GetVersionAsync(projectId, 1, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(PublishedQuiz.Of(projectId, quizId, 1, questions));
+
         // Records that this session answered the question, correctly or not.
         private void Answer(Question question, bool correctly)
-            => results.Add(QuizResult.Create(session.Id, question, question.Answers.Single(a => a.IsCorrect == correctly)));
+        {
+            var answer = question.Answers.Single(a => a.IsCorrect == correctly);
+            results.Add(QuizResult.Create(session.Id, question.Id, answer.Id, answer.IsCorrect));
+        }
 
         private void AnswerAll()
         {
@@ -101,6 +108,7 @@ namespace MoqTests.UseCases.Users
             Assert.Equal(2, result.Value.Score.TotalQuestions);
             Assert.Equal(quizId, result.Value.ModdedTemplateId);
             Assert.Equal(session.Id, result.Value.SessionId);
+            Assert.Equal(MockTime.Now, result.Value.CreatedAt);
             createUser.Verify(c => c.CreateUserAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
         }
 
@@ -128,11 +136,10 @@ namespace MoqTests.UseCases.Users
         }
 
         [Fact]
-        public async Task Deleted_questions_do_not_count()
+        public async Task Questions_added_to_the_draft_after_publishing_do_not_count()
         {
-            var deleted = AddQuestion(quizId);
-            deleted.Deactivate();
-            AnswerAll();   // the deleted question is not answered
+            NewQuestion(quizId, 3);   // exists only in the draft, the guest never saw it
+            AnswerAll();
 
             var result = await Save();
 
@@ -143,8 +150,7 @@ namespace MoqTests.UseCases.Users
         [Fact]
         public async Task Answers_to_other_quizzes_do_not_count()
         {
-            var otherQuizQuestion = AddQuestion(Guid.NewGuid());
-            Answer(otherQuizQuestion, correctly: true);
+            Answer(NewQuestion(Guid.NewGuid(), 1), correctly: true);
             Answer(q1, correctly: false);
             Answer(q2, correctly: false);
 
@@ -206,9 +212,10 @@ namespace MoqTests.UseCases.Users
         }
 
         [Fact]
-        public async Task Quiz_from_another_project_is_BusinessRuleError()
+        public async Task Quiz_that_is_not_in_the_version_is_BusinessRuleError()
         {
-            belongs.Setup(b => b.BelongsToProjectAsync(quizId, projectId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+            getVersion.Setup(g => g.GetVersionAsync(projectId, 1, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(PublishedQuiz.Of(projectId, Guid.NewGuid(), 1, q1));
             AnswerAll();
 
             var result = await Save();
@@ -229,10 +236,9 @@ namespace MoqTests.UseCases.Users
         }
 
         [Fact]
-        public async Task Quiz_without_active_questions_is_BusinessRuleError()
+        public async Task Quiz_without_questions_is_BusinessRuleError()
         {
-            q1.Deactivate();
-            q2.Deactivate();
+            Publish();
 
             var result = await Save();
 
@@ -246,6 +252,18 @@ namespace MoqTests.UseCases.Users
         public async Task Unknown_session_is_NotFound()
         {
             var result = await Save(sessionId: Guid.NewGuid());
+
+            Assert.True(result.HasError<NotFoundError>());
+            AssertNothingSaved();
+        }
+
+        [Fact]
+        public async Task Quiz_deleted_after_publishing_is_NotFound()
+        {
+            pageExists.Setup(b => b.BelongsToProjectAsync(quizId, projectId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+            AnswerAll();
+
+            var result = await Save();
 
             Assert.True(result.HasError<NotFoundError>());
             AssertNothingSaved();

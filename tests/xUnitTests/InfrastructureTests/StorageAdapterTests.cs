@@ -1,11 +1,11 @@
-﻿using Domain.Entities;                          // StaffMember
-using Domain.Entities.AuthEntities;             // StaffLogin, RefreshToken, LoginLockout
-using Domain.Enums;                             // StaffRole
-using Domain.ValueObjects;                      // Score
-using Infrastructure.Adapters.Auth;             // the auth storage adapters
-using Infrastructure.Adapters.Staff;            // GetStaffByEmailAdapter
-using Infrastructure.Adapters.Users;            // CreateUserAdapter
-using Infrastructure.Database;                  // OkolarietDbContext
+﻿using Domain.Entities;
+using Domain.Entities.AuthEntities;
+using Domain.Enums;
+using Domain.ValueObjects;
+using Infrastructure.Adapters.Auth;
+using Infrastructure.Adapters.Staff;
+using Infrastructure.Adapters.Users;
+using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace xUnitTests.InfrastructureTests
@@ -148,7 +148,7 @@ namespace xUnitTests.InfrastructureTests
         [Fact]
         public async Task First_save_for_a_session_and_quiz_is_stored()
         {
-            var user = User.Create("ModigRæv42", Guid.NewGuid(), Guid.NewGuid(), new Score(7, 10));
+            var user = User.Create("ModigRæv42", Guid.NewGuid(), Guid.NewGuid(), new Score(7, 10), DateTimeOffset.UnixEpoch);
 
             Assert.True(await new CreateUserAdapter(db).CreateUserAsync(user, Ct));
             Assert.Single(db.Users);
@@ -160,9 +160,9 @@ namespace xUnitTests.InfrastructureTests
             var quizId = Guid.NewGuid();
             var sessionId = Guid.NewGuid();
             var adapter = new CreateUserAdapter(db);
-            await adapter.CreateUserAsync(User.Create("ModigRæv42", quizId, sessionId, new Score(7, 10)), Ct);
+            await adapter.CreateUserAsync(User.Create("ModigRæv42", quizId, sessionId, new Score(7, 10), DateTimeOffset.UnixEpoch), Ct);
 
-            var again = await adapter.CreateUserAsync(User.Create("GladRegnorm7", quizId, sessionId, new Score(9, 10)), Ct);
+            var again = await adapter.CreateUserAsync(User.Create("GladRegnorm7", quizId, sessionId, new Score(9, 10), DateTimeOffset.UnixEpoch), Ct);
 
             Assert.False(again);
             Assert.Single(db.Users);
@@ -173,9 +173,9 @@ namespace xUnitTests.InfrastructureTests
         {
             var sessionId = Guid.NewGuid();
             var adapter = new CreateUserAdapter(db);
-            await adapter.CreateUserAsync(User.Create("ModigRæv42", Guid.NewGuid(), sessionId, new Score(7, 10)), Ct);
+            await adapter.CreateUserAsync(User.Create("ModigRæv42", Guid.NewGuid(), sessionId, new Score(7, 10), DateTimeOffset.UnixEpoch), Ct);
 
-            Assert.True(await adapter.CreateUserAsync(User.Create("ModigRæv42", Guid.NewGuid(), sessionId, new Score(5, 10)), Ct));
+            Assert.True(await adapter.CreateUserAsync(User.Create("ModigRæv42", Guid.NewGuid(), sessionId, new Score(5, 10), DateTimeOffset.UnixEpoch), Ct));
         }
     }
 

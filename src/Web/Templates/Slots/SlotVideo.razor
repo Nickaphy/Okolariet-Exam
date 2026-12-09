@@ -1,8 +1,7 @@
 @namespace Web.Templates.Slots
 @inherits SlotBase
 
-@* A video slot. Controls are off in previews (nothing can be tapped there).
-   "#t=0.1" makes the browser show the first frame as a still picture before it plays. *@
+@* Controls are off in previews. "#t=0.1" makes the browser show the first frame as a still before playing. *@
 
 @if (Content?.AssetId is Guid id)
 {

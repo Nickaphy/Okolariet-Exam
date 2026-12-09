@@ -1,4 +1,4 @@
-using Application.OutBoundPort.IUserRepository;
+using Application.OutBoundPort.UserRepository;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +14,6 @@ namespace Infrastructure.Adapters.Users
             if (!quizExists)
                 return false;
 
-            // An empty leaderboard is also a successful clear.
             await db.Users
                 .Where(user => user.ModdedTemplateId == moddedTemplateId)
                 .ExecuteDeleteAsync(ct);
