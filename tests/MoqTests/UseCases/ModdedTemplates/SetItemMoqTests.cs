@@ -88,11 +88,12 @@ namespace MoqTests.UseCases.ModdedTemplates
         // ---------- Slot rules ----------
 
         [Fact]
-        public async Task Unknown_slot_is_BusinessRuleError()
+        public async Task Unknown_slot_is_NotFoundError()
         {
+            // The domain throws NotFoundException: the slot doesn't exist in the template (404), see ItemUseCaseTests.
             var result = await SetItem("does-not-exist", "Tekst");
 
-            Assert.True(result.HasError<BusinessRuleError>());
+            Assert.True(result.HasError<NotFoundError>());
             AssertNothingSaved();
         }
 

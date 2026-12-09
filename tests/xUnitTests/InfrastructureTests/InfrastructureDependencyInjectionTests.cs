@@ -6,6 +6,7 @@ using Application.OutBoundPort.AuthRepository.Tokens;
 using Application.OutBoundPort.PasswordHashing;
 using Application.OutBoundPort.StaffRepository;
 using Application.OutBoundPort.UserRepository;
+using Application;
 using Infrastructure;
 using Infrastructure.Adapters.Auth;
 using Microsoft.Extensions.Configuration;
@@ -37,11 +38,11 @@ namespace xUnitTests.InfrastructureTests
         }
 
         // ValidateOnBuild fails here if any registered adapter is missing one of its own dependencies.
+        // AddApplication is included because the seeders use use cases (CreateStaffUseCase, PublishVersionUseCase), like in the Host.
         private static ServiceProvider Build() =>
             new ServiceCollection()
+                .AddApplication()
                 .AddInfrastructure(Config())
-                .AddScoped<ICreateStaffUseCase, CreateStaffUseCase>()
-                .AddSingleton(TimeProvider.System)
                 .AddLogging()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
