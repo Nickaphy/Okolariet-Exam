@@ -62,6 +62,7 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         // ---------- Create vs replace (201 vs 200) ----------
 
+        // Report Created when an empty slot is filled so callers know a new item was added.
         [Fact]
         public async Task Filling_an_empty_slot_is_Created()
         {
@@ -73,6 +74,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(moddedTemplate, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Replace an occupied slot and report an update so a slot does not gain a duplicate item.
         [Fact]
         public async Task Filling_a_filled_slot_replaces_it_and_is_not_Created()
         {
@@ -87,6 +89,7 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         // ---------- Slot rules ----------
 
+        // Reject an unknown slot so content can only occupy positions defined by the layout.
         [Fact]
         public async Task Unknown_slot_is_BusinessRuleError()
         {
@@ -96,6 +99,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Accept text exactly at the slot limit so users can use the full space allowed.
         [Fact]
         public async Task Text_at_the_slots_max_length_is_allowed()
         {
@@ -104,6 +108,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.True(result.IsSuccess);
         }
 
+        // Reject text over the slot limit so content follows the layout's rules.
         [Fact]
         public async Task Text_over_the_slots_max_length_is_BusinessRuleError()
         {
@@ -115,6 +120,7 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         // ---------- Files ----------
 
+        // Allow an image in an image slot so supported media can be displayed.
         [Fact]
         public async Task Image_in_an_image_slot_is_allowed()
         {
@@ -126,6 +132,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.Equal(image.Id, result.Value.Item.AssetId);
         }
 
+        // Reject audio in an image slot so the renderer receives the expected media kind.
         [Fact]
         public async Task Audio_in_an_image_slot_is_BusinessRuleError()
         {
@@ -137,6 +144,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Reject missing media so the slot cannot store a broken reference.
         [Fact]
         public async Task Unknown_asset_is_NotFound()
         {
@@ -148,6 +156,8 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         // ---------- Buttons ----------
 
+        // Allow a button to link to another page in the project so visitors can navigate between
+        // pages.
         [Fact]
         public async Task Button_to_a_modded_template_in_the_same_project_is_allowed()
         {
@@ -159,6 +169,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.Equal(target.Id, result.Value.Item.TargetModdedTemplateId);
         }
 
+        // Reject a link to another project so navigation stays within the exhibition.
         [Fact]
         public async Task Button_to_a_modded_template_in_another_project_is_BusinessRuleError()
         {
@@ -170,6 +181,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Reject a nonexistent target so a button does not lead to a missing page.
         [Fact]
         public async Task Button_to_a_modded_template_that_does_not_exist_is_BusinessRuleError()
         {
@@ -179,6 +191,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Reject a link back to the same page so the button makes meaningful progress.
         [Fact]
         public async Task Button_to_its_own_modded_template_is_BusinessRuleError()
         {
@@ -188,6 +201,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Allow targets only on buttons so non-interactive content cannot store navigation links.
         [Fact]
         public async Task Only_buttons_can_lead_somewhere()
         {
@@ -201,6 +215,7 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         // ---------- Missing data ----------
 
+        // Return NotFound for an unknown page so no slot content is changed.
         [Fact]
         public async Task Unknown_modded_template_is_NotFound()
         {
@@ -210,6 +225,8 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Report a missing catalog layout as an unexpected error because the saved page cannot be
+        // edited safely.
         [Fact]
         public async Task Template_removed_from_the_catalog_is_UnexpectedError()
         {

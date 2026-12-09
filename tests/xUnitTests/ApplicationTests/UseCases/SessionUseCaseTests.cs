@@ -11,6 +11,8 @@ namespace xUnitTests.ApplicationTests.UseCases
         private static readonly CancellationToken Ct = CancellationToken.None;
         private readonly FakeSessionRepository repo = new();
 
+        // Check that the fake store receives the same session the use case returns so a visitor can
+        // continue with its saved ID.
         [Fact]
         public async Task Add_saves_session_for_existing_project()
         {
@@ -23,6 +25,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(repo.ProjectId, result.Value.ProjectId);
         }
 
+        // Return NotFound and leave the fake store empty when the project is missing so no orphan
+        // session is created.
         [Fact]
         public async Task Add_with_unknown_project_is_NotFound()
         {
@@ -34,6 +38,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Null(repo.Session);
         }
 
+        // Return the summary supplied by the port so the caller receives the stored session
+        // statistics.
         [Fact]
         public async Task Get_returns_session_summary()
         {

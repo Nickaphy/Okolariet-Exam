@@ -16,6 +16,7 @@ namespace MoqTests.UseCases
 
         private AddWordUseCase CreateUseCase() => new(exists.Object, add.Object);
 
+        // Save a new nickname word once so it can be used without creating duplicates.
         [Fact]
         public async Task Add_new_word_calls_AddAsync_once()
         {
@@ -35,6 +36,7 @@ namespace MoqTests.UseCases
                 Times.Once);
         }
 
+        // Reject an existing word and skip the write so nickname choices remain unique.
         [Fact]
         public async Task Add_existing_word_is_Conflict_and_never_calls_AddAsync()
         {

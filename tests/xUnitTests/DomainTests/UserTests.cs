@@ -5,6 +5,8 @@ namespace xUnitTests.DomainTests
 {
     public class UserTests
     {
+        // Keep the nickname, quiz, session and score together so the leaderboard can identify the
+        // visitor's attempt.
         [Fact]
         public void Create_sets_nickname_quiz_session_and_score()
         {
@@ -21,6 +23,7 @@ namespace xUnitTests.DomainTests
             Assert.Same(score, user.Score);
         }
 
+        // Reject an empty nickname so saved leaderboard entries always have a label.
         [Fact]
         public void Create_with_blank_nickname_throws()
         {

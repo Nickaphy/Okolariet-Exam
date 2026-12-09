@@ -32,6 +32,7 @@ namespace MoqTests.UseCases.Projects
             update.Verify(u => u.UpdateAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Save a start screen owned by the project so its entry point stays within the exhibition.
         [Fact]
         public async Task Update_with_a_start_screen_from_this_project_is_saved()
         {
@@ -46,6 +47,7 @@ namespace MoqTests.UseCases.Projects
             update.Verify(u => u.UpdateAsync(project, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject a start screen from another project so one exhibition cannot start inside another.
         [Fact]
         public async Task Start_screen_from_another_project_is_BusinessRuleError()
         {
@@ -55,6 +57,7 @@ namespace MoqTests.UseCases.Projects
             AssertUnchanged();
         }
 
+        // Skip the ownership lookup when there is no start screen to validate.
         [Fact]
         public async Task Without_a_start_screen_nothing_is_checked()
         {
@@ -64,6 +67,7 @@ namespace MoqTests.UseCases.Projects
             belongs.Verify(b => b.BelongsToProjectAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound for a missing project so no project is updated.
         [Fact]
         public async Task Unknown_project_is_NotFound()
         {
@@ -73,6 +77,7 @@ namespace MoqTests.UseCases.Projects
             update.Verify(u => u.UpdateAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject an empty name and preserve the project so an invalid edit cannot erase the label.
         [Fact]
         public async Task Empty_name_is_BusinessRuleError_and_nothing_changes()
         {
@@ -82,6 +87,7 @@ namespace MoqTests.UseCases.Projects
             AssertUnchanged();
         }
 
+        // Require If-Match so the caller declares which project version it expects to update.
         [Fact]
         public async Task Missing_IfMatch_is_PreconditionRequired_and_nothing_changes()
         {
@@ -91,6 +97,7 @@ namespace MoqTests.UseCases.Projects
             AssertUnchanged();
         }
 
+        // Reject a stale ETag so concurrent edits do not overwrite newer project data.
         [Fact]
         public async Task Stale_IfMatch_is_PreconditionFailed_and_nothing_changes()
         {
@@ -100,6 +107,7 @@ namespace MoqTests.UseCases.Projects
             AssertUnchanged();
         }
 
+        // Accept the current ETag so a client editing the latest project version can save.
         [Fact]
         public async Task Current_ETag_is_accepted()
         {

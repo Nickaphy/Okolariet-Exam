@@ -10,6 +10,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         private readonly FakeTemplateCatalog catalog = new();
 
+        // Return all entries from the template catalog so the editor can offer every available
+        // layout.
         [Fact]
         public async Task List_returns_every_template_in_the_catalog()
         {
@@ -19,6 +21,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(2, result.Value.Count);
         }
 
+        // Return the requested type so the editor can load the correct layout.
         [Fact]
         public async Task Get_known_type_returns_the_template()
         {
@@ -28,6 +31,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(TestData.QuizType, result.Value.Type);
         }
 
+        // Return NotFound for an unknown type so invalid layouts are not mistaken for valid
+        // options.
         [Fact]
         public async Task Get_unknown_type_is_NotFound()
         {

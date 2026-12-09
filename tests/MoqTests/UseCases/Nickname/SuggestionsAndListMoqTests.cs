@@ -14,6 +14,7 @@ namespace MoqTests.UseCases.Nickname
         private readonly Mock<IGetRandomActiveAsync> randomActive = new();
         private readonly Mock<IListPagedAsync> listPaged = new();
 
+        // Request ten random active words so visitors get varied, usable nickname options.
         [Fact]
         public async Task Suggestions_ask_for_ten_random_active_words()
         {
@@ -26,6 +27,8 @@ namespace MoqTests.UseCases.Nickname
             Assert.Equal(10, result.Value.Count);
         }
 
+        // Report a repository failure as an unexpected error so it cannot be mistaken for an empty
+        // suggestion list.
         [Fact]
         public async Task Suggestions_database_failure_is_UnexpectedError()
         {
@@ -37,6 +40,8 @@ namespace MoqTests.UseCases.Nickname
             Assert.True(result.HasError<UnexpectedError>());
         }
 
+        // Return the requested word page so the client can display the right slice of the
+        // dictionary.
         [Fact]
         public async Task List_returns_the_requested_page()
         {
@@ -49,6 +54,7 @@ namespace MoqTests.UseCases.Nickname
             Assert.Same(page, result.Value);
         }
 
+        // Reject bad paging values so the repository is not asked for an invalid page.
         [Theory]
         [InlineData(0, 20)]
         [InlineData(1, 0)]

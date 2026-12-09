@@ -73,6 +73,8 @@ namespace MoqTests.UseCases.Auth
         private void AssertNoTokensIssued()
             => tokenIssuer.Verify(t => t.IssueAsync(It.IsAny<StaffMember>(), It.IsAny<StaffLogin>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Mark a valid refresh token as used and issue a new pair so the old token cannot be used
+        // again.
         [Fact]
         public async Task Valid_token_is_marked_used_and_a_new_pair_is_issued()
         {
@@ -87,6 +89,7 @@ namespace MoqTests.UseCases.Auth
             tokenIssuer.Verify(t => t.IssueAsync(staff, login, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Look up the token by its hash so storage does not need the raw credential.
         [Fact]
         public async Task Token_is_looked_up_by_its_hash_never_by_the_raw_value()
         {
@@ -98,6 +101,7 @@ namespace MoqTests.UseCases.Auth
             getRefreshTokenByHash.Verify(g => g.GetRefreshTokenByHashAsync(RawToken, It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject an unknown refresh token so only recorded tokens can renew a login.
         [Fact]
         public async Task Unknown_token_is_Unauthorized()
         {
@@ -107,6 +111,8 @@ namespace MoqTests.UseCases.Auth
             AssertNoTokensIssued();
         }
 
+        // Revoke the login when a used refresh token appears again so suspected reuse cannot
+        // continue the session.
         [Fact]
         public async Task Reused_token_revokes_the_whole_login()
         {
@@ -121,6 +127,7 @@ namespace MoqTests.UseCases.Auth
             AssertNoTokensIssued();
         }
 
+        // Reject an expired token without issuing replacements so the expiry is enforced.
         [Fact]
         public async Task Expired_token_is_Unauthorized_and_not_rotated()
         {
@@ -134,6 +141,7 @@ namespace MoqTests.UseCases.Auth
             AssertNoTokensIssued();
         }
 
+        // Reject refresh after logout so a revoked login cannot be resumed.
         [Fact]
         public async Task Logged_out_login_is_Unauthorized()
         {
@@ -146,6 +154,8 @@ namespace MoqTests.UseCases.Auth
             AssertNoTokensIssued();
         }
 
+        // Reject refresh after the eight-hour login expires so token rotation cannot extend it
+        // indefinitely.
         [Fact]
         public async Task Login_older_than_its_8_hours_is_Unauthorized()
         {
@@ -157,6 +167,7 @@ namespace MoqTests.UseCases.Auth
             AssertNoTokensIssued();
         }
 
+        // Reject refresh for deleted staff so former accounts cannot keep renewing access.
         [Fact]
         public async Task Deleted_staff_member_is_Unauthorized()
         {

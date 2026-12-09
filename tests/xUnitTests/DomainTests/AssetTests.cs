@@ -5,6 +5,8 @@ namespace xUnitTests.DomainTests
 {
     public class AssetTests
     {
+        // Keep the file metadata and storage details so the asset can be found and served with the
+        // right information.
         [Fact]
         public void Create_sets_all_properties()
         {
@@ -21,6 +23,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(now, asset.UploadedAt);
         }
 
+        // Reject an asset without a name so saved media always has a useful label.
         [Theory]
         [InlineData("")]
         [InlineData("  ")]
@@ -30,6 +33,7 @@ namespace xUnitTests.DomainTests
                 Asset.Create(AssetKind.Image, name, "abc.png", "image/png", 10, DateTimeOffset.UnixEpoch));
         }
 
+        // Reject an empty file so the asset represents something the application can display.
         [Theory]
         [InlineData(0)]
         [InlineData(-1)]
@@ -39,6 +43,8 @@ namespace xUnitTests.DomainTests
                 Asset.Create(AssetKind.Image, "cat.png", "abc.png", "image/png", size, DateTimeOffset.UnixEpoch));
         }
 
+        // Map supported content types to their expected kinds so slot validation uses the right
+        // media category.
         [Theory]
         [InlineData("image/png", AssetKind.Image)]
         [InlineData("image/jpeg", AssetKind.Image)]
@@ -55,6 +61,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(expected, Asset.KindFromContentType(contentType));
         }
 
+        // Return no kind for unknown content types so unsupported uploads can be rejected.
         [Theory]
         [InlineData("application/pdf")]
         [InlineData("text/html")]
@@ -64,6 +71,7 @@ namespace xUnitTests.DomainTests
             Assert.Null(Asset.KindFromContentType(contentType));
         }
 
+        // Compare the size limits against the contract so the upload policy cannot silently drift.
         [Theory]
         [InlineData(AssetKind.Image, 10_000_000)]
         [InlineData(AssetKind.Audio, 50_000_000)]
@@ -73,6 +81,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(expected, Asset.MaxBytesFor(kind));
         }
 
+        // Accept an asset only for a matching slot kind so the UI receives media it can render.
         [Theory]
         [InlineData(AssetKind.Image, SlotKind.Image, true)]
         [InlineData(AssetKind.Video, SlotKind.Video, true)]

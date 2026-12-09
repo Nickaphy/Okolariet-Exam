@@ -14,6 +14,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Create ----------
 
+        // Check that a new answer is saved through its parent question so both stay in sync.
         [Fact]
         public async Task Create_adds_answer_to_question_and_saves_the_question()
         {
@@ -28,6 +29,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, questions.UpdateCount);
         }
 
+        // Reject an unknown question so the answer is not left without a parent.
         [Fact]
         public async Task Create_on_unknown_question_is_NotFound()
         {
@@ -38,6 +40,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject an inactive question so deleted quiz content cannot gain new answers.
         [Fact]
         public async Task Create_on_deactivated_question_is_NotFound()
         {
@@ -51,6 +54,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject unknown media so the answer cannot store a broken attachment.
         [Fact]
         public async Task Create_with_unknown_asset_is_NotFound()
         {
@@ -64,6 +68,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(question.Answers);
         }
 
+        // Keep the selected asset so the answer can display its media.
         [Fact]
         public async Task Create_with_existing_asset_works()
         {
@@ -78,6 +83,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(asset.Id, result.Value.AssetId);
         }
 
+        // Reject oversized text so the answer respects its display limit.
         [Fact]
         public async Task Create_with_too_long_text_is_BusinessRuleError()
         {
@@ -93,6 +99,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Update ----------
 
+        // Persist the edited answer through its question so the quiz uses the new content.
         [Fact]
         public async Task Update_changes_answer_and_saves_question()
         {
@@ -109,6 +116,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, questions.UpdateCount);
         }
 
+        // Return NotFound for a missing answer so no parent question is updated.
         [Fact]
         public async Task Update_unknown_answer_is_NotFound()
         {
@@ -119,6 +127,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject edits to an inactive answer so deleted content stays untouched.
         [Fact]
         public async Task Update_deactivated_answer_is_NotFound()
         {
@@ -133,6 +142,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject blank answer text so the visitor still has something to choose.
         [Fact]
         public async Task Update_with_blank_text_is_BusinessRuleError()
         {
@@ -149,6 +159,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Delete ----------
 
+        // Mark the answer inactive so its history remains while it is hidden from the quiz.
         [Fact]
         public async Task Delete_is_a_soft_delete()
         {
@@ -165,6 +176,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, questions.UpdateCount);
         }
 
+        // Return NotFound on the second delete so an inactive answer is not updated again.
         [Fact]
         public async Task Delete_twice_is_NotFound_the_second_time()
         {

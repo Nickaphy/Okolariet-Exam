@@ -21,6 +21,8 @@ namespace xUnitTests.InfrastructureTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+        // Save a lockout and reload it by email so later requests can recover the same lockout
+        // state.
         [Fact]
         public async Task Saved_lockout_can_be_read_back_by_email()
         {
@@ -32,12 +34,14 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(3, lockout?.FailedAttempts);
         }
 
+        // Return no lockout for an unknown email so accounts without a record can proceed normally.
         [Fact]
         public async Task Unknown_email_has_no_lockout()
         {
             Assert.Null(await new GetLoginLockoutAdapter(db).GetLoginLockoutAsync("nobody@test.dk", Ct));
         }
 
+        // Replace the previous lockout on a second save so each email has one current record.
         [Fact]
         public async Task Saving_a_lockout_again_replaces_the_old_one()
         {
@@ -50,6 +54,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Single(db.LoginLockouts);
         }
 
+        // Save changes to a loaded lockout so the updated failed-attempt state can be read back.
         [Fact]
         public async Task A_changed_lockout_from_Get_is_saved()
         {
@@ -63,6 +68,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(2, (await new GetLoginLockoutAdapter(db).GetLoginLockoutAsync("anna@test.dk", Ct))?.FailedAttempts);
         }
 
+        // Add a login and reload it by ID so token and logout flows can find saved sessions.
         [Fact]
         public async Task Added_login_can_be_read_back_by_id()
         {
@@ -74,6 +80,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(login.StaffId, (await new GetLoginByIdAdapter(db).GetLoginByIdAsync(login.Id, Ct))?.StaffId);
         }
 
+        // Persist the revocation time so future requests can see that the login ended.
         [Fact]
         public async Task Revoking_a_login_is_saved()
         {
@@ -88,6 +95,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(Now, (await new GetLoginByIdAdapter(db).GetLoginByIdAsync(login.Id, Ct))?.RevokedAt);
         }
 
+        // Revoke only the staff member's active logins so other users and earlier revocation times
+        // are preserved.
         [Fact]
         public async Task RevokeAll_revokes_only_the_active_logins_of_that_staff_member()
         {
@@ -108,6 +117,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Null((await get.GetLoginByIdAsync(someoneElse.Id, Ct))?.RevokedAt);
         }
 
+        // Find the recorded refresh token by its hash so storage does not need the raw token.
         [Fact]
         public async Task Refresh_token_is_found_by_its_hash()
         {
@@ -121,6 +131,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Null(await get.GetRefreshTokenByHashAsync("OTHER", Ct));
         }
 
+        // Persist the used time so a previously rotated refresh token can be recognized.
         [Fact]
         public async Task Marking_a_refresh_token_used_is_saved()
         {
@@ -145,6 +156,7 @@ namespace xUnitTests.InfrastructureTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+        // Store the first score for a session and quiz so the result can appear in the leaderboard.
         [Fact]
         public async Task First_save_for_a_session_and_quiz_is_stored()
         {
@@ -154,6 +166,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Single(db.Users);
         }
 
+        // Reject a second score with the same session and quiz IDs so one attempt cannot add
+        // duplicate entries.
         [Fact]
         public async Task Second_save_for_the_same_session_and_quiz_returns_false()
         {
@@ -168,6 +182,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Single(db.Users);
         }
 
+        // Allow another quiz for the same session so completing one quiz does not block scoring in
+        // the next.
         [Fact]
         public async Task The_same_session_may_save_a_score_for_another_quiz()
         {
@@ -201,6 +217,7 @@ namespace xUnitTests.InfrastructureTests
             return db;
         }
 
+        // Look up the requested staff member by email so login can load the correct account.
         [Fact]
         public async Task Finds_staff_member_by_email()
         {
@@ -211,6 +228,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal("anna@test.dk", staff?.Email);
         }
 
+        // Return null for an unknown email so auth can handle an absent account.
         [Fact]
         public async Task Unknown_email_returns_null()
         {
@@ -219,6 +237,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Null(await new GetStaffByEmailAdapter(db).GetByEmailAsync("nobody@test.dk", Ct));
         }
 
+        // Require the prepared email value so the adapter follows the normalization contract of its
+        // caller.
         [Fact]
         public async Task Adapter_expects_an_already_normalised_email()
         {
@@ -228,6 +248,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Null(await new GetStaffByEmailAdapter(db).GetByEmailAsync("ANNA@test.dk", Ct));
         }
 
+        // Return a staff entity without tracking it so a read does not attach it for accidental
+        // updates.
         [Fact]
         public async Task Returned_staff_member_is_not_tracked()
         {
@@ -252,12 +274,15 @@ namespace xUnitTests.InfrastructureTests
             return db.Model.FindEntityType(typeof(StaffMember))!;
         }
 
+        // Map staff entities to the expected table so the EF model follows the schema.
         [Fact]
         public void Staff_are_stored_in_the_Staff_table()
         {
             Assert.Equal("Staff", StaffEntity().GetTableName());
         }
 
+        // Check the email index and length in the EF model so it reflects the expected staff
+        // identity constraints.
         [Fact]
         public void Email_is_unique_and_max_254_characters()
         {
@@ -269,6 +294,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Contains(entity.GetIndexes(), i => i.IsUnique && i.Properties.Single() == email);
         }
 
+        // Map roles to readable text so stored role values are independent of enum numbering.
         [Fact]
         public void Role_is_stored_as_text()
         {
@@ -277,6 +303,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(typeof(string), role.GetProviderClrType());   // "Admin", not 0
         }
 
+        // Check that the application supplies staff IDs so EF does not expect the database to
+        // generate them.
         [Fact]
         public void Id_is_set_by_the_code_not_the_database()
         {

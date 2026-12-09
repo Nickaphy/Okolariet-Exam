@@ -6,6 +6,8 @@ namespace xUnitTests.DomainTests
 {
     public class TemplateTests
     {
+        // Store the template details and default missing appearance fields so its layout can render
+        // with standard styling.
         [Fact]
         public void Create_sets_properties_and_defaults_appearance_fields_to_empty()
         {
@@ -18,6 +20,8 @@ namespace xUnitTests.DomainTests
             Assert.Null(template.QuestionRules);
         }
 
+        // Require both type and display name so a template can be identified in code and in the
+        // editor.
         [Theory]
         [InlineData("", "Menu")]
         [InlineData("menu", "")]
@@ -27,6 +31,7 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => Template.Create(type, displayName, TemplateCategory.Menu, []));
         }
 
+        // Reject duplicate slot keys so each position can be addressed unambiguously.
         [Fact]
         public void Create_with_duplicate_slot_keys_throws()
         {
@@ -39,6 +44,8 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => Template.Create("menu", "Menu", TemplateCategory.Menu, slots));
         }
 
+        // Allow a quiz layout without question rules so a quiz start page can exist without
+        // containing questions.
         [Fact]
         public void Quiz_without_question_rules_is_allowed_but_holds_no_questions()
         {
@@ -48,6 +55,8 @@ namespace xUnitTests.DomainTests
             Assert.False(template.SupportsQuestions());
         }
 
+        // Find slots by their exact keys and return null for missing keys so the editor can target
+        // the correct position.
         [Fact]
         public void FindSlot_returns_slot_or_null()
         {
@@ -58,6 +67,8 @@ namespace xUnitTests.DomainTests
             Assert.Null(template.FindSlot("Button1"));   // keys are case-sensitive
         }
 
+        // Enable question support only when rules exist so the editor can distinguish question
+        // pages from other quiz layouts.
         [Fact]
         public void SupportsQuestions_only_with_question_rules()
         {
@@ -65,6 +76,7 @@ namespace xUnitTests.DomainTests
             Assert.False(TestData.MenuTemplate().SupportsQuestions());
         }
 
+        // Reject invalid question counts and answer counts so quiz layouts define workable limits.
         [Theory]
         [InlineData(0, 4)]   // must allow at least 1 question
         [InlineData(5, 1)]   // must have at least 2 answers to choose between
@@ -73,6 +85,7 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => new QuestionRules(maxQuestions, answersPerQuestion));
         }
 
+        // Keep valid counts so question editing uses the limits configured for the layout.
         [Fact]
         public void QuestionRules_with_valid_numbers_is_kept()
         {

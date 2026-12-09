@@ -5,6 +5,8 @@ namespace xUnitTests.DomainTests
     // Question is the aggregate root, so Answer is tested through it (Answer.Create is internal).
     public class QuestionTests
     {
+        // Store the supplied quiz content and mark the question active so it is ready to use after
+        // creation.
         [Fact]
         public void Create_sets_properties_and_is_active()
         {
@@ -21,6 +23,7 @@ namespace xUnitTests.DomainTests
             Assert.Empty(question.Answers);
         }
 
+        // Accept 500 characters so authors can use the full allowed text length.
         [Fact]
         public void Text_of_500_characters_is_allowed()
         {
@@ -29,6 +32,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(500, question.Text.Length);
         }
 
+        // Reject blank text so a quiz question always has a prompt.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]
@@ -37,12 +41,14 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => Question.Create(Guid.NewGuid(), text, null, 0));
         }
 
+        // Reject 501 characters so the text limit cannot be exceeded by one.
         [Fact]
         public void Create_with_501_characters_throws()
         {
             Assert.Throws<ArgumentException>(() => Question.Create(Guid.NewGuid(), new string('a', 501), null, 0));
         }
 
+        // Apply the edited text, asset and order so the quiz presents the new question correctly.
         [Fact]
         public void Update_changes_text_asset_and_sort_order()
         {
@@ -56,6 +62,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(7, question.SortOrder);
         }
 
+        // Preserve the previous prompt on invalid input so a failed edit does not erase it.
         [Fact]
         public void Update_with_invalid_text_throws_and_keeps_old_text()
         {
@@ -66,6 +73,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(oldText, question.Text);
         }
 
+        // Deactivate the question so it can be hidden without losing its record.
         [Fact]
         public void Deactivate_is_a_soft_delete()
         {
@@ -76,6 +84,8 @@ namespace xUnitTests.DomainTests
             Assert.False(question.IsActive);
         }
 
+        // Attach an active answer to its question so the answer is available under the right
+        // prompt.
         [Fact]
         public void AddAnswer_adds_an_active_answer_linked_to_the_question()
         {
@@ -90,6 +100,7 @@ namespace xUnitTests.DomainTests
             Assert.True(answer.IsActive);
         }
 
+        // Reject an answer beyond 200 characters so choices respect their allowed length.
         [Fact]
         public void AddAnswer_with_201_characters_throws()
         {
@@ -99,6 +110,7 @@ namespace xUnitTests.DomainTests
             Assert.Empty(question.Answers);
         }
 
+        // Store the edited answer values so scoring and display reflect the updated option.
         [Fact]
         public void Answer_Update_changes_values()
         {
@@ -112,6 +124,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(2, answer.SortOrder);
         }
 
+        // Reject blank edited answers so a visitor is never offered an empty choice.
         [Fact]
         public void Answer_Update_with_blank_text_throws()
         {
@@ -121,6 +134,7 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => answer.Update(" ", false, null, 0));
         }
 
+        // Accept exactly one correct choice so the question can be scored unambiguously.
         [Fact]
         public void HasExactlyOneCorrectAnswer_true_with_one_correct()
         {
@@ -131,6 +145,7 @@ namespace xUnitTests.DomainTests
             Assert.True(question.HasExactlyOneCorrectAnswer());
         }
 
+        // Reject both zero and two correct choices so a quiz cannot present ambiguous scoring.
         [Fact]
         public void HasExactlyOneCorrectAnswer_false_with_none_or_two()
         {
@@ -145,6 +160,8 @@ namespace xUnitTests.DomainTests
             Assert.False(two.HasExactlyOneCorrectAnswer());
         }
 
+        // Ignore inactive answers when checking correctness so deleted choices do not affect quiz
+        // validation.
         [Fact]
         public void HasExactlyOneCorrectAnswer_ignores_deactivated_answers()
         {

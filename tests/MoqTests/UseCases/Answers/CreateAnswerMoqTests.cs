@@ -32,6 +32,7 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Check that adding an answer saves the parent question, which owns its answers.
         [Fact]
         public async Task Answer_is_added_to_the_question_and_saved_through_it()
         {
@@ -45,6 +46,7 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(question, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject an inactive question so deleted quiz content cannot be edited.
         [Fact]
         public async Task Deleted_question_is_NotFound()
         {
@@ -56,6 +58,8 @@ namespace MoqTests.UseCases.Answers
             AssertNothingAdded();
         }
 
+        // Return NotFound for a missing question so an answer cannot be attached to a nonexistent
+        // parent.
         [Fact]
         public async Task Unknown_question_is_NotFound()
         {
@@ -65,6 +69,7 @@ namespace MoqTests.UseCases.Answers
             AssertNothingAdded();
         }
 
+        // Reject a missing asset so the answer cannot store a broken media reference.
         [Fact]
         public async Task Unknown_asset_is_NotFound()
         {
@@ -74,6 +79,7 @@ namespace MoqTests.UseCases.Answers
             AssertNothingAdded();
         }
 
+        // Accept exactly 200 characters so the full allowed text length is usable.
         [Fact]
         public async Task Text_of_200_characters_is_allowed()
         {
@@ -82,6 +88,7 @@ namespace MoqTests.UseCases.Answers
             Assert.True(result.IsSuccess);
         }
 
+        // Reject blank or oversized text so invalid answers cannot be saved.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]

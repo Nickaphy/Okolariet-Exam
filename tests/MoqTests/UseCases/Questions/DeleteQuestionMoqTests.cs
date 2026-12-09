@@ -24,6 +24,8 @@ namespace MoqTests.UseCases.Questions
 
         private DeleteQuestionUseCase CreateUseCase() => new(getQuestion.Object, update.Object);
 
+        // Save the question as inactive so it disappears from the quiz while its record remains
+        // available.
         [Fact]
         public async Task Delete_is_a_soft_delete_that_keeps_the_row()
         {
@@ -34,6 +36,7 @@ namespace MoqTests.UseCases.Questions
             update.Verify(u => u.UpdateQuestionAsync(question, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Return NotFound for an inactive question so a repeated delete causes no update.
         [Fact]
         public async Task Deleting_an_already_deleted_question_is_NotFound()
         {
@@ -45,6 +48,7 @@ namespace MoqTests.UseCases.Questions
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound for a missing question so no other question is changed.
         [Fact]
         public async Task Unknown_question_is_NotFound()
         {

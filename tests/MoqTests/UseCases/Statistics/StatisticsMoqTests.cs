@@ -20,6 +20,8 @@ namespace MoqTests.UseCases.Statistics
         private readonly Mock<IDeleteProjectResultsAsync> deleteProject = new();
         private readonly Mock<IDeleteQuestionResultsAsync> deleteQuestion = new();
 
+        // Calculate two correct answers out of three answers, rather than four sessions, so the
+        // percentage uses the right denominator.
         [Fact]
         public async Task Project_statistics_average_is_correct_answers_over_all_answers()
         {
@@ -35,6 +37,7 @@ namespace MoqTests.UseCases.Statistics
             Assert.Equal(66.7, result.Value.AverageCorrectPercentage);
         }
 
+        // Return zero when there are no answers so statistics avoid division by zero.
         [Fact]
         public async Task Project_without_answers_has_zero_percent()
         {
@@ -48,6 +51,8 @@ namespace MoqTests.UseCases.Statistics
             Assert.Equal(0.0, result.Value.AverageCorrectPercentage);
         }
 
+        // Return NotFound for a missing project so it is distinguishable from a project with no
+        // results.
         [Fact]
         public async Task Unknown_project_is_NotFound()
         {
@@ -56,6 +61,8 @@ namespace MoqTests.UseCases.Statistics
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Calculate each answer's share separately so staff can see how visitors' choices were
+        // distributed.
         [Fact]
         public async Task Question_statistics_give_a_percentage_per_answer()
         {
@@ -73,6 +80,7 @@ namespace MoqTests.UseCases.Statistics
             Assert.Equal(new[] { 75.0, 25.0 }, result.Value.Answers.Select(x => x.Percentage));
         }
 
+        // Skip result deletion for a missing project so no unrelated data is affected.
         [Fact]
         public async Task Deleting_results_of_an_unknown_project_is_NotFound_and_deletes_nothing()
         {
@@ -82,6 +90,7 @@ namespace MoqTests.UseCases.Statistics
             deleteProject.Verify(d => d.DeleteProjectResultsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Skip result deletion for a missing question so no other question loses its results.
         [Fact]
         public async Task Deleting_results_of_an_unknown_question_is_NotFound_and_deletes_nothing()
         {

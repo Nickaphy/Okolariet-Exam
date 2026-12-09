@@ -25,6 +25,7 @@ namespace MoqTests.UseCases.ModdedTemplates
 
         private ClearItemUseCase CreateUseCase() => new(getModdedTemplate.Object, update.Object);
 
+        // Save the page after clearing a slot so the removal is persisted.
         [Fact]
         public async Task Clear_removes_the_slots_content_and_saves()
         {
@@ -37,6 +38,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(moddedTemplate, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Clear only the selected slot so content in other slots is preserved.
         [Fact]
         public async Task Clear_only_removes_the_given_slot()
         {
@@ -48,6 +50,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.Equal("button1", Assert.Single(moddedTemplate.Items).SlotKey);
         }
 
+        // Allow an already empty slot to be cleared so the same action can safely be repeated.
         [Fact]
         public async Task Clearing_an_empty_slot_is_fine()
         {
@@ -57,6 +60,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.Empty(moddedTemplate.Items);
         }
 
+        // Return NotFound for an unknown page so there is nothing to clear or save.
         [Fact]
         public async Task Unknown_modded_template_is_NotFound()
         {

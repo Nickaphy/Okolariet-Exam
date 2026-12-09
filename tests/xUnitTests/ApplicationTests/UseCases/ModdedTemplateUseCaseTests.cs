@@ -23,6 +23,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- List ----------
 
+        // Filter pages by project and sort them by display order so the editor gets the right list.
         [Fact]
         public async Task List_returns_only_this_projects_templates_sorted_by_SortOrder()
         {
@@ -36,6 +37,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal([first, second], result.Value);
         }
 
+        // Return an empty list for a real project with no pages so a new project can still be
+        // opened.
         [Fact]
         public async Task List_for_existing_project_without_templates_is_empty_not_404()
         {
@@ -45,6 +48,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(result.Value);
         }
 
+        // Return NotFound for a missing project so it is distinct from an empty project.
         [Fact]
         public async Task List_for_unknown_project_is_NotFound()
         {
@@ -55,6 +59,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Get ----------
 
+        // Return only the selected page's active questions in order so the quiz shows the intended
+        // sequence.
         [Fact]
         public async Task Get_returns_template_with_active_questions_sorted()
         {
@@ -73,6 +79,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal([q1, q2], result.Value.Questions);
         }
 
+        // Return NotFound for an unknown page so the editor does not receive unrelated content.
         [Fact]
         public async Task Get_unknown_is_NotFound()
         {
@@ -83,6 +90,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Create ----------
 
+        // Save a newly customized page so it becomes part of the project.
         [Fact]
         public async Task Create_saves_a_new_modded_template()
         {
@@ -99,6 +107,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal("#0A6E8A", saved.Appearance.BackgroundColor);
         }
 
+        // Use empty appearance overrides when none are supplied so the layout can use its defaults.
         [Fact]
         public async Task Create_without_appearance_uses_Empty()
         {
@@ -109,6 +118,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(Appearance.Empty, result.Value.Appearance);
         }
 
+        // Reject creation under a missing project so the page cannot be orphaned.
         [Fact]
         public async Task Create_in_unknown_project_is_NotFound()
         {
@@ -120,6 +130,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(moddedTemplates.ModdedTemplates);
         }
 
+        // Reject a type outside the catalog so the saved page has a renderable layout.
         [Fact]
         public async Task Create_with_unknown_template_type_is_BusinessRuleError()
         {
@@ -131,6 +142,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(moddedTemplates.ModdedTemplates);
         }
 
+        // Return an invalid-colour error to the caller so bad input is handled consistently.
         [Fact]
         public async Task Create_with_bad_colour_is_BusinessRuleError_not_an_exception()
         {
@@ -143,6 +155,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(moddedTemplates.ModdedTemplates);
         }
 
+        // Reject blank page titles so staff can identify each page in the editor.
         [Fact]
         public async Task Create_with_blank_title_is_BusinessRuleError()
         {
@@ -155,6 +168,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Update ----------
 
+        // Persist page edits so subsequent reads return the new settings.
         [Fact]
         public async Task Update_changes_and_saves()
         {
@@ -172,6 +186,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, moddedTemplates.UpdateCount);
         }
 
+        // Return NotFound for a missing page so there is nothing to update.
         [Fact]
         public async Task Update_unknown_is_NotFound()
         {
@@ -182,6 +197,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject invalid colour settings before saving so the previous page styling is preserved.
         [Fact]
         public async Task Update_with_bad_colour_is_BusinessRuleError_and_not_saved()
         {
@@ -199,6 +215,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Delete ----------
 
+        // Remove the requested page so unused content can be deleted from the project.
         [Fact]
         public async Task Delete_removes_the_modded_template()
         {
@@ -212,6 +229,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(moddedTemplates.ModdedTemplates);
         }
 
+        // Return NotFound for an absent page so no unrelated page is removed.
         [Fact]
         public async Task Delete_unknown_is_NotFound()
         {
@@ -222,6 +240,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Protect the start screen so visitors still have an entry point.
         [Fact]
         public async Task Delete_start_screen_is_Conflict()
         {
@@ -236,6 +255,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Single(moddedTemplates.ModdedTemplates);
         }
 
+        // Protect a page that another page links to so existing navigation remains valid.
         [Fact]
         public async Task Delete_when_a_button_on_another_template_links_here_is_Conflict()
         {
@@ -251,6 +271,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(2, moddedTemplates.ModdedTemplates.Count);
         }
 
+        // Allow deletion when only the page being removed contains the link because no remaining
+        // page points to it.
         [Fact]
         public async Task Delete_template_that_links_elsewhere_is_allowed()
         {

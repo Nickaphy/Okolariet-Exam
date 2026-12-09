@@ -15,6 +15,7 @@ namespace MoqTests.UseCases.Assets
 
         private ListAssetsUseCase CreateUseCase() => new(listAssets.Object);
 
+        // Return the repository's page so callers get the entries and paging metadata together.
         [Fact]
         public async Task List_returns_the_page_from_the_repository()
         {
@@ -28,6 +29,7 @@ namespace MoqTests.UseCases.Assets
             Assert.Same(page, result.Value);
         }
 
+        // Forward the asset kind and paging options so the repository returns the requested slice.
         [Fact]
         public async Task List_passes_kind_and_paging_on_unchanged()
         {

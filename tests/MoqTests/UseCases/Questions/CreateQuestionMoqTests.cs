@@ -29,6 +29,7 @@ namespace MoqTests.UseCases.Questions
         private void AssertNothingSaved()
             => add.Verify(a => a.AddQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Save a question on a quiz page so visitors can receive it during the quiz.
         [Fact]
         public async Task Question_on_a_quiz_template_is_saved()
         {
@@ -49,6 +50,7 @@ namespace MoqTests.UseCases.Questions
             assetExists.Verify(a => a.AssetExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject questions on layouts that do not support them so pages keep valid content.
         [Fact]
         public async Task Template_without_questions_is_BusinessRuleError()
         {
@@ -60,6 +62,7 @@ namespace MoqTests.UseCases.Questions
             AssertNothingSaved();
         }
 
+        // Keep the selected asset on the question so its media can be displayed.
         [Fact]
         public async Task Existing_asset_is_attached()
         {
@@ -72,6 +75,7 @@ namespace MoqTests.UseCases.Questions
             Assert.Equal(assetId, result.Value.AssetId);
         }
 
+        // Reject a missing asset so the question cannot store a broken media reference.
         [Fact]
         public async Task Unknown_asset_is_NotFound()
         {
@@ -81,6 +85,7 @@ namespace MoqTests.UseCases.Questions
             AssertNothingSaved();
         }
 
+        // Accept exactly 500 characters so the full question length is usable.
         [Fact]
         public async Task Text_of_500_characters_is_allowed()
         {
@@ -89,6 +94,7 @@ namespace MoqTests.UseCases.Questions
             Assert.True(result.IsSuccess);
         }
 
+        // Reject blank or oversized text so invalid questions cannot be saved.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]

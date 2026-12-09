@@ -42,6 +42,8 @@ namespace MoqTests.UseCases.Versions
             Assert.Null(project.LatestVersionNumber);
         }
 
+        // Start the first published snapshot at version one so a project has a predictable version
+        // history.
         [Fact]
         public async Task First_publish_is_version_1()
         {
@@ -57,6 +59,7 @@ namespace MoqTests.UseCases.Versions
             updateProject.Verify(u => u.UpdateAsync(project, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Increment the latest version so each publication gets the next number for the project.
         [Fact]
         public async Task Next_publish_is_the_latest_version_plus_one()
         {
@@ -69,6 +72,8 @@ namespace MoqTests.UseCases.Versions
             Assert.Equal(4, project.LatestVersionNumber);
         }
 
+        // Return the validation failure without saving so an invalid draft cannot become a
+        // published version.
         [Fact]
         public async Task Project_that_is_not_publishable_passes_the_error_on_and_saves_nothing()
         {
@@ -82,6 +87,7 @@ namespace MoqTests.UseCases.Versions
             AssertNothingSaved();
         }
 
+        // Return NotFound for a missing project so no unrelated snapshot is published.
         [Fact]
         public async Task Unknown_project_is_NotFound()
         {
@@ -92,6 +98,8 @@ namespace MoqTests.UseCases.Versions
             AssertNothingSaved();
         }
 
+        // Return a general error on a database failure so publishing does not expose internal
+        // details.
         [Fact]
         public async Task Database_error_becomes_UnexpectedError_without_leaking_details()
         {

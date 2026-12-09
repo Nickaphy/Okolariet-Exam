@@ -30,6 +30,8 @@ namespace MoqTests.UseCases.Assets
         private static UploadAssetCommand Command(string contentType = "image/png", long size = 3, string name = "cat.png")
             => new(Stream.Null, name, contentType, size);
 
+        // Check that asset metadata uses the filename returned by storage so it points to the saved
+        // file.
         [Fact]
         public async Task Upload_saves_file_then_adds_asset_with_the_stored_name()
         {
@@ -53,6 +55,8 @@ namespace MoqTests.UseCases.Assets
 
         // All 10 allowed types from the spec (Accept header on GetAsset in Output.cs), written out by hand,
         // so removing one from Asset.KindFromContentType makes this test fail.
+        // Map each supported content type to its asset kind so slot rules can use the right
+        // category.
         [Theory]
         [InlineData("image/png", AssetKind.Image)]
         [InlineData("image/jpeg", AssetKind.Image)]
@@ -72,6 +76,7 @@ namespace MoqTests.UseCases.Assets
             Assert.Equal(expected, result.Value.Kind);
         }
 
+        // Reject unsupported formats before saving anything so no unusable asset is left behind.
         [Fact]
         public async Task Upload_with_unknown_content_type_fails_and_saves_nothing()
         {
@@ -85,6 +90,8 @@ namespace MoqTests.UseCases.Assets
 
         // Limits from the spec (Output.cs), written out on purpose. Don't use Asset.MaxBytesFor here:
         // then the test would agree with the code even if the code had the wrong limit.
+        // Accept the exact size limit and reject one extra byte so the boundary is enforced
+        // correctly.
         [Theory]
         [InlineData("image/png", 10_000_000L)]
         [InlineData("audio/mpeg", 50_000_000L)]
@@ -100,6 +107,7 @@ namespace MoqTests.UseCases.Assets
             Assert.Contains(overMax.Errors, e => e.Message == "File is too large.");
         }
 
+        // Reject an oversized upload without saving it so invalid files do not consume storage.
         [Fact]
         public async Task Upload_too_large_saves_nothing()
         {
@@ -111,6 +119,8 @@ namespace MoqTests.UseCases.Assets
         }
 
         // StartsWith, because ArgumentException adds " (Parameter 'originalName')" to the message.
+        // Reject blank names or empty files before adding a row so incomplete assets cannot appear
+        // in the library.
         [Theory]
         [InlineData("", 3L, "Name required.")]        // no name
         [InlineData("   ", 3L, "Name required.")]     // whitespace name
@@ -126,6 +136,8 @@ namespace MoqTests.UseCases.Assets
 
         // Spec: a failed upload must not leave a file on disk, so SaveFileAsync must not run
         // when the name or size is invalid.
+        // Check that validation happens before the file write so rejected uploads leave no file
+        // behind.
         [Fact]
         public async Task Upload_that_fails_validation_leaves_no_file_behind()
         {

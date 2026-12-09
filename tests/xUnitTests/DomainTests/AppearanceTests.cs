@@ -4,6 +4,7 @@ namespace xUnitTests.DomainTests
 {
     public class AppearanceTests
     {
+        // Keep valid colours and font so the saved appearance matches the chosen theme.
         [Fact]
         public void Valid_colours_and_font_are_kept()
         {
@@ -15,6 +16,8 @@ namespace xUnitTests.DomainTests
             Assert.Equal("Nunito", appearance.FontFamily);
         }
 
+        // Treat all-null appearance settings as empty so callers can leave the default styling in
+        // place.
         [Fact]
         public void All_null_is_allowed_and_equals_Empty()
         {
@@ -23,6 +26,7 @@ namespace xUnitTests.DomainTests
             Assert.Equal(Appearance.Empty, appearance);   // records compare by value
         }
 
+        // Reject invalid colour formats so the UI gets usable colour values.
         [Theory]
         [InlineData("blue")]
         [InlineData("#12345")]      // too short
@@ -37,6 +41,7 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => new Appearance(null, null, colour, null));
         }
 
+        // Reject a blank font so an empty override cannot replace the default font.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]

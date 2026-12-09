@@ -29,6 +29,8 @@ namespace MoqTests.UseCases.ModdedTemplates
             string? ifMatch = "*")
             => new(id, title, appearance, 5, ifMatch);
 
+        // Update the editable properties while preserving the template type because the page keeps
+        // its original layout.
         [Fact]
         public async Task Update_changes_title_appearance_and_sort_order_but_not_the_template_type()
         {
@@ -42,6 +44,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(moddedTemplate, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Return NotFound for a missing page so no update is saved.
         [Fact]
         public async Task Unknown_modded_template_is_NotFound()
         {
@@ -51,6 +54,8 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject an invalid colour without changing the page so failed validation preserves its
+        // last valid state.
         [Fact]
         public async Task Invalid_colour_is_BusinessRuleError_and_nothing_changes()
         {
@@ -61,6 +66,8 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject an empty title without changing the page so a failed edit does not erase its
+        // label.
         [Fact]
         public async Task Empty_title_is_BusinessRuleError_and_nothing_changes()
         {
@@ -71,6 +78,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Require If-Match so updates carry the version the caller expects to edit.
         [Fact]
         public async Task Missing_IfMatch_is_PreconditionRequired_and_nothing_changes()
         {
@@ -81,6 +89,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject a stale ETag so an older edit cannot overwrite a newer page.
         [Fact]
         public async Task Stale_IfMatch_is_PreconditionFailed_and_nothing_changes()
         {
@@ -91,6 +100,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             update.Verify(u => u.UpdateModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Accept the current ETag and issue a fresh one so later edits can use the new version.
         [Fact]
         public async Task Current_ETag_is_accepted_and_the_saved_page_gets_a_new_one()
         {

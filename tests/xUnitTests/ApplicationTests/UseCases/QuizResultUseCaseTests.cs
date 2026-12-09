@@ -29,6 +29,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             command = new SubmitQuizResultCommand(session.Id, question.Id, correctAnswer.Id);
         }
 
+        // Check both right and wrong submissions so the saved correctness flag can be used to
+        // calculate scores.
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -43,6 +45,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(command.AnswerId, result.Value.CorrectAnswerId);
         }
 
+        // Reject an answer ID not on the question so an invalid choice cannot affect scoring.
         [Fact]
         public async Task Submit_unknown_answer_fails_and_saves_nothing()
         {
@@ -52,6 +55,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(repo.Results);
         }
 
+        // Return a conflict and keep one recorded answer so repeat submissions cannot inflate the
+        // score.
         [Fact]
         public async Task Submit_twice_is_Conflict()
         {

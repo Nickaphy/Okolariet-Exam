@@ -33,6 +33,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Publish
 
+        // Start the first publication at version one so a project has a predictable version
+        // history.
         [Fact]
         public async Task First_publish_is_version_1()
         {
@@ -43,6 +45,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Single(versions.Versions);
         }
 
+        // Record the new version on its project so the project can point to the latest published
+        // release.
         [Fact]
         public async Task Publish_registers_the_new_version_on_the_project()
         {
@@ -52,6 +56,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, projects.UpdateCount);
         }
 
+        // Increment the most recent version so each publication gets the next number.
         [Fact]
         public async Task Next_publish_continues_from_the_latest_version()
         {
@@ -63,6 +68,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(3, result.Value.VersionNumber);
         }
 
+        // Ignore other projects' version numbers so each project keeps its own sequence.
         [Fact]
         public async Task Version_numbers_are_counted_per_project()
         {
@@ -73,6 +79,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, result.Value.VersionNumber);
         }
 
+        // Keep the exact snapshot built for publishing so the published version contains the
+        // intended content.
         [Fact]
         public async Task Publish_saves_the_snapshot_that_was_built()
         {
@@ -84,6 +92,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(snapshot, result.Value.Snapshot);
         }
 
+        // Return the validation failure without saving or updating the project so an invalid draft
+        // is never published.
         [Fact]
         public async Task Publish_when_project_cannot_be_published_returns_that_error_and_saves_nothing()
         {
@@ -97,6 +107,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(0, projects.UpdateCount);
         }
 
+        // Return NotFound for a missing project so no version is created without a parent.
         [Fact]
         public async Task Publish_unknown_project_is_NotFound()
         {
@@ -105,6 +116,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Return an unexpected error when saving fails so a failed publication is not reported as
+        // successful.
         [Fact]
         public async Task Publish_when_saving_fails_is_UnexpectedError()
         {
@@ -117,6 +130,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Get latest
 
+        // Return the newest stored version so the kiosk can use the latest published content.
         [Fact]
         public async Task GetLatest_returns_the_newest_version()
         {
@@ -128,6 +142,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(newest, result.Value);
         }
 
+        // Return NotFound before any publication so the caller knows there is no live version to
+        // load.
         [Fact]
         public async Task GetLatest_when_never_published_is_NotFound()
         {
@@ -138,6 +154,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // List
 
+        // Return only versions of the selected project so separate exhibitions do not mix
+        // histories.
         [Fact]
         public async Task List_returns_only_this_projects_versions()
         {
@@ -149,6 +167,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(new[] { own }, result.Value);
         }
 
+        // Return NotFound for a missing project so it is distinct from a project with an empty
+        // history.
         [Fact]
         public async Task List_for_unknown_project_is_NotFound()
         {
@@ -159,6 +179,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Draft
 
+        // Return a draft snapshot without saving a published version so staff can preview changes
+        // safely.
         [Fact]
         public async Task Draft_returns_the_built_snapshot_without_saving_a_version()
         {
@@ -171,6 +193,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(versions.Versions);
         }
 
+        // Pass through the preview validation error so the caller knows why the draft cannot be
+        // displayed.
         [Fact]
         public async Task Draft_when_project_cannot_be_shown_returns_that_error()
         {
@@ -181,6 +205,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<BusinessRuleError>());
         }
 
+        // Return NotFound for an unknown project so no draft is produced for the wrong exhibition.
         [Fact]
         public async Task Draft_for_unknown_project_is_NotFound()
         {

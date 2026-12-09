@@ -7,6 +7,8 @@ namespace xUnitTests.DomainTests
     {
         private static readonly VersionSnapshot Snapshot = new(Appearance.Empty, Guid.NewGuid(), []);
 
+        // Store the project, version number, publish time and snapshot so each release is
+        // self-contained.
         [Fact]
         public void Create_sets_all_values()
         {
@@ -22,6 +24,7 @@ namespace xUnitTests.DomainTests
             Assert.NotEqual(Guid.Empty, version.Id);
         }
 
+        // Require a project so a published version always belongs to an exhibition.
         [Fact]
         public void Create_without_project_throws()
         {
@@ -29,6 +32,8 @@ namespace xUnitTests.DomainTests
         }
 
         // 0 is reserved for the draft preview, which is never saved.
+        // Reject numbers below one because saved releases start at one and zero is reserved for
+        // previews.
         [Theory]
         [InlineData(0)]
         [InlineData(-1)]
@@ -37,6 +42,7 @@ namespace xUnitTests.DomainTests
             Assert.Throws<ArgumentException>(() => PublishedVersion.Create(Guid.NewGuid(), versionNumber, DateTimeOffset.UnixEpoch, Snapshot));
         }
 
+        // Require a snapshot so a published version always has content to serve.
         [Fact]
         public void Create_without_snapshot_throws()
         {

@@ -25,6 +25,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Create
 
+        // Save and return the new project so the caller receives the project it can work with.
         [Fact]
         public async Task Create_saves_and_returns_the_project()
         {
@@ -35,6 +36,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Contains(result.Value, store.Projects);
         }
 
+        // Reject a start screen at creation because the new project has no pages of its own yet.
         [Fact]
         public async Task Create_with_start_screen_is_BusinessRuleError_and_saves_nothing()
         {
@@ -45,6 +47,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(store.Projects);
         }
 
+        // Reject an invalid name before saving so a bad project label does not enter storage.
         [Fact]
         public async Task Create_with_invalid_name_is_BusinessRuleError_and_saves_nothing()
         {
@@ -54,6 +57,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(store.Projects);
         }
 
+        // Return an unexpected error when storage fails so a failed insert is not reported as
+        // success.
         [Fact]
         public async Task Create_when_saving_fails_is_UnexpectedError()
         {
@@ -66,6 +71,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Update
 
+        // Save the changed project so later reads reflect the edit.
         [Fact]
         public async Task Update_changes_and_saves_the_project()
         {
@@ -80,6 +86,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, store.UpdateCount);
         }
 
+        // Return NotFound for an unknown project so no other project can be updated.
         [Fact]
         public async Task Update_unknown_project_is_NotFound()
         {
@@ -88,6 +95,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Accept the project's own page as the start screen so the exhibition opens inside that
+        // project.
         [Fact]
         public async Task Update_with_start_screen_from_this_project_sets_it()
         {
@@ -101,6 +110,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(screen, project.MainModdedTemplateId);
         }
 
+        // Reject another project's start screen before saving so the exhibition cannot start in the
+        // wrong project.
         [Fact]
         public async Task Update_with_start_screen_from_another_project_is_BusinessRuleError_and_saves_nothing()
         {
@@ -115,6 +126,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(0, store.UpdateCount);
         }
 
+        // Reject an invalid name and preserve the previous one so the failed edit leaves the
+        // project usable.
         [Fact]
         public async Task Update_with_invalid_name_is_BusinessRuleError_and_keeps_old_name()
         {
@@ -129,6 +142,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Get
 
+        // Return the stored project so callers can open the selected exhibition.
         [Fact]
         public async Task Get_returns_the_project()
         {
@@ -139,6 +153,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(project, result.Value);
         }
 
+        // Return NotFound for an absent project so callers can distinguish a bad ID from a
+        // successful read.
         [Fact]
         public async Task Get_unknown_is_NotFound()
         {
@@ -149,6 +165,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // List
 
+        // Return the requested slice and total so clients can show the right page and page count.
         [Fact]
         public async Task List_returns_the_requested_page_and_the_total_count()
         {
@@ -165,6 +182,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // Delete
 
+        // Remove the selected project so it no longer appears in the project store.
         [Fact]
         public async Task Delete_removes_the_project()
         {
@@ -176,6 +194,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(store.Projects);
         }
 
+        // Return NotFound for a missing project so nothing else is removed.
         [Fact]
         public async Task Delete_unknown_is_NotFound()
         {

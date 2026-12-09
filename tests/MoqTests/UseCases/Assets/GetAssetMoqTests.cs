@@ -16,6 +16,7 @@ namespace MoqTests.UseCases.Assets
 
         private GetAssetUseCase CreateUseCase() => new(getAsset.Object, openFile.Object);
 
+        // Check that the asset and its stream are returned together so callers can serve the file.
         [Fact]
         public async Task Get_returns_asset_and_its_content()
         {
@@ -33,6 +34,8 @@ namespace MoqTests.UseCases.Assets
             Assert.Same(content, result.Value.Content);
         }
 
+        // Check that a missing record never triggers a file read because there is no stored
+        // filename to use.
         [Fact]
         public async Task Get_unknown_asset_is_NotFound_and_never_opens_a_file()
         {
@@ -45,6 +48,8 @@ namespace MoqTests.UseCases.Assets
             openFile.Verify(o => o.OpenFileAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound when the file is missing so a database record alone does not count as a
+        // usable asset.
         [Fact]
         public async Task Get_when_file_is_missing_on_disk_is_NotFound()
         {

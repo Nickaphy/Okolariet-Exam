@@ -1,4 +1,5 @@
-﻿using Application.Auth;                                   // JwtSettings
+﻿using Application;
+using Application.Auth;                                   // JwtSettings
 using Application.OutBoundPort.AuthRepository.Lockouts;
 using Application.OutBoundPort.AuthRepository.Logins;
 using Application.OutBoundPort.AuthRepository.RefreshToken;
@@ -12,8 +13,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NicknamePorts = Application.OutBoundPort.INicknameWordRepository;
-using Application.InBoundPort.IStaffUseCases;
-using Application.UseCases.Staff;
 
 namespace xUnitTests.InfrastructureTests
 {
@@ -39,12 +38,13 @@ namespace xUnitTests.InfrastructureTests
         // ValidateOnBuild fails here if any registered adapter is missing one of its own dependencies.
         private static ServiceProvider Build() =>
             new ServiceCollection()
+                .AddApplication()
                 .AddInfrastructure(Config())
-                .AddScoped<ICreateStaffUseCase, CreateStaffUseCase>()
-                .AddSingleton(TimeProvider.System)
                 .AddLogging()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
+        // Resolve each listed port through dependency injection so missing adapter registrations
+        // are caught before startup.
         [Theory]
         [InlineData(typeof(IHash))]
         [InlineData(typeof(IVerify))]
@@ -76,6 +76,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.NotNull(scope.ServiceProvider.GetRequiredService(port));
         }
 
+        // Check that auth storage uses scoped database adapters so login records can survive
+        // application restarts.
         [Fact]
         public void Auth_storage_is_in_the_database_not_in_memory()
         {
@@ -92,6 +94,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.IsType<SaveLoginLockoutAdapter>(scope.ServiceProvider.GetRequiredService<ISaveLoginLockoutAsync>());
         }
 
+        // Load JWT settings from configuration so the deployed application uses its configured
+        // identity settings.
         [Fact]
         public void JwtSettings_are_read_from_configuration()
         {
@@ -104,6 +108,8 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal(15, settings.AccessTokenMinutes);
         }
 
+        // Fail with a clear error when the connection string is missing so a broken host is easier
+        // to diagnose.
         [Fact]
         public void Missing_connection_string_stops_startup_with_a_clear_message()
         {

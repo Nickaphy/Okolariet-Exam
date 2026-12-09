@@ -19,6 +19,8 @@ namespace MoqTests.UseCases.Sessions
 
         private AddSessionUseCase CreateUseCase() => new(projectExists.Object, createSession.Object);
 
+        // Check that a known project returns a session and passes it to the storage mock once so
+        // the visitor attempt can be tracked.
         [Fact]
         public async Task Session_for_an_existing_project_is_created_and_saved()
         {
@@ -33,6 +35,8 @@ namespace MoqTests.UseCases.Sessions
             createSession.Verify(c => c.CreateSessionAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Return NotFound for an unknown project and skip the storage call so no session is created
+        // for a missing exhibition.
         [Fact]
         public async Task Unknown_project_is_NotFound_and_no_session_is_saved()
         {

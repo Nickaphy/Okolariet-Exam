@@ -34,6 +34,7 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Check that changes to an answer are saved through the question that owns it.
         [Fact]
         public async Task Update_changes_the_answer_and_saves_the_question()
         {
@@ -47,6 +48,7 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(question, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject edits to an inactive answer so deleted content stays inactive.
         [Fact]
         public async Task Deleted_answer_is_NotFound()
         {
@@ -58,6 +60,7 @@ namespace MoqTests.UseCases.Answers
             AssertUnchanged();
         }
 
+        // Return NotFound for a missing answer so there is no update to apply.
         [Fact]
         public async Task Unknown_answer_is_NotFound()
         {
@@ -67,6 +70,7 @@ namespace MoqTests.UseCases.Answers
             AssertUnchanged();
         }
 
+        // Reject a question that does not own the answer so edits cannot cross question boundaries.
         [Fact]
         public async Task Question_that_does_not_contain_the_answer_is_NotFound()
         {
@@ -80,6 +84,8 @@ namespace MoqTests.UseCases.Answers
             AssertUnchanged();
         }
 
+        // Reject a missing asset and preserve the answer so a bad media reference cannot overwrite
+        // it.
         [Fact]
         public async Task Unknown_asset_is_NotFound_and_the_answer_is_unchanged()
         {
@@ -89,6 +95,8 @@ namespace MoqTests.UseCases.Answers
             AssertUnchanged();
         }
 
+        // Reject oversized text and preserve the existing answer so a failed edit has no side
+        // effects.
         [Fact]
         public async Task Too_long_text_is_BusinessRuleError_and_the_answer_is_unchanged()
         {

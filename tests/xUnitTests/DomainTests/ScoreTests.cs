@@ -4,6 +4,8 @@ namespace xUnitTests.DomainTests
 {
     public class ScoreTests
     {
+        // Calculate 0, 25 and 100 percent for zero, one and four correct answers out of four so the
+        // formula is checked at common boundaries.
         [Theory]
         [InlineData(0, 4, 0)]
         [InlineData(1, 4, 25)]
@@ -15,6 +17,8 @@ namespace xUnitTests.DomainTests
             Assert.Equal(percentage, score.Percentage);
         }
 
+        // Reject zero total questions, negative correct answers and correct answers above the total
+        // so an invalid score cannot be created.
         [Theory]
         [InlineData(0, 0)]
         [InlineData(-1, 4)]

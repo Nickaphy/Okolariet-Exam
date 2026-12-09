@@ -59,6 +59,7 @@ namespace MoqTests.UseCases.QuizResults
 
         // ---------- Success ----------
 
+        // Save a correct answer as correct so it contributes to the visitor's score.
         [Fact]
         public async Task Correct_answer_is_saved_as_correct()
         {
@@ -72,6 +73,8 @@ namespace MoqTests.UseCases.QuizResults
                 It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Save a wrong answer as incorrect and return the right choice so the quiz can give
+        // feedback.
         [Fact]
         public async Task Wrong_answer_is_saved_as_wrong_and_the_correct_answer_is_returned()
         {
@@ -82,6 +85,8 @@ namespace MoqTests.UseCases.QuizResults
             Assert.Equal(correct.Id, result.Value.CorrectAnswerId);
         }
 
+        // Report Conflict for a duplicate submission so one question cannot count twice in a
+        // session.
         [Fact]
         public async Task Answering_the_same_question_twice_is_Conflict()
         {
@@ -94,6 +99,7 @@ namespace MoqTests.UseCases.QuizResults
 
         // ---------- 404 ----------
 
+        // Reject an unknown session so results belong to a real visitor attempt.
         [Fact]
         public async Task Unknown_session_is_NotFound()
         {
@@ -103,6 +109,7 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Return NotFound for a missing question so there is no invalid result to store.
         [Fact]
         public async Task Unknown_question_is_NotFound()
         {
@@ -114,6 +121,7 @@ namespace MoqTests.UseCases.QuizResults
 
         // ---------- 422 ----------
 
+        // Reject an inactive question so deleted content does not affect a visitor's score.
         [Fact]
         public async Task Deleted_question_is_BusinessRuleError()
         {
@@ -125,6 +133,7 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Reject a question from another project so quiz results stay with the correct exhibition.
         [Fact]
         public async Task Question_from_another_project_is_BusinessRuleError()
         {
@@ -136,6 +145,8 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Reject an answer from another question so choices cannot be submitted against the wrong
+        // prompt.
         [Fact]
         public async Task Answer_from_another_question_is_BusinessRuleError()
         {
@@ -147,6 +158,7 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Reject deleted answers so inactive choices cannot influence scoring.
         [Fact]
         public async Task Deleted_answer_is_BusinessRuleError()
         {
@@ -158,6 +170,7 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Reject a question with no correct answer because a fair score cannot be calculated.
         [Fact]
         public async Task Question_without_a_correct_answer_is_BusinessRuleError()
         {
@@ -169,6 +182,8 @@ namespace MoqTests.UseCases.QuizResults
             AssertNothingSaved();
         }
 
+        // Reject a question with multiple correct choices because the quiz requires one clear
+        // correct answer.
         [Fact]
         public async Task Question_with_two_correct_answers_is_BusinessRuleError()
         {

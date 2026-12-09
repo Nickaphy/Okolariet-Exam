@@ -19,6 +19,8 @@ namespace MoqTests.UseCases.Users
         private void AssertRepositoryNotCalled()
             => listUsers.Verify(l => l.ListAsync(It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Pass the requested quiz, sort and page through so callers receive the exact leaderboard
+        // slice they asked for.
         [Theory]
         [InlineData("bestScore", 1, 1)]
         [InlineData("newest", 2, 100)]
@@ -34,6 +36,7 @@ namespace MoqTests.UseCases.Users
             Assert.Same(entries, result.Value);
         }
 
+        // Reject invalid page values before querying so the leaderboard receives a valid range.
         [Theory]
         [InlineData(0, 20)]
         [InlineData(1, 0)]
@@ -46,6 +49,8 @@ namespace MoqTests.UseCases.Users
             AssertRepositoryNotCalled();
         }
 
+        // Reject an unsupported sort before querying so the repository never receives an unknown
+        // order.
         [Fact]
         public async Task Unknown_sort_is_BusinessRuleError()
         {

@@ -31,6 +31,7 @@ namespace MoqTests.UseCases.ModdedTemplates
         private void AssertNotDeleted()
             => delete.Verify(d => d.DeleteModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Delete an unreferenced page so it can be removed without breaking navigation.
         [Fact]
         public async Task Unused_modded_template_is_deleted()
         {
@@ -40,6 +41,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             delete.Verify(d => d.DeleteModdedTemplateAsync(moddedTemplate, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Block deletion of the start screen so visitors still have an entry point.
         [Fact]
         public async Task Start_screen_is_Conflict()
         {
@@ -51,6 +53,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNotDeleted();
         }
 
+        // Block deletion of a button's target so visitors do not follow a broken link.
         [Fact]
         public async Task Target_of_a_button_is_Conflict()
         {
@@ -62,6 +65,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNotDeleted();
         }
 
+        // Return NotFound for an unknown page so no deletion is attempted.
         [Fact]
         public async Task Unknown_modded_template_is_NotFound()
         {

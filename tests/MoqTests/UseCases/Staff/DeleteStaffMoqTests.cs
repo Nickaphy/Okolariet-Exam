@@ -27,6 +27,8 @@ namespace MoqTests.UseCases.Staff
 
         private DeleteStaffUseCase CreateUseCase() => new(getById.Object, delete.Object, countAdmins.Object);
 
+        // Allow removal of one of two administrators so staff can be managed while an admin
+        // remains.
         [Fact]
         public async Task Deleting_an_admin_works_when_there_are_two()
         {
@@ -38,6 +40,7 @@ namespace MoqTests.UseCases.Staff
             delete.Verify(d => d.DeleteAsync(member, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Block self-deletion so an administrator cannot accidentally remove their own access.
         [Fact]
         public async Task Deleting_yourself_is_blocked()
         {
@@ -50,6 +53,7 @@ namespace MoqTests.UseCases.Staff
             delete.Verify(d => d.DeleteAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Protect the last administrator so someone can still manage the system.
         [Fact]
         public async Task Deleting_the_last_admin_is_blocked()
         {
@@ -62,6 +66,7 @@ namespace MoqTests.UseCases.Staff
             delete.Verify(d => d.DeleteAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound for unknown staff so there is no account to remove.
         [Fact]
         public async Task Unknown_staff_member_is_NotFound()
         {
@@ -71,6 +76,8 @@ namespace MoqTests.UseCases.Staff
             delete.Verify(d => d.DeleteAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return an unexpected error and release the lock after a database failure so later
+        // deletions can continue.
         [Fact]
         public async Task Database_error_is_UnexpectedError_and_the_lock_is_released()
         {

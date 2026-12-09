@@ -59,6 +59,8 @@ namespace MoqTests.UseCases.Auth
 
         // ---------- Success ----------
 
+        // Check that a correct password starts an eight-hour login and returns tokens so the client
+        // can authenticate.
         [Fact]
         public async Task Correct_password_returns_tokens_and_creates_an_8_hour_login()
         {
@@ -78,6 +80,8 @@ namespace MoqTests.UseCases.Auth
             tokenIssuer.Verify(t => t.IssueAsync(staff, created, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Trim and lowercase the email before lookup so formatting differences do not block valid
+        // users.
         [Fact]
         public async Task Email_is_trimmed_and_lowercased_before_lookup()
         {
@@ -87,6 +91,8 @@ namespace MoqTests.UseCases.Auth
             getStaffByEmail.Verify(g => g.GetByEmailAsync(Email, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Avoid saving a lockout for a clean login because there is no failed-attempt state to
+        // clear.
         [Fact]
         public async Task Successful_login_without_earlier_failures_does_not_write_a_lockout()
         {
@@ -95,6 +101,8 @@ namespace MoqTests.UseCases.Auth
             saveLoginLockout.Verify(s => s.SaveLoginLockoutAsync(It.IsAny<LoginLockout>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reset previous failed attempts after a successful login so old failures do not carry
+        // over.
         [Fact]
         public async Task Successful_login_after_failures_resets_the_counter()
         {
@@ -110,6 +118,8 @@ namespace MoqTests.UseCases.Auth
 
         // ---------- Failed logins ----------
 
+        // Return Unauthorized and record a failed attempt so repeated wrong passwords can trigger a
+        // lockout.
         [Fact]
         public async Task Wrong_password_is_Unauthorized_and_counts_one_failed_attempt()
         {
@@ -123,6 +133,8 @@ namespace MoqTests.UseCases.Auth
             tokenIssuer.Verify(t => t.IssueAsync(It.IsAny<StaffMember>(), It.IsAny<StaffLogin>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Run a dummy password check and give the same error for an unknown email so responses
+        // reveal less about account existence.
         [Fact]
         public async Task Unknown_email_runs_the_dummy_check_and_gives_the_same_error_as_a_wrong_password()
         {
@@ -135,6 +147,8 @@ namespace MoqTests.UseCases.Auth
             Assert.Equal(wrongPassword.Errors.Single().Message, unknownEmail.Errors.Single().Message);
         }
 
+        // Keep the account unlocked on the fourth failure so the lockout does not start one attempt
+        // too early.
         [Fact]
         public async Task Fourth_failed_attempt_does_not_lock()
         {
@@ -147,6 +161,7 @@ namespace MoqTests.UseCases.Auth
                 It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Start a 15-minute lockout on the fifth failure so repeated password guessing is slowed.
         [Fact]
         public async Task Fifth_failed_attempt_locks_the_email_for_15_minutes()
         {
@@ -162,6 +177,8 @@ namespace MoqTests.UseCases.Auth
 
         // ---------- Locked out ----------
 
+        // Return the retry time without checking the password during a lockout so the lock is
+        // respected.
         [Fact]
         public async Task Locked_out_email_gets_429_with_RetryAfter_900_and_the_password_is_not_checked()
         {
@@ -176,6 +193,7 @@ namespace MoqTests.UseCases.Auth
             tokenIssuer.Verify(t => t.IssueAsync(It.IsAny<StaffMember>(), It.IsAny<StaffLogin>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Allow authentication at the exact end of the lockout so access is restored on time.
         [Fact]
         public async Task Lockout_ends_exactly_at_LockedUntil()
         {
@@ -186,6 +204,8 @@ namespace MoqTests.UseCases.Auth
             Assert.True(result.IsSuccess);
         }
 
+        // Clear an expired lock after a valid login so the old lockout cannot affect later
+        // attempts.
         [Fact]
         public async Task Expired_lockout_lets_the_correct_password_in_and_clears_the_lockout()
         {

@@ -12,6 +12,8 @@ namespace xUnitTests.ApplicationTests.UseCases
         private static readonly CancellationToken Ct = CancellationToken.None;
         private readonly FakeUserRepository repo = new() { QuizId = Guid.NewGuid() };
 
+        // Compare a complete and incomplete quiz so only completed attempts earn a saved nickname
+        // and score.
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -49,6 +51,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             }
         }
 
+        // Retrieve the saved user entry so the caller can display its nickname and score.
         [Fact]
         public async Task Get_returns_saved_user()
         {
@@ -61,6 +64,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(user, result.Value);
         }
 
+        // Forward the requested filter, sort and page so the repository returns the correct
+        // leaderboard slice.
         [Fact]
         public async Task List_passes_filter_sort_and_paging_to_repository()
         {
@@ -70,6 +75,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(((Guid?)repo.QuizId, "bestScore", 2, 10), repo.ListRequest!.Value);
         }
 
+        // Reject an invalid page before reading so the repository never receives a bad paging
+        // request.
         [Fact]
         public async Task List_with_invalid_page_fails()
         {
@@ -79,6 +86,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Null(repo.ListRequest);
         }
 
+        // Remove the saved user entry so it no longer appears in the leaderboard.
         [Fact]
         public async Task Delete_removes_saved_user()
         {
@@ -91,6 +99,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Null(repo.User);
         }
 
+        // Clear the selected quiz's leaderboard entry so its result is no longer listed.
         [Fact]
         public async Task Clear_removes_quiz_leaderboard_entry()
         {

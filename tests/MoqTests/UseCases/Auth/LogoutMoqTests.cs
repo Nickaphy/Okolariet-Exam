@@ -24,6 +24,7 @@ namespace MoqTests.UseCases.Auth
 
         private LogoutUseCase CreateUseCase() => new(getLoginById.Object, updateLogin.Object, MockTime.At(Now));
 
+        // Revoke the login so it cannot be used to refresh tokens after logout.
         [Fact]
         public async Task Logout_revokes_the_login()
         {
@@ -34,6 +35,7 @@ namespace MoqTests.UseCases.Auth
             updateLogin.Verify(u => u.UpdateLoginAsync(login, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Keep the first revocation time when logout is repeated so retries are harmless.
         [Fact]
         public async Task Logging_out_twice_is_fine_and_keeps_the_first_logout_time()
         {
@@ -47,6 +49,7 @@ namespace MoqTests.UseCases.Auth
             updateLogin.Verify(u => u.UpdateLoginAsync(It.IsAny<StaffLogin>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Succeed without saving when the login is unknown so logout is safe to retry.
         [Fact]
         public async Task Unknown_login_is_fine_and_saves_nothing()
         {

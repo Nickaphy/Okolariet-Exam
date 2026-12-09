@@ -20,6 +20,8 @@ namespace MoqTests.UseCases.Assets
         private DeleteAssetUseCase CreateUseCase()
             => new(getAsset.Object, assetInUse.Object, deleteAsset.Object, deleteFile.Object);
 
+        // Check that the database row is removed before the file so the file is still available if
+        // the row cannot be deleted.
         [Fact]
         public async Task Delete_removes_row_first_then_file()
         {
@@ -43,6 +45,7 @@ namespace MoqTests.UseCases.Assets
             Assert.Equal(new[] { "row", "file" }, calls);
         }
 
+        // Check that an unknown asset causes neither deletion so unrelated files and rows are safe.
         [Fact]
         public async Task Delete_unknown_asset_is_NotFound_and_deletes_nothing()
         {
@@ -56,6 +59,7 @@ namespace MoqTests.UseCases.Assets
             deleteFile.Verify(f => f.DeleteFileAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Block deletion of a referenced asset so existing content keeps working.
         [Fact]
         public async Task Delete_asset_in_use_is_Conflict_and_keeps_everything()
         {

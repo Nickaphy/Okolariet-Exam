@@ -26,6 +26,8 @@ namespace MoqTests.UseCases.Answers
 
         private DeleteAnswerUseCase CreateUseCase() => new(getQuestionByAnswer.Object, update.Object);
 
+        // Check that deletion deactivates the answer through its question while preserving the
+        // original answer.
         [Fact]
         public async Task Delete_is_a_soft_delete_that_keeps_the_answer_on_the_question()
         {
@@ -37,6 +39,7 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(question, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Return NotFound for an inactive answer so it cannot be deleted a second time.
         [Fact]
         public async Task Deleting_an_already_deleted_answer_is_NotFound()
         {
@@ -48,6 +51,8 @@ namespace MoqTests.UseCases.Answers
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound for an unknown answer so the use case does not update an unrelated
+        // question.
         [Fact]
         public async Task Unknown_answer_is_NotFound()
         {

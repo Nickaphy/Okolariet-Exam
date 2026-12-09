@@ -51,6 +51,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Login ----------
 
+        // Create a login and issue tokens after a correct password so the staff client can
+        // authenticate.
         [Fact]
         public async Task Login_with_correct_password_creates_a_login_and_issues_tokens()
         {
@@ -67,6 +69,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(login, issuer.IssuedForLogin);
         }
 
+        // Normalize the email before lookup so casing and spaces do not prevent login.
         [Fact]
         public async Task Login_normalises_the_email()
         {
@@ -77,6 +80,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.IsSuccess);
         }
 
+        // Return Unauthorized and count the wrong attempt so repeated failures can trigger lockout.
         [Fact]
         public async Task Login_with_wrong_password_is_Unauthorized_and_counts_the_attempt()
         {
@@ -89,6 +93,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(store.Logins);
         }
 
+        // Perform a dummy check and return the same error for unknown email so the response reveals
+        // less about account existence.
         [Fact]
         public async Task Login_with_unknown_email_gives_the_same_error_and_still_runs_a_dummy_check()
         {
@@ -104,6 +110,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(hasher.DummyWasCalled);
         }
 
+        // Lock the email on the fifth failure for 15 minutes so repeated password guessing is
+        // slowed.
         [Fact]
         public async Task Fifth_failed_attempt_locks_the_email_for_15_minutes()
         {
@@ -118,6 +126,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(0, lockout.FailedAttempts);   // counter restarts after locking
         }
 
+        // Return TooManyRequests during lockout even for a correct password so the waiting period
+        // is enforced.
         [Fact]
         public async Task Locked_email_is_TooManyRequests_even_with_the_correct_password()
         {
@@ -131,6 +141,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(store.Logins);
         }
 
+        // Clear an expired lock after a valid login so the old lock does not carry forward.
         [Fact]
         public async Task Expired_lock_lets_the_user_in_and_clears_the_lock()
         {
@@ -147,6 +158,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Refresh ----------
 
+        // Mark the valid refresh token as used and issue a new pair so the old token cannot be
+        // reused.
         [Fact]
         public async Task Refresh_with_valid_token_marks_it_used_and_issues_new_tokens()
         {
@@ -160,6 +173,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(login, issuer.IssuedForLogin);   // same login (sid), new token pair
         }
 
+        // Reject an unknown refresh token so only recorded credentials can renew access.
         [Fact]
         public async Task Refresh_with_unknown_token_is_Unauthorized()
         {
@@ -171,6 +185,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Null(issuer.IssuedFor);
         }
 
+        // Revoke the login when a refresh token is reused so potentially compromised credentials
+        // cannot continue the session.
         [Fact]
         public async Task Reusing_a_refresh_token_revokes_the_whole_login()
         {
@@ -184,6 +200,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, store.LoginUpdates);
         }
 
+        // Reject refresh for a revoked login so logout cannot be undone with an old token.
         [Fact]
         public async Task Refresh_on_a_revoked_login_is_Unauthorized()
         {
@@ -195,6 +212,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<UnauthorizedError>());
         }
 
+        // Reject refresh once the eight-hour login has expired so rotation cannot extend it
+        // indefinitely.
         [Fact]
         public async Task Refresh_after_the_8_hour_login_has_expired_is_Unauthorized()
         {
@@ -208,6 +227,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<UnauthorizedError>());
         }
 
+        // Reject refresh for deleted staff so a removed account loses ongoing access.
         [Fact]
         public async Task Refresh_for_a_deleted_staff_member_is_Unauthorized()
         {
@@ -222,6 +242,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Logout ----------
 
+        // Revoke the login on logout so its refresh tokens can no longer renew access.
         [Fact]
         public async Task Logout_revokes_the_login()
         {
@@ -234,6 +255,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(Now, login.RevokedAt);
         }
 
+        // Keep the original revocation time on repeated logout so retries do not change the result.
         [Fact]
         public async Task Logout_twice_is_fine_and_keeps_the_first_revoke_time()
         {
@@ -249,6 +271,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(0, store.LoginUpdates);
         }
 
+        // Succeed for an unknown login so logout can safely be retried.
         [Fact]
         public async Task Logout_with_unknown_login_is_still_Ok()
         {
@@ -266,6 +289,8 @@ namespace xUnitTests.ApplicationTests.UseCases
         private SetStaffPasswordUseCase SetPassword() =>
             new(staff, staff, hasher, hasher, store, new FixedTimeProvider(Now));
 
+        // Revoke all of the user's logins when they change their password so sessions issued under
+        // the old password are retired.
         [Fact]
         public async Task Changing_your_own_password_revokes_all_your_logins()
         {
@@ -281,6 +306,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(Now, laptop.RevokedAt);
         }
 
+        // Reject an old refresh token after a password change so the retired login cannot resume.
         [Fact]
         public async Task After_a_password_change_the_old_refresh_token_no_longer_works()
         {
@@ -293,6 +319,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(refresh.HasError<UnauthorizedError>());
         }
 
+        // Revoke only the reset account's logins so other staff stay signed in.
         [Fact]
         public async Task Admin_resetting_someone_else_revokes_only_that_persons_logins()
         {
@@ -310,6 +337,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Null(annasLogin.RevokedAt);
         }
 
+        // Keep credentials and logins intact after a wrong current password so the failed change
+        // has no side effects.
         [Fact]
         public async Task Wrong_current_password_changes_nothing_and_keeps_the_logins()
         {
@@ -325,6 +354,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- TokenIssuer ----------
 
+        // Return a 15-minute access token and the raw refresh token so the client can renew
+        // short-lived access.
         [Fact]
         public async Task TokenIssuer_returns_a_15_minute_access_token_and_the_raw_refresh_token()
         {
@@ -340,6 +371,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(login.ExpiresAt, tokens.RefreshTokenExpiresAt);
         }
 
+        // Persist only the refresh token hash so storage does not hold a reusable credential.
         [Fact]
         public async Task TokenIssuer_stores_only_the_hash_of_the_refresh_token()
         {

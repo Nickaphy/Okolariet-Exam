@@ -27,6 +27,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- SetItem ----------
 
+        // Save the item and report Created when the slot was empty so callers can distinguish an
+        // insertion from an edit.
         [Fact]
         public async Task SetItem_on_empty_slot_is_Created_and_saved()
         {
@@ -39,6 +41,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, moddedTemplates.UpdateCount);
         }
 
+        // Replace the existing item and report an update so a slot never gets two items.
         [Fact]
         public async Task SetItem_on_filled_slot_is_replaced_not_created()
         {
@@ -51,6 +54,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal("Anden", Assert.Single(menu.Items).Text);
         }
 
+        // Return NotFound for an unknown page so no item is saved without a parent.
         [Fact]
         public async Task SetItem_on_unknown_modded_template_is_NotFound()
         {
@@ -59,6 +63,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Report the absence of the expected catalog layout because the page cannot be edited
+        // safely.
         [Fact]
         public async Task SetItem_when_template_is_gone_from_catalog_is_UnexpectedError()
         {
@@ -69,6 +75,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<UnexpectedError>());
         }
 
+        // Reject a slot outside the layout so content cannot be placed in an undefined position.
         [Fact]
         public async Task SetItem_with_unknown_slot_is_BusinessRuleError()
         {
@@ -79,6 +86,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(0, moddedTemplates.UpdateCount);
         }
 
+        // Reject text over the slot's maximum so the content follows the layout's limits.
         [Fact]
         public async Task SetItem_with_too_long_text_is_BusinessRuleError()
         {
@@ -87,6 +95,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<BusinessRuleError>());
         }
 
+        // Accept media with the expected kind so compatible content can be shown in the slot.
         [Fact]
         public async Task SetItem_with_matching_asset_works()
         {
@@ -98,6 +107,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(image.Id, result.Value.Item.AssetId);
         }
 
+        // Reject an unknown asset so the slot cannot store a broken file reference.
         [Fact]
         public async Task SetItem_with_unknown_asset_is_NotFound()
         {
@@ -107,6 +117,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(menu.Items);
         }
 
+        // Reject an incompatible media kind so the slot renderer receives the type it expects.
         [Fact]
         public async Task SetItem_with_wrong_asset_kind_is_BusinessRuleError()
         {
@@ -118,6 +129,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<BusinessRuleError>());
         }
 
+        // Accept a target in the same project so visitors can navigate between its pages.
         [Fact]
         public async Task SetItem_button_to_template_in_same_project_works()
         {
@@ -129,6 +141,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(target.Id, result.Value.Item.TargetModdedTemplateId);
         }
 
+        // Reject a target from another project so the visitor stays in the intended exhibition.
         [Fact]
         public async Task SetItem_button_to_template_in_other_project_is_BusinessRuleError()
         {
@@ -141,6 +154,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(menu.Items);
         }
 
+        // Reject an unknown target so buttons cannot create broken links.
         [Fact]
         public async Task SetItem_button_to_unknown_template_is_BusinessRuleError()
         {
@@ -149,6 +163,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<BusinessRuleError>());
         }
 
+        // Reject a button that points back to its own page so it does not create a self-loop.
         [Fact]
         public async Task SetItem_button_to_itself_is_BusinessRuleError()
         {
@@ -157,6 +172,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<BusinessRuleError>());
         }
 
+        // Reject a target on a text slot so navigation is only attached to interactive items.
         [Fact]
         public async Task SetItem_target_on_text_slot_is_BusinessRuleError()
         {
@@ -170,6 +186,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- ClearItem ----------
 
+        // Save the page after removing the item so the cleared slot stays empty.
         [Fact]
         public async Task ClearItem_removes_item_and_saves()
         {
@@ -183,6 +200,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, moddedTemplates.UpdateCount);
         }
 
+        // Allow clearing an empty slot so repeating the action is harmless.
         [Fact]
         public async Task ClearItem_on_empty_slot_still_succeeds()
         {
@@ -193,6 +211,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.IsSuccess);
         }
 
+        // Return NotFound for a missing page so no unrelated item is cleared.
         [Fact]
         public async Task ClearItem_on_unknown_modded_template_is_NotFound()
         {

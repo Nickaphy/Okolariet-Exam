@@ -36,6 +36,7 @@ namespace MoqTests.UseCases.ModdedTemplates
         private void AssertNothingSaved()
             => add.Verify(a => a.AddModdedTemplateAsync(It.IsAny<ModdedTemplate>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Save a page created from a known template so the new page has a valid layout.
         [Fact]
         public async Task Create_from_a_known_template_is_saved()
         {
@@ -49,6 +50,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             add.Verify(a => a.AddModdedTemplateAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Preserve accepted colours and font so the page uses the chosen appearance.
         [Fact]
         public async Task Valid_colours_and_font_are_kept()
         {
@@ -61,6 +63,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.Equal("Arial", result.Value.Appearance.FontFamily);
         }
 
+        // Reject an unknown project so the page cannot be saved without a valid parent.
         [Fact]
         public async Task Unknown_project_is_NotFound()
         {
@@ -71,6 +74,8 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Reject a template type outside the catalog so the page can always be rendered from a
+        // known layout.
         [Fact]
         public async Task Unknown_template_type_is_BusinessRuleError()
         {
@@ -80,6 +85,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Reject an invalid colour so unsupported styling cannot be saved.
         [Theory]
         [InlineData("blue")]
         [InlineData("#12345")]
@@ -93,6 +99,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             AssertNothingSaved();
         }
 
+        // Accept a 120-character title so the full documented limit is usable.
         [Fact]
         public async Task Title_of_120_characters_is_allowed()
         {
@@ -101,6 +108,7 @@ namespace MoqTests.UseCases.ModdedTemplates
             Assert.True(result.IsSuccess);
         }
 
+        // Reject empty or oversized titles so saved pages have a usable label.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]

@@ -38,6 +38,7 @@ namespace MoqTests.UseCases.Auth
             jwt.Object, generateRefreshToken.Object, hashToken.Object, addRefreshToken.Object,
             MockTime.At(Now), Options.Create(new JwtSettings()));
 
+        // Store only the refresh token hash so storage does not contain the usable credential.
         [Fact]
         public async Task Only_the_hash_of_the_refresh_token_is_stored()
         {
@@ -55,6 +56,8 @@ namespace MoqTests.UseCases.Auth
                 It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return the raw refresh token and a 15-minute access token so the client can renew
+        // short-lived access.
         [Fact]
         public async Task Client_gets_the_raw_refresh_token_and_a_15_minute_access_token()
         {

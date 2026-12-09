@@ -18,6 +18,8 @@ namespace MoqTests.UseCases.Projects
         private void AssertNothingSaved()
             => add.Verify(a => a.AddAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()), Times.Never);
 
+        // Trim the name before saving so surrounding spaces do not become part of the project
+        // label.
         [Fact]
         public async Task Create_trims_the_name_and_saves_the_project()
         {
@@ -29,6 +31,7 @@ namespace MoqTests.UseCases.Projects
             add.Verify(a => a.AddAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject a start screen on a new project because it has no pages of its own yet.
         [Fact]
         public async Task New_project_cannot_have_a_start_screen_yet()
         {
@@ -38,6 +41,7 @@ namespace MoqTests.UseCases.Projects
             AssertNothingSaved();
         }
 
+        // Accept a name at the 120-character limit so the full allowed length is usable.
         [Fact]
         public async Task Name_of_120_characters_is_allowed()
         {
@@ -46,6 +50,7 @@ namespace MoqTests.UseCases.Projects
             Assert.True(result.IsSuccess);
         }
 
+        // Reject empty or oversized names so projects have labels that meet the rules.
         [Theory]
         [InlineData("")]
         [InlineData("   ")]
@@ -60,6 +65,8 @@ namespace MoqTests.UseCases.Projects
             AssertNothingSaved();
         }
 
+        // Convert a database exception to a general error so internal details are not exposed to
+        // the caller.
         [Fact]
         public async Task Database_error_becomes_UnexpectedError_without_leaking_details()
         {

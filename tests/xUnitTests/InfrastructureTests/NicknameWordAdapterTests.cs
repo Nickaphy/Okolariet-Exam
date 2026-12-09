@@ -14,6 +14,8 @@ namespace xUnitTests.InfrastructureTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+        // Add a word and read it back after clearing EF tracking so the test checks the in-memory
+        // store.
         [Fact]
         public async Task Added_word_can_be_read_back_by_id()
         {
@@ -26,12 +28,14 @@ namespace xUnitTests.InfrastructureTests
             Assert.Equal("Modig", found?.Text);
         }
 
+        // Return null for an unknown word ID so callers can distinguish a missing row.
         [Fact]
         public async Task Get_unknown_id_returns_null()
         {
             Assert.Null(await new GetNicknameWordAdapter(db).GetAsync(Guid.NewGuid(), Ct));
         }
 
+        // Find the same word across letter casing so nickname checks treat it as a single entry.
         [Theory]
         [InlineData("Modig")]
         [InlineData("modig")]
@@ -43,6 +47,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.True(await new NicknameWordExistsAdapter(db).ExistsAsync(text, Ct));
         }
 
+        // Return false for a different word so a new choice is not treated as a duplicate.
         [Fact]
         public async Task Exists_is_false_for_a_new_word()
         {
@@ -51,6 +56,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.False(await new NicknameWordExistsAdapter(db).ExistsAsync("Glad", Ct));
         }
 
+        // Remove the word and confirm it is gone so deleted dictionary entries cannot be loaded.
         [Fact]
         public async Task Removed_word_is_gone()
         {
@@ -63,6 +69,7 @@ namespace xUnitTests.InfrastructureTests
             Assert.Null(await new GetNicknameWordAdapter(db).GetAsync(word.Id, Ct));
         }
 
+        // Count only active words so suggestions and minimum-count rules use the usable entries.
         [Fact]
         public async Task CountActive_skips_inactive_words()
         {
@@ -87,12 +94,15 @@ namespace xUnitTests.InfrastructureTests
             return db.Model.FindEntityType(typeof(NicknameWord))!;
         }
 
+        // Map words to the expected table so the EF model matches the intended database schema.
         [Fact]
         public void Words_are_stored_in_the_NicknameWords_table()
         {
             Assert.Equal("NicknameWords", Entity().GetTableName());
         }
 
+        // Check required text, the length limit and the unique index in the EF model so the
+        // database mapping matches the dictionary rules.
         [Fact]
         public void Text_is_unique_required_and_max_20_characters()
         {

@@ -15,6 +15,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Create ----------
 
+        // Save a valid question on a quiz page so visitors can answer it.
         [Fact]
         public async Task Create_on_quiz_saves_question()
         {
@@ -28,6 +29,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(result.Value, Assert.Single(questions.Questions));
         }
 
+        // Block questions on layouts without question support so each page has valid content.
         [Fact]
         public async Task Create_on_template_without_questions_is_BusinessRuleError()
         {
@@ -39,6 +41,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(questions.Questions);
         }
 
+        // Reject an unknown media asset so a question cannot link to a missing file.
         [Fact]
         public async Task Create_with_unknown_asset_is_NotFound()
         {
@@ -51,6 +54,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject blank text so visitors receive a meaningful question.
         [Fact]
         public async Task Create_with_blank_text_is_BusinessRuleError()
         {
@@ -66,6 +70,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Get / List ----------
 
+        // Return an active question so the caller can show current quiz content.
         [Fact]
         public async Task Get_returns_active_question()
         {
@@ -77,6 +82,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Same(question, result.Value);
         }
 
+        // Treat inactive questions as missing so removed content does not show up in the quiz.
         [Fact]
         public async Task Get_deactivated_question_is_NotFound()
         {
@@ -89,6 +95,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Exclude inactive questions and other pages' questions so a quiz only displays its own
+        // active prompts.
         [Fact]
         public async Task List_hides_deactivated_questions_and_other_templates()
         {
@@ -105,6 +113,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Update ----------
 
+        // Persist the question changes so the updated content is visible on the quiz page.
         [Fact]
         public async Task Update_changes_and_saves()
         {
@@ -119,6 +128,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, questions.UpdateCount);
         }
 
+        // Return NotFound for an unknown question so there is no unrelated edit.
         [Fact]
         public async Task Update_unknown_question_is_NotFound()
         {
@@ -129,6 +139,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Reject invalid text before saving so the previous question remains usable.
         [Fact]
         public async Task Update_with_invalid_text_is_BusinessRuleError_and_not_saved()
         {
@@ -144,6 +155,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Delete ----------
 
+        // Save a question as inactive so it is hidden while its record is preserved.
         [Fact]
         public async Task Delete_is_a_soft_delete()
         {
@@ -159,6 +171,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(1, questions.UpdateCount);
         }
 
+        // Return NotFound on repeat delete so an inactive question is not changed again.
         [Fact]
         public async Task Delete_twice_is_NotFound_the_second_time()
         {

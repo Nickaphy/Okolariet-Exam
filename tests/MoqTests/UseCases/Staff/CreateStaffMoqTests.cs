@@ -29,6 +29,8 @@ namespace MoqTests.UseCases.Staff
 
         private CreateStaffUseCase CreateUseCase() => new(add.Object, emailExists.Object, hasher.Object, MockTime.At(Now));
 
+        // Save a normalized email and a password hash so login can find the account without keeping
+        // its plain password.
         [Fact]
         public async Task Create_saves_the_normalized_email_and_only_the_password_hash()
         {
@@ -50,6 +52,8 @@ namespace MoqTests.UseCases.Staff
             hasher.Verify(h => h.Hash(ValidPassword), Times.Once);
         }
 
+        // Reject an email already used with different casing so accounts cannot share the same
+        // login identity.
         [Fact]
         public async Task Email_already_in_use_with_other_casing_is_Conflict()
         {
@@ -61,6 +65,7 @@ namespace MoqTests.UseCases.Staff
             add.Verify(a => a.AddAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject a weak password before saving so invalid credentials never create a staff account.
         [Theory]
         [InlineData("Kort#1")]             // too short
         [InlineData("okolariet#2026")]     // no uppercase letter
@@ -77,6 +82,7 @@ namespace MoqTests.UseCases.Staff
         }
 
         // Minimum length follows PasswordPolicy.MinLength (12), the same as openapi.yaml.
+        // Accept a 12-character password so the exact minimum length is supported.
         [Fact]
         public async Task Password_of_12_characters_is_allowed()
         {
@@ -86,6 +92,7 @@ namespace MoqTests.UseCases.Staff
             Assert.True(result.IsSuccess);
         }
 
+        // Reject an 11-character password so the minimum cannot be bypassed by one character.
         [Fact]
         public async Task Password_of_11_characters_is_rejected()
         {

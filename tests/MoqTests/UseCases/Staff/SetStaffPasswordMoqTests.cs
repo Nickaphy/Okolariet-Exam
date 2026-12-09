@@ -43,6 +43,8 @@ namespace MoqTests.UseCases.Staff
             update.Verify(u => u.UpdateAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Allow an admin to reset another staff password without knowing it so lost access can be
+        // recovered.
         [Fact]
         public async Task Admin_resets_someone_elses_password_without_the_current_password()
         {
@@ -55,6 +57,8 @@ namespace MoqTests.UseCases.Staff
             update.Verify(u => u.UpdateAsync(member, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Allow self-service password changes after checking the current password so ownership is
+        // verified.
         [Fact]
         public async Task Changing_your_own_password_with_the_correct_current_password_works()
         {
@@ -64,6 +68,8 @@ namespace MoqTests.UseCases.Staff
             Assert.Equal("new-hash", member.PasswordHash);
         }
 
+        // Reject a self-service change with no current password so an open session alone cannot
+        // change it.
         [Theory]
         [InlineData(null)]
         [InlineData("")]
@@ -75,6 +81,7 @@ namespace MoqTests.UseCases.Staff
             AssertPasswordNotChanged();
         }
 
+        // Reject a wrong current password so only a verified user can change their own credentials.
         [Fact]
         public async Task Changing_your_own_password_with_a_wrong_current_password_is_rejected()
         {
@@ -84,6 +91,7 @@ namespace MoqTests.UseCases.Staff
             AssertPasswordNotChanged();
         }
 
+        // Reject a weak new password so changing credentials cannot weaken the account policy.
         [Fact]
         public async Task Weak_new_password_is_rejected()
         {
@@ -95,6 +103,7 @@ namespace MoqTests.UseCases.Staff
         }
 
         // Minimum length follows PasswordPolicy.MinLength (12), the same as openapi.yaml.
+        // Accept a new password at exactly 12 characters so the policy boundary is clear.
         [Fact]
         public async Task New_password_of_12_characters_is_allowed()
         {
@@ -105,6 +114,7 @@ namespace MoqTests.UseCases.Staff
             Assert.Equal("new-hash", member.PasswordHash);
         }
 
+        // Reject a new password at 11 characters so the minimum length is enforced.
         [Fact]
         public async Task New_password_of_11_characters_is_rejected()
         {
@@ -115,6 +125,7 @@ namespace MoqTests.UseCases.Staff
             AssertPasswordNotChanged();
         }
 
+        // Return NotFound for an unknown staff member so no other credentials are changed.
         [Fact]
         public async Task Unknown_staff_member_is_NotFound()
         {

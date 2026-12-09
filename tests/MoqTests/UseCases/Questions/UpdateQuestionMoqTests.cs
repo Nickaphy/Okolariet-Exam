@@ -39,6 +39,7 @@ namespace MoqTests.UseCases.Questions
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Save the new text, media and order so the quiz shows the edited question correctly.
         [Fact]
         public async Task Update_changes_text_asset_and_sort_order()
         {
@@ -54,6 +55,7 @@ namespace MoqTests.UseCases.Questions
             update.Verify(u => u.UpdateQuestionAsync(question, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject edits to an inactive question so deleted content remains untouched.
         [Fact]
         public async Task Deleted_question_is_NotFound()
         {
@@ -65,6 +67,7 @@ namespace MoqTests.UseCases.Questions
             AssertUnchanged();
         }
 
+        // Return NotFound for a missing question so there is nothing to update.
         [Fact]
         public async Task Unknown_question_is_NotFound()
         {
@@ -74,6 +77,8 @@ namespace MoqTests.UseCases.Questions
             update.Verify(u => u.UpdateQuestionAsync(It.IsAny<Question>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Reject missing media and preserve the question so a bad asset ID cannot damage saved
+        // content.
         [Fact]
         public async Task Unknown_asset_is_NotFound_and_the_question_is_unchanged()
         {
@@ -83,6 +88,8 @@ namespace MoqTests.UseCases.Questions
             AssertUnchanged();
         }
 
+        // Reject blank text without changing the question so a failed edit keeps its existing
+        // content.
         [Fact]
         public async Task Empty_text_is_BusinessRuleError_and_the_question_is_unchanged()
         {
@@ -92,6 +99,7 @@ namespace MoqTests.UseCases.Questions
             AssertUnchanged();
         }
 
+        // Require If-Match so the caller presents the question version it expects to edit.
         [Fact]
         public async Task Missing_IfMatch_is_PreconditionRequired_and_the_question_is_unchanged()
         {
@@ -101,6 +109,7 @@ namespace MoqTests.UseCases.Questions
             AssertUnchanged();
         }
 
+        // Reject a stale ETag so an older edit cannot overwrite newer question content.
         [Fact]
         public async Task Stale_IfMatch_is_PreconditionFailed_and_the_question_is_unchanged()
         {
@@ -110,6 +119,7 @@ namespace MoqTests.UseCases.Questions
             AssertUnchanged();
         }
 
+        // Accept the current ETag so an up-to-date question edit can be saved.
         [Fact]
         public async Task Current_ETag_is_accepted()
         {

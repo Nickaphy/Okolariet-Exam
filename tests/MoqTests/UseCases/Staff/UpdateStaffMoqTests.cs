@@ -29,6 +29,7 @@ namespace MoqTests.UseCases.Staff
 
         private UpdateStaffUseCase CreateUseCase() => new(getById.Object, emailExists.Object, countAdmins.Object, update.Object);
 
+        // Normalize the new email before saving it so future login lookups use the same format.
         [Fact]
         public async Task Update_saves_the_new_normalized_email()
         {
@@ -40,6 +41,8 @@ namespace MoqTests.UseCases.Staff
             update.Verify(u => u.UpdateAsync(member, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Reject an email owned by someone else and keep the original account data so identities
+        // remain distinct.
         [Fact]
         public async Task Email_used_by_someone_else_is_Conflict_and_nothing_changes()
         {
@@ -52,6 +55,8 @@ namespace MoqTests.UseCases.Staff
             update.Verify(u => u.UpdateAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Allow casing changes to the account's own email because the normalized identity is
+        // unchanged.
         [Fact]
         public async Task Own_email_with_other_casing_is_not_a_conflict()
         {
@@ -61,6 +66,7 @@ namespace MoqTests.UseCases.Staff
             emailExists.Verify(e => e.EmailExistsAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return NotFound for a missing staff account so no other account is updated.
         [Fact]
         public async Task Unknown_staff_member_is_NotFound()
         {
@@ -70,6 +76,7 @@ namespace MoqTests.UseCases.Staff
             update.Verify(u => u.UpdateAsync(It.IsAny<StaffMember>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // Return a general error on a database failure so internal exception details stay private.
         [Fact]
         public async Task Database_error_becomes_UnexpectedError_without_leaking_details()
         {

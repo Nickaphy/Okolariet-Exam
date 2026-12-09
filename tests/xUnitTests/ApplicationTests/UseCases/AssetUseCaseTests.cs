@@ -19,6 +19,8 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Upload ----------
 
+        // Check that a file and its metadata are both saved so the stored asset can be found and
+        // served later.
         [Fact]
         public async Task Upload_saves_file_and_asset()
         {
@@ -34,6 +36,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(files.Files.ContainsKey(asset.StoredName));
         }
 
+        // Reject unsupported formats without storing a file or row so the media library remains
+        // usable.
         [Fact]
         public async Task Upload_with_unknown_content_type_fails_and_saves_nothing()
         {
@@ -46,6 +50,8 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(files.Files);
         }
 
+        // Reject oversized files before saving either part so invalid uploads do not consume
+        // storage.
         [Fact]
         public async Task Upload_too_large_fails_and_saves_nothing()
         {
@@ -58,6 +64,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(files.Files);
         }
 
+        // Reject a missing name so incomplete media does not enter the asset library.
         [Fact]
         public async Task Upload_without_name_fails_with_BusinessRuleError()
         {
@@ -71,6 +78,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Get ----------
 
+        // Return asset metadata and content together so the caller can serve the correct file.
         [Fact]
         public async Task Get_returns_asset_and_its_content()
         {
@@ -88,6 +96,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Equal(new byte[] { 9, 8, 7 }, reader.ToArray());
         }
 
+        // Return NotFound for a missing asset so no unrelated content is returned.
         [Fact]
         public async Task Get_unknown_asset_is_NotFound()
         {
@@ -98,6 +107,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Return NotFound when the file is absent so a row alone is not treated as a usable asset.
         [Fact]
         public async Task Get_when_file_is_missing_on_disk_is_NotFound()
         {
@@ -112,6 +122,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- List ----------
 
+        // Return only the requested asset kind so the editor can show compatible media choices.
         [Fact]
         public async Task List_filters_by_kind()
         {
@@ -128,6 +139,7 @@ namespace xUnitTests.ApplicationTests.UseCases
 
         // ---------- Delete ----------
 
+        // Remove both the file and row so neither an orphaned file nor a stale entry remains.
         [Fact]
         public async Task Delete_removes_row_and_file()
         {
@@ -143,6 +155,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.Empty(files.Files);
         }
 
+        // Return NotFound for an unknown asset so there is no file or row to remove.
         [Fact]
         public async Task Delete_unknown_asset_is_NotFound()
         {
@@ -153,6 +166,7 @@ namespace xUnitTests.ApplicationTests.UseCases
             Assert.True(result.HasError<NotFoundError>());
         }
 
+        // Protect an asset still in use so existing content keeps its media.
         [Fact]
         public async Task Delete_asset_in_use_is_Conflict_and_keeps_everything()
         {

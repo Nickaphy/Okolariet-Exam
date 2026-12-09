@@ -88,6 +88,8 @@ namespace MoqTests.UseCases.Users
 
         // ---------- Success ----------
 
+        // Save the generated nickname and server-calculated score after a completed quiz so the
+        // leaderboard uses verified results.
         [Fact]
         public async Task Finished_quiz_is_saved_with_nickname_and_server_calculated_score()
         {
@@ -104,6 +106,8 @@ namespace MoqTests.UseCases.Users
             createUser.Verify(c => c.CreateUserAsync(result.Value, It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        // Keep nickname words in the visitor's chosen order so the generated nickname matches their
+        // selection.
         [Fact]
         public async Task Words_are_used_in_the_order_given()
         {
@@ -114,6 +118,7 @@ namespace MoqTests.UseCases.Users
             Assert.Equal("RævModig42", result.Value.NickName);
         }
 
+        // Accept 0 and 99 so both ends of the nickname number range are usable.
         [Theory]
         [InlineData(0, "ModigRæv0")]
         [InlineData(99, "ModigRæv99")]
@@ -127,6 +132,8 @@ namespace MoqTests.UseCases.Users
             Assert.Equal(expectedNickname, result.Value.NickName);
         }
 
+        // Ignore deactivated questions so deleting content does not make the quiz impossible to
+        // complete.
         [Fact]
         public async Task Deleted_questions_do_not_count()
         {
@@ -140,6 +147,7 @@ namespace MoqTests.UseCases.Users
             Assert.Equal(2, result.Value.Score.TotalQuestions);
         }
 
+        // Ignore results from other quizzes so they cannot alter this quiz's score.
         [Fact]
         public async Task Answers_to_other_quizzes_do_not_count()
         {
@@ -156,6 +164,7 @@ namespace MoqTests.UseCases.Users
 
         // ---------- 422 ----------
 
+        // Reject choosing the same word twice so the nickname has two distinct words.
         [Fact]
         public async Task Same_word_twice_is_BusinessRuleError()
         {
@@ -168,6 +177,7 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject a number outside 0 to 99 so the nickname keeps its expected format.
         [Theory]
         [InlineData(-1)]
         [InlineData(100)]
@@ -181,6 +191,7 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject inactive words so visitors cannot choose withdrawn nickname options.
         [Fact]
         public async Task Inactive_word_is_BusinessRuleError()
         {
@@ -194,6 +205,7 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject an unknown word so the server can build the nickname from real entries.
         [Fact]
         public async Task Unknown_word_is_BusinessRuleError()
         {
@@ -205,6 +217,8 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject a quiz owned by another project so a session cannot post results to the wrong
+        // exhibition.
         [Fact]
         public async Task Quiz_from_another_project_is_BusinessRuleError()
         {
@@ -217,6 +231,7 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject an incomplete quiz so visitors cannot submit a partial result to the leaderboard.
         [Fact]
         public async Task Unanswered_question_is_BusinessRuleError()
         {
@@ -228,6 +243,7 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject an empty quiz so a score is only recorded when there are active questions.
         [Fact]
         public async Task Quiz_without_active_questions_is_BusinessRuleError()
         {
@@ -242,6 +258,8 @@ namespace MoqTests.UseCases.Users
 
         // ---------- 404 / 409 ----------
 
+        // Return NotFound for a missing session so a leaderboard entry always belongs to a visitor
+        // attempt.
         [Fact]
         public async Task Unknown_session_is_NotFound()
         {
@@ -251,6 +269,8 @@ namespace MoqTests.UseCases.Users
             AssertNothingSaved();
         }
 
+        // Reject a second score for the same quiz and session so one attempt cannot fill multiple
+        // leaderboard places.
         [Fact]
         public async Task Second_save_for_the_same_quiz_and_session_is_Conflict()
         {
